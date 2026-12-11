@@ -8,7 +8,7 @@ Oxva Node is a Chrome (MV3) extension. Keep the browser open and the node checks
 minutes, runs small verified tasks and, when the device allows, on-device AI jobs with a small
 local model. Link a wallet on Robinhood Chain and the node earns points for uptime and work.
 
-- Install: [Oxva Node on the Chrome Web Store](https://chromewebstore.google.com/detail/hfggckmdgiopmhhcminpepllojbcinb)
+- Install: [Oxva Node on the Chrome Web Store](https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb)
 - Site and dashboard: https://oxva.cloud
 - X: https://x.com/oxvanode_
 - Contact: hello@oxva.cloud
