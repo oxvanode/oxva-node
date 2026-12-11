@@ -11,5 +11,5 @@ for f in ort-wasm-simd-threaded.asyncify.mjs ort-wasm-simd-threaded.asyncify.was
   curl -fsSL -o "vendor/$f" "https://cdn.jsdelivr.net/npm/onnxruntime-web@$ORT/dist/$f"
 done
 curl -fsSL -o vendor/LICENSE-transformers.txt "https://cdn.jsdelivr.net/npm/@huggingface/transformers@$TF/LICENSE"
-curl -fsSL -o vendor/LICENSE-onnxruntime.txt "https://cdn.jsdelivr.net/npm/onnxruntime-web@$ORT/LICENSE" || true
+curl -fsSL -o vendor/LICENSE-onnxruntime.txt "https://raw.githubusercontent.com/microsoft/onnxruntime/main/LICENSE" 2>/dev/null || true
 echo "vendor ready: transformers.js $TF, onnxruntime-web $ORT"
