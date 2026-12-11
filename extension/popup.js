@@ -80,7 +80,11 @@ async function load() {
   const off = !s.consent;
   $("app").hidden = off;
   $("consent").hidden = !off;
-  if (off && !$("consent").childElementCount) mountConsent($("consent"), (ok) => { if (!ok) window.close(); });
+  if (off && !$("consent").childElementCount) {
+    mountConsent($("consent"), (ok) => { if (!ok) window.close(); });
+    // a node that ran before and was turned off says so plainly, above the terms
+    if (s.nodeId && (s.logs ?? []).length) $("consent").insertAdjacentHTML("afterbegin", `<p class="offnote"><b>The node is off.</b> No check-ins, no tasks, no AI. Press Agree and start to turn it back on.</p>`);
+  }
   $("srvbox").hidden = off || !DEV;
   $("privacy").href = `${DEFAULT_ORIGIN}/privacy`;
 
@@ -182,7 +186,13 @@ $("link").addEventListener("click", () => send({ type: "link", name: navigator.u
 $("pause").addEventListener("click", () => send({ type: "pause", paused: !s.paused }));
 $("aion").addEventListener("change", (e) => send({ type: "ai", on: e.target.checked }));
 $("aiany").addEventListener("change", (e) => send({ type: "ai", anyTime: e.target.checked }));
-$("revoke").addEventListener("click", () => send({ type: "consent", agree: false }));
+$("revoke").addEventListener("click", async () => {
+  $("revoke").disabled = true;
+  const r = await send({ type: "consent", agree: false }).catch((e) => ({ ok: false, error: e.message }));
+  $("revoke").disabled = false;
+  if (!r?.ok) { $("last").textContent = `Could not turn off: ${r?.error ?? "no answer"}. Try again.`; return; }
+  load();
+});
 $("srv").addEventListener("submit", async (e) => {
   e.preventDefault();
   await send({ type: "origin", origin: $("origin").value.trim() });

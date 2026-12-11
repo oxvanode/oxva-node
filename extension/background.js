@@ -220,6 +220,7 @@ async function rollCall(reason = "alarm") {
       return;
     }
     chrome.alarms.clear("link");
+    if (!(await agreed())) return;
     await set({ status: "online", pending: [], stats: { ...j, at: nowS() } });
     const mins = Math.round(j.credited / 60);
     await log(j.credited ? `Roll call: +${mins} min counted` : j.note === "shared-ip" ? "Roll call: another node on this connection already counted" :
@@ -245,20 +246,39 @@ async function checkLinked() {
   }
 }
 
+// Turn off: forget the consent, stop every alarm, close Local AI. Nothing is sent until "Agree and start" again.
+async function turnOff() {
+  await chrome.storage.local.remove(["consent", "pending"]);
+  await set({ status: "consent", working: false, stats: null });
+  await chrome.alarms.clear("rollcall");
+  await chrome.alarms.clear("link");
+  await closeAi();
+  await offBadge();
+  await log("Turned off: no check-ins, no tasks, no AI");
+}
+// the toolbar icon says OFF while the node is off, so it is visible without opening the popup
+async function offBadge() {
+  const off = !(await agreed());
+  await chrome.action.setBadgeText({ text: off ? "OFF" : "" });
+  if (off) await chrome.action.setBadgeBackgroundColor({ color: "#6b6b6b" });
+}
+
 function schedule() {
   chrome.alarms.create("rollcall", { periodInMinutes: ROLL_MIN, delayInMinutes: ROLL_MIN });
 }
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await identity();
-  schedule();
-  if (await agreed()) await rollCall("updated");
+  await offBadge();
+  if (await agreed()) { schedule(); await rollCall("updated"); }
   else {
     await set({ status: "consent" });
     if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
   }
 });
 chrome.runtime.onStartup.addListener(async () => {
+  await offBadge();
+  if (!(await agreed())) return;
   schedule();
   await rollCall("browser started");
 });
@@ -276,9 +296,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   }
   (async () => {
     if (msg.type === "consent") {
-      await set({ consent: msg.agree ? { at: Date.now(), version: VERSION } : null, status: msg.agree ? "unknown" : "consent" });
-      await log(msg.agree ? "You agreed; the node is on" : "Consent withdrawn; the node is off");
-      if (msg.agree) await rollCall("agreed");
+      if (msg.agree) {
+        await set({ consent: { at: Date.now(), version: VERSION }, status: "unknown", paused: false });
+        await log("You agreed; the node is on");
+        schedule();
+        await offBadge();
+        await rollCall("agreed");
+      } else await turnOff();
       return { ok: true };
     }
     if (!(await agreed())) return { ok: false, error: "consent first" };
