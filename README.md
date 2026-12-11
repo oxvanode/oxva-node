@@ -62,4 +62,15 @@ cd contracts
 forge test
 ```
 
+## Partnerships
+
+Oxva is open to working with projects on Robinhood Chain.
+
+- **Holder boost:** holders of your token earn more points on Oxva (checked on-chain, in progress)
+- **Community board:** your own partner link and a leaderboard for your users (in progress)
+- **Joint rewards:** add your token or USDG for the top nodes from your community
+- **Compute:** small AI and data tasks for your agents and apps
+
+Reach us: [x.com/oxvanode_](https://x.com/oxvanode_) · hello@oxva.cloud
+
 Built for the Arbitrum Open House São Paulo Buildathon, with Robinhood Chain.
