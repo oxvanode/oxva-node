@@ -5,6 +5,7 @@ const ORIGIN = location.origin;
 const STORE_URL = "https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb";
 const CHROME_ICON = `<svg class="chr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff"/><path d="M24 2a22 22 0 0 1 19 11H24a11 11 0 0 0-9.5 5.5L5 13A22 22 0 0 1 24 2z" fill="#ea4335"/><path d="M43 13a22 22 0 0 1-17.8 32.9l9.5-16.4A11 11 0 0 0 35 24c0-4-2.1-7.5-5.2-9.4z" fill="#fbbc04"/><path d="M5 13l9.5 16.5A11 11 0 0 0 24 35l-4.6 10.5A22 22 0 0 1 5 13z" fill="#34a853"/><circle cx="24" cy="24" r="8" fill="#4285f4"/></svg>`;
 const REF_KEY = "oxva_ref";
+const PARTNER_KEY = "oxva_partner";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // --------------------------------------------------------------- helpers
@@ -140,6 +141,83 @@ function legal(el, page) {
   </section>`;
 }
 
+// ---------------------------------------------------------------- partners
+const day = (t) => new Date(t * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const amt = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 4 });
+const holdRule = (p) => (p.token && p.boost ? `Hold ${amt(p.minBalance)} ${esc(p.symbol ?? "tokens")}: <b>+${p.boost}%</b> time points` : "Community board");
+
+/** Join the partner from a stored link, once signed in. Quiet when there is nothing to do. */
+async function joinStoredPartner() {
+  const slug = localStorage.getItem(PARTNER_KEY);
+  if (!slug || !S.me) return;
+  localStorage.removeItem(PARTNER_KEY);
+  try {
+    const r = await api("/api/partners/join", { body: { slug } });
+    if (r.joined) flash(`You joined the ${slug.toUpperCase()} community on Oxva.`);
+  } catch { /* campaign over or unknown: nothing to join */ }
+}
+
+async function partnersPage(el, q) {
+  const slug = q.get("c");
+  if (slug) return communityPage(el, slug);
+  const list = (await api("/api/partners").catch(() => ({ data: [] }))).data;
+  el.innerHTML = `<section class="legal pp">
+    <p class="eyebrow">Partners</p>
+    <h1 class="h2">Run a campaign with Oxva.</h1>
+    <p class="pp-lede">For projects on Robinhood Chain. Your holders earn more, your community gets its own board. Free on our side.</p>
+    <div class="pp-how">
+      <div><span class="k">01</span><h3>Holder boost</h3><p>Wallets holding your token earn up to +${50}% more time points. We read balances on Robinhood Chain once a day; sell and the boost stops.</p></div>
+      <div><span class="k">02</span><h3>Community board</h3><p>Your own link. Everyone who joins through it lands on your board: members, nodes online, hours this month.</p></div>
+      <div><span class="k">03</span><h3>Joint rewards</h3><p>Want to go further? Add your token or USDG for the top nodes in your community. All of it goes to them.</p></div>
+    </div>
+    <div class="panel pp-list">
+      <div class="ch"><h3>Running now</h3><span class="k">${list.length} campaign${list.length === 1 ? "" : "s"}</span></div>
+      ${list.length ? `<table class="t"><thead><tr><th>Partner</th><th>Boost</th><th class="hrs">Members</th><th class="hrs">Online</th><th class="r">Ends</th></tr></thead><tbody>
+        ${list.map((p) => `<tr><td><a href="/partners?c=${esc(p.slug)}" data-go><b>${esc(p.name)}</b></a>${p.status === "soon" ? ` <span class="mute">· from ${day(p.starts)}</span>` : ""}</td><td>${holdRule(p)}</td><td class="hrs">${n0(p.members)}</td><td class="hrs">${n0(p.online)}</td><td class="r mute">${day(p.ends)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="empty">None yet. Be the first.</p>`}
+    </div>
+    <div class="panel pp-ask">
+      <div><h3>Building on Robinhood Chain?</h3><p>Tell us your project and token. A campaign runs 30 days and can be extended.</p></div>
+      <div class="acts"><a class="b b-solid" href="https://x.com/oxvanode_" target="_blank" rel="noopener">DM us on X</a><a class="b b-glass" href="mailto:hello@oxva.cloud">hello@oxva.cloud</a></div>
+    </div>
+  </section>`;
+}
+
+async function communityPage(el, slug) {
+  let p;
+  try { p = await api(`/api/partners/${encodeURIComponent(slug)}`); } catch (e) {
+    el.innerHTML = `<section class="legal pp"><p class="eyebrow">Partners</p><h1 class="h2">Not found.</h1><p class="pp-lede"><a href="/partners" data-go>See all partners →</a></p></section>`; return;
+  }
+  document.title = `${p.name} × Oxva`;
+  const mine = p.me?.community?.slug === p.slug, other = p.me?.community && !mine;
+  const tok = p.me?.tokens?.find((t) => t.slug === p.slug);
+  const join = p.status !== "live" ? `<p class="k">${p.status === "soon" ? `Starts ${day(p.starts)}` : "This campaign has ended."}</p>`
+    : !S.me ? `<button class="b b-solid" type="button" data-signin>Connect wallet to join</button>`
+    : mine ? `<p class="pp-in">You are in this community.</p>`
+    : other ? `<p class="k">Your wallet is already in the ${esc(p.me.community.name)} community.</p>`
+    : `<button class="b b-acc" type="button" data-join="${esc(p.slug)}">Join ${esc(p.name)}</button>`;
+  el.innerHTML = `<section class="legal pp">
+    <p class="eyebrow"><a href="/partners" data-go>Partners</a> / ${esc(p.name)}</p>
+    <h1 class="h2">${esc(p.name)} <span class="mute">× Oxva</span></h1>
+    <p class="pp-lede">${p.note ? esc(p.note) + " " : ""}${p.status === "live" ? `Running until ${day(p.ends)}.` : p.status === "soon" ? `Starts ${day(p.starts)}.` : `Ended ${day(p.ends)}.`}
+      ${p.x ? `<a href="${esc(p.x)}" target="_blank" rel="noopener">X</a>` : ""} ${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">Website</a>` : ""}</p>
+    <div class="panel pp-top">
+      <div class="pp-stats">
+        <div><span class="k">MEMBERS</span><b>${n0(p.members)}</b></div><div><span class="k">NODES ONLINE</span><b>${n0(p.online)}</b></div>
+        <div><span class="k">HOURS THIS MONTH</span><b>${n0(p.hoursMonth)}</b></div>${p.token ? `<div><span class="k">HOLDERS BOOSTED</span><b>${n0(p.holders)}</b></div>` : ""}
+      </div>
+      <div class="pp-rule"><p>${holdRule(p)}${p.token ? ` · <a class="mono" href="https://robinhoodchain.blockscout.com/token/${esc(p.token)}" target="_blank" rel="noopener">${esc(short(p.token))}</a>` : ""}</p>
+        ${tok ? `<p class="k">You hold ${tok.balance == null ? "— (not checked yet)" : amt(tok.balance)} ${esc(tok.symbol ?? "")}${tok.ok ? " · boost on" : ""}</p>` : ""}
+        <div class="acts">${join}<a class="b b-glass" href="/#install" data-go>Get the extension</a></div>
+        <span class="cmd"><code>${esc(p.link)}</code><button class="copy" type="button" data-copy="${esc(p.link)}">Copy link</button></span></div>
+    </div>
+    <div class="panel"><div class="ch"><h3>Community board</h3><span class="k">since ${day(p.boardFrom)}</span></div>
+      ${p.board.length ? `<table class="t lb"><thead><tr><th>#</th><th>Wallet</th><th class="hrs">Hours</th><th class="r">Points</th></tr></thead><tbody>
+        ${p.board.map((r) => `<tr class="${r.me ? "me" : ""}"><td class="mono">${r.rank}</td><td class="mono">${esc(r.wallet)}${r.me ? ` <span class="you">you</span>` : ""}</td><td class="hrs">${n0(r.hours)}</td><td class="r">${n0(r.points)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="empty">No members yet. Share the link above.</p>`}</div>
+  </section>`;
+}
+
 // ---------------------------------------------------------------- router
 let cleanup = null;
 function go(to) {
@@ -164,6 +242,7 @@ async function render() {
     document.title = `${known?.[1] ?? "Dashboard"} · Oxva`;
     cleanup = await dashboard(root, new URLSearchParams(location.search), known ? sub : "");
   }
+  else if (path === "/partners") { document.title = "Partners · Oxva"; await partnersPage(root, new URLSearchParams(location.search)); }
   else if (LEGAL[path]) { document.title = `${LEGAL[path].title} · Oxva`; legal(root, LEGAL[path]); }
   else { document.title = "Oxva — the shared computer"; cleanup = await landing(root); }
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -183,12 +262,19 @@ document.addEventListener("click", async (e) => {
     si.disabled = true;
     const was = si.textContent;
     si.textContent = "Check your wallet…";
-    try { await signIn(); render(); } catch (err) { flash(walletError(err), true); si.disabled = false; si.textContent = was; }
+    try { await signIn(); await joinStoredPartner(); render(); } catch (err) { flash(walletError(err), true); si.disabled = false; si.textContent = was; }
     return;
   }
   if (e.target.closest("[data-signout]")) { await api("/auth/logout", { method: "POST" }).catch(() => {}); S.me = null; go("/"); return; }
   const sq = e.target.closest(".hm-strip i[data-w]");
   if (sq) { pickWindow(sq); return; }
+  const j = e.target.closest("[data-join]");
+  if (j) {
+    j.disabled = true;
+    try { const r = await api("/api/partners/join", { body: { slug: j.dataset.join } }); flash(r.joined ? "Joined. Your node time now counts on this board." : "Your wallet is already in another community."); render(); }
+    catch (err) { flash(err.message, true); j.disabled = false; }
+    return;
+  }
   const c = e.target.closest("[data-copy]");
   if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => flash("Copied"), () => flash("Copy did not work; select the text instead.", true)); return; }
   const a = e.target.closest("a[data-go]");
@@ -602,7 +688,7 @@ const txLink = (c, r) => `${c.explorer}/tx/${r.transactionHash}`;
 // ------------------------------------------------------------- dashboard
 // An app shell: a glass sidebar (a bottom bar on phones) and five pages under /dashboard.
 const DPAGES = [
-  ["", "Home"], ["rewards", "Rewards"], ["nodes", "Nodes"], ["ai", "AI"], ["invite", "Invite"], ["leaderboard", "Leaderboard"],
+  ["", "Home"], ["rewards", "Rewards"], ["nodes", "Nodes"], ["ai", "AI"], ["invite", "Invite"], ["partners", "Partners"], ["leaderboard", "Leaderboard"],
 ];
 const day2 = (d) => d.slice(5).replace("-", "/");
 
@@ -915,6 +1001,52 @@ async function dashboard(el, q, sub = "") {
         : `<p class="empty">No one yet. Share your link.</p>`}</section>`;
   }
 
+  async function partnersTab(d) {
+    const [m, list] = await Promise.all([api("/api/partners/mine"), api("/api/partners").then((x) => x.data).catch(() => [])]);
+    const toks = m.tokens;
+    return `${head("Partners", "Partner boosts", `<span class="k">Your boost now: +${d.multiplier}%${m.boost ? ` (incl. +${m.boost}% partner)` : ""}</span>`)}
+    <div class="grid2">
+      <section class="card"><div class="ch"><h3>Your community</h3></div>
+        ${m.community ? `<p class="pt-c"><a href="/partners?c=${esc(m.community.slug)}" data-go><b>${esc(m.community.name)}</b></a> <span class="mute">since ${day(m.community.joined)}</span></p><p class="s">Your node time counts on their board. A wallet belongs to one community.</p>`
+          : `<p class="s">None. Open a partner's link (oxva.cloud/?p=name) or pick one below to join its board.</p>`}</section>
+      <section class="card"><div class="ch"><h3>Token boosts</h3><button class="b b-glass b-sm" type="button" data-hold>Check my tokens</button></div>
+        ${toks.length ? `<table class="t"><thead><tr><th>Token</th><th>Need</th><th>You hold</th><th class="r">Boost</th></tr></thead><tbody>
+          ${toks.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</td><td>${t.balance == null ? `<span class="mute">not checked</span>` : amt(t.balance)}</td><td class="r">${t.ok ? `<b>+${t.boost}%</b>` : `<span class="mute">+${t.boost}%</span>`}</td></tr>`).join("")}</tbody></table>
+          <p class="s">Read from Robinhood Chain once a day. With several, the largest boost counts.</p>`
+          : `<p class="s">No token campaigns running right now.</p>`}</section>
+    </div>
+    <section class="card wide"><div class="ch"><h3>Running campaigns</h3><a class="k" href="/partners" data-go>About partners →</a></div>
+      ${list.length ? `<table class="t"><thead><tr><th>Partner</th><th>Boost</th><th class="hrs">Members</th><th class="r">Ends</th></tr></thead><tbody>
+        ${list.map((p) => `<tr><td><a href="/partners?c=${esc(p.slug)}" data-go><b>${esc(p.name)}</b></a></td><td>${holdRule(p)}</td><td class="hrs">${n0(p.members)}</td><td class="r mute">${day(p.ends)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="empty">None yet.</p>`}</section>`;
+  }
+
+  // Owner only: add, change and end partner campaigns
+  async function partnersAdmin() {
+    const all = (await api("/api/partners/all").catch(() => ({ data: [] }))).data;
+    return `<header class="ph"><div><p class="eyebrow">Owner</p><h2 class="h2">Partners</h2></div></header>
+    <div class="grid2">
+      <section class="card"><div class="ch"><h3>Add or change a partner</h3><span class="k">same link name = change</span></div>
+        <form class="pf" data-pform>
+          <label>Link name<input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,23}" placeholder="project"><small>oxva.cloud/?p=<i>name</i></small></label>
+          <label>Name<input name="name" required maxlength="40" placeholder="Project name"></label>
+          <label class="w">Token address on Robinhood Chain<input name="token" placeholder="0x… (empty: board only, no boost)"></label>
+          <label>Holder needs<input name="minBalance" placeholder="1000"></label>
+          <label>Boost %<input name="boost" type="number" min="0" max="50" value="10"></label>
+          <label>Days<input name="days" type="number" min="1" max="365" value="30"></label>
+          <label>X link<input name="x" placeholder="x.com/…"></label>
+          <label class="w">Website<input name="site" placeholder="https://…"></label>
+          <label class="w">Short note on their page<input name="note" maxlength="200"></label>
+          <div class="acts w"><button class="b b-acc" type="submit">Save partner</button></div>
+        </form></section>
+      <section class="card"><div class="ch"><h3>All partners</h3><span class="k">${all.length}</span></div>
+        ${all.length ? `<table class="t"><thead><tr><th>Partner</th><th>Status</th><th class="hrs">Members</th><th class="r"></th></tr></thead><tbody>
+          ${all.map((p) => `<tr><td><a href="/partners?c=${esc(p.slug)}" data-go><b>${esc(p.name)}</b></a><br><span class="mute mono">?p=${esc(p.slug)}</span></td><td>${p.status}${p.boost ? ` · +${p.boost}%` : ""}<br><span class="mute">${day(p.starts)} – ${day(p.ends)}</span></td><td class="hrs">${n0(p.members)}</td>
+            <td class="r"><button class="lnk" type="button" data-pcopy="${esc(p.link)}">Link</button>${p.status !== "ended" ? ` · <button class="lnk" type="button" data-pend="${esc(p.slug)}">End</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="empty">No partners yet.</p>`}</section>
+    </div>`;
+  }
+
   async function board(d) {
     const rows = (await api(`/api/leaderboard?period=${lbPeriod}`)).data;
     const mine = short(S.me);
@@ -934,7 +1066,7 @@ async function dashboard(el, q, sub = "") {
       if (e.status === 401) { S.me = null; render(); return; }
       page.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return;
     }
-    const html = sub === "rewards" ? rewards(d) : sub === "nodes" ? nodes(d) : sub === "ai" ? ai(d) : sub === "invite" ? invite(d) : sub === "leaderboard" ? await board(d) : sub === "owner" && rw?.owner ? owner(rw) : home(d);
+    const html = sub === "rewards" ? rewards(d) : sub === "nodes" ? nodes(d) : sub === "ai" ? ai(d) : sub === "invite" ? invite(d) : sub === "partners" ? await partnersTab(d) : sub === "leaderboard" ? await board(d) : sub === "owner" && rw?.owner ? owner(rw) + await partnersAdmin() : home(d);
     stopSky();
     page.innerHTML = html;
     marks(page);
@@ -945,6 +1077,12 @@ async function dashboard(el, q, sub = "") {
   page.addEventListener("click", async (e) => {
     const p = e.target.closest("[data-period]");
     if (p) { lbPeriod = p.dataset.period; await draw(); return; }
+    const h = e.target.closest("[data-hold]");
+    if (h) { h.disabled = true; try { const m = await api("/api/partners/check", { method: "POST" }); flash(m.boost ? `Partner boost on: +${m.boost}%.` : "Checked. No partner token over the minimum yet."); await draw(); } catch (err) { flash(err.message, true); h.disabled = false; } return; }
+    const pe = e.target.closest("[data-pend]");
+    if (pe) { if (!confirm(`End the ${pe.dataset.pend} campaign now? Its boost stops; members and history stay.`)) return; await api(`/api/partners/${pe.dataset.pend}/end`, { method: "POST" }).then(draw, (err) => flash(err.message, true)); return; }
+    const pc = e.target.closest("[data-pcopy]");
+    if (pc) { navigator.clipboard.writeText(pc.dataset.pcopy).then(() => flash("Partner link copied"), () => flash(pc.dataset.pcopy)); return; }
     const r = e.target.closest("[data-retire]");
     if (r) {
       if (!confirm(`Retire ${r.dataset.retire}? It stops earning and frees a place. Its points stay yours.`)) return;
@@ -996,9 +1134,26 @@ async function dashboard(el, q, sub = "") {
     }
   });
 
+  page.addEventListener("submit", async (e) => {
+    const f = e.target.closest("[data-pform]");
+    if (!f) return;
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(f));
+    const btn = f.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const old = (await api("/api/partners/all")).data.find((p) => p.slug === v.slug.trim().toLowerCase());
+      const starts = old ? old.starts : Math.floor(Date.now() / 1000);
+      const p = await api("/api/partners", { body: { ...v, boost: Number(v.boost || 0), starts, ends: starts + Number(v.days || 30) * 86400 } });
+      navigator.clipboard?.writeText(p.link).catch(() => {});
+      flash(`${p.name} saved. Link copied: ${p.link}`);
+      await draw();
+    } catch (err) { flash(err.message, true); btn.disabled = false; }
+  });
+
   await draw();
   const t1 = setInterval(() => tickWidgets(page), 1000);
-  const t2 = setInterval(() => !document.hidden && draw(), 30_000);
+  const t2 = setInterval(() => !document.hidden && !page.querySelector("form:focus-within") && draw(), 30_000);
   return () => { clearInterval(t1); clearInterval(t2); stopSky(); stopBack(); document.body.classList.remove("in-app"); };
 }
 
@@ -1015,7 +1170,9 @@ const solidNav = () => navBar.classList.toggle("solid", scrollY > 30);
 addEventListener("scroll", solidNav, { passive: true });
 solidNav();
 skies(document.querySelector(".foot"));
+{ const p = new URLSearchParams(location.search).get("p"); if (p && /^[a-z0-9-]{2,24}$/i.test(p)) localStorage.setItem(PARTNER_KEY, p.toLowerCase()); }
 (async () => {
   try { S.me = (await api("/auth/me")).wallet; } catch { S.me = null; }
+  await joinStoredPartner();
   render();
 })();
