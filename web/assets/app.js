@@ -1,0 +1,1021 @@
+// Oxva web: landing and dashboard. Plain ES module, no build step.
+
+const S = { me: null };
+const ORIGIN = location.origin;
+const STORE_URL = "https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb";
+const CHROME_ICON = `<svg class="chr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff"/><path d="M24 2a22 22 0 0 1 19 11H24a11 11 0 0 0-9.5 5.5L5 13A22 22 0 0 1 24 2z" fill="#ea4335"/><path d="M43 13a22 22 0 0 1-17.8 32.9l9.5-16.4A11 11 0 0 0 35 24c0-4-2.1-7.5-5.2-9.4z" fill="#fbbc04"/><path d="M5 13l9.5 16.5A11 11 0 0 0 24 35l-4.6 10.5A22 22 0 0 1 5 13z" fill="#34a853"/><circle cx="24" cy="24" r="8" fill="#4285f4"/></svg>`;
+const REF_KEY = "oxva_ref";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// --------------------------------------------------------------- helpers
+const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
+const $ = (sel, el = document) => el.querySelector(sel);
+const n0 = (n) => Number(n ?? 0).toLocaleString("en-US");
+const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
+function hm(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h ? `${n0(h)}h ${m}m` : `${m}m`;
+}
+const mmss = (s) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0")}m ${String(Math.max(0, s) % 60).padStart(2, "0")}s`;
+function ago(t) {
+  if (!t) return "—";
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - t));
+  return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
+}
+
+let flashT;
+function flash(text, err = false) {
+  let el = $(".flash");
+  if (!el) { el = document.createElement("div"); el.className = "flash"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = text;
+  el.classList.toggle("err", !!err);
+  el.classList.remove("hide");
+  clearTimeout(flashT);
+  flashT = setTimeout(() => el.classList.add("hide"), 4200);
+}
+
+async function api(path, opts = {}) {
+  const init = { method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"), credentials: "same-origin", headers: {} };
+  if (opts.body !== undefined) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
+  let r;
+  try { r = await fetch(path, init); } catch { throw new Error("Oxva could not be reached. Check your connection."); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error(j?.error ?? `${r.status} ${r.statusText}`); e.status = r.status; throw e; }
+  return j;
+}
+
+// the mark: ten nodes around one
+function markSvg(el) {
+  let s = "";
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 10;
+    s += `<circle class="mk-d" style="--i:${i}" cx="${(50 + 31 * Math.cos(a)).toFixed(2)}" cy="${(50 + 31 * Math.sin(a)).toFixed(2)}" r="6.2" fill="currentColor"/>`;
+  }
+  el.innerHTML = `<g class="mk-ring">${s}</g><circle class="mk-core" cx="50" cy="50" r="12" fill="#ff6a2b"/>`;
+}
+
+// ---------------------------------------------------------------- wallet
+const hasWallet = () => typeof window.ethereum?.request === "function";
+const hex = (s) => "0x" + [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function signIn() {
+  if (!hasWallet()) throw new Error("No wallet found in this browser. Install MetaMask or Rabby, then reload.");
+  const [acct] = await window.ethereum.request({ method: "eth_requestAccounts" });
+  const { message } = await api("/auth/message", { body: { wallet: acct } });
+  const signature = await window.ethereum.request({ method: "personal_sign", params: [hex(message), acct] });
+  await api("/auth/verify", { body: { message, signature } });
+  S.me = (await api("/auth/me")).wallet;
+}
+const walletError = (e) => (e?.code === 4001 || /reject|denied/i.test(e?.message ?? "") ? "You cancelled in the wallet."
+  : e?.code === -32002 || /already pending/i.test(e?.message ?? "") ? "Your wallet is already asking. Click the wallet icon in the browser toolbar and approve it there."
+  : e?.message ?? String(e));
+
+function navRight() {
+  $("#nav-r").innerHTML = S.me
+    ? `<a class="b b-glass b-sm" href="/dashboard" data-go>Dashboard <span class="mono mute">${esc(short(S.me))}</span></a>`
+    : `<a class="b b-glass b-sm" href="/dashboard" data-go>Dashboard</a>`;
+}
+
+// ---------------------------------------------------------------- legal pages
+const UPDATED = "10 December 2026";
+const LEGAL = {
+  "/privacy": { title: "Privacy policy", body: () => `
+    <p>Oxva is a shared computer made of ordinary browsers. This page says what the Oxva Node extension and this website collect, why, and what we do not do. It applies to the extension "Oxva Node" and to ${esc(location.host)}.</p>
+    <h3>What the extension sends</h3>
+    <ul>
+      <li><b>A node key.</b> On install the extension makes its own key pair. The private key stays in the extension's storage; the public key and a node id made from it are sent to Oxva.</li>
+      <li><b>Roll call, every 10 minutes while Chrome is open:</b> the node id, the extension version, your browser's user-agent text, a timestamp, a signature, and the answers to its tasks.</li>
+      <li><b>Your IP address</b> reaches our server with each request, as with any website. We keep only a salted hash of it, to count one node per internet connection and to leave server hosting out of rewards. We do not keep the address itself.</li>
+    </ul>
+    <h3>What the tasks do</h3>
+    <p>Each task is a read-only JSON-RPC request to Robinhood Chain through a public endpoint (robinhood.drpc.org): the latest block number, or the hash of one past block. The extension sends the result to Oxva so that three nodes can be compared. Tasks come as data, never as code. Nothing is mined.</p>
+    <h3>Local AI (optional)</h3>
+    <p>Local AI is off until you switch it on in the extension. Then the extension downloads one open model (all-MiniLM-L6-v2, about 23 MB) from this site once and keeps it in the extension's own storage. Oxva sends public text, such as Oxva help passages; the model turns it into numbers (an embedding) on your computer and the extension sends those numbers back. By default it only works when Chrome reports that you have been away for two minutes. It never signs in to any AI service and never sees your pages or chats.</p>
+    <h3>What the website keeps</h3>
+    <ul>
+      <li><b>Your wallet address</b> when you sign in. Signing in signs a text message; no transaction, no fee, and we never ask for a private key or seed phrase.</li>
+      <li>A session cookie that keeps you signed in, nodes you link and the names you give them, minutes counted, points, invites and achievements.</li>
+    </ul>
+    <h3>What we never collect</h3>
+    <p>The extension does not read web pages, tabs, browsing history, cookies, passwords, form data, files, location, or anything you type. It requests only the "storage", "alarms", "idle" (to know whether you are away, never what you do) and "offscreen" (to run Local AI) permissions, and may connect only to this site and the Robinhood Chain RPC.</p>
+    <h3>How data is used and shared</h3>
+    <p>We use this data only to run the network: to count time online, check answers, award points and show your dashboard. The public leaderboard shows shortened wallet addresses and points. We do not sell data, do not use it for advertising, do not use it to decide credit, and do not share it with anyone except where the law requires.</p>
+    <p>The use of information received from the Oxva Node extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+    <h3>Keeping and removing data</h3>
+    <p>Press "Turn off" in the extension to stop all requests at once, or remove the extension. Retiring a node on the dashboard stops it counting. To delete your wallet's records, contact us from the address below and sign a message to prove the wallet is yours.</p>
+    <h3>Changes and contact</h3>
+    <p>If what we collect changes, the extension will ask you again before sending anything new. Questions: <a href="mailto:privacy@${esc(location.hostname)}">privacy@${esc(location.hostname)}</a>.</p>` },
+  "/terms": { title: "Terms", body: () => `
+    <p>By installing Oxva Node or using ${esc(location.host)} you agree to these terms.</p>
+    <h3>Points</h3>
+    <p>Oxva is in early access. Points are a record of participation. They are not a token, not money, have no cash value, cannot be sold or transferred, and may be reset or changed. Nothing here promises a future token or airdrop.</p>
+    <h3>Monthly USDG</h3>
+    <ul>
+      <li>Each calendar month (UTC), wallets with at least 30 hours online are ranked by that month's points. The top 50 each get the same amount, currently 2 USDG.</li>
+      <li>Monthly USDG starts after the Oxva launch. Rewards are paid from the OxvaRewards contract on Robinhood Chain, and only while it holds funds; a month is paid only if it is published. The amount, the number of winners and the 30-hour rule may change for future months; a month already published is not changed.</li>
+      <li>After a month ends, its winners are published to the contract. Winners claim from their own wallet and pay the network fee. Unclaimed rewards stay claimable.</li>
+      <li>Wallets that break the fair use rules below are left out. Where you live, the reward may count as income: that is yours to report.</li>
+    </ul>
+    <h3>Fair use</h3>
+    <ul>
+      <li>One account per person; up to five nodes per wallet; one counted node per internet connection.</li>
+      <li>Nodes on server hosting earn no time.</li>
+      <li>Faking roll calls or answers, automating many browsers, or abusing invites ends in points removed and nodes retired.</li>
+      <li>Invite points come from friends' time online, never from installs alone.</li>
+    </ul>
+    <h3>Your device</h3>
+    <p>The extension uses a small amount of network and processing while Chrome is open. You can pause it, turn it off or remove it at any time.</p>
+    <h3>No warranty</h3>
+    <p>Oxva is provided as is, without warranty. We are not liable for loss arising from its use, to the extent the law allows. We may change these terms; the date below shows the latest version.</p>` },
+};
+
+function legal(el, page) {
+  el.innerHTML = `
+  <section class="legal">
+    <p class="eyebrow">Oxva</p>
+    <h1 class="h2">${page.title}</h1>
+    <p class="legal-date">Updated ${UPDATED}</p>
+    <div class="panel legal-body">${page.body()}</div>
+  </section>`;
+}
+
+// ---------------------------------------------------------------- router
+let cleanup = null;
+function go(to) {
+  const u = new URL(to, location.href);
+  if (u.pathname === location.pathname && u.hash) {
+    history.pushState(null, "", u.hash);
+    document.getElementById(u.hash.slice(1))?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    return;
+  }
+  history.pushState(null, "", u.pathname + u.search + u.hash);
+  render();
+}
+async function render() {
+  if (cleanup) { cleanup(); cleanup = null; }
+  const path = location.pathname.replace(/\/+$/, "") || "/";
+  navRight();
+  document.querySelectorAll(".links a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === path));
+  const root = $("#root");
+  if (path === "/dashboard" || path.startsWith("/dashboard/")) {
+    const sub = path.slice("/dashboard/".length);
+    const known = sub === "owner" ? ["owner", "Owner"] : DPAGES.find(([p]) => p === sub);
+    document.title = `${known?.[1] ?? "Dashboard"} · Oxva`;
+    cleanup = await dashboard(root, new URLSearchParams(location.search), known ? sub : "");
+  }
+  else if (LEGAL[path]) { document.title = `${LEGAL[path].title} · Oxva`; legal(root, LEGAL[path]); }
+  else { document.title = "Oxva — the shared computer"; cleanup = await landing(root); }
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  else scrollTo(0, 0);
+  reveal();
+}
+function reveal() {
+  const els = document.querySelectorAll(".rv:not(.in)");
+  if (reduce || !("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  els.forEach((e) => io.observe(e));
+}
+
+document.addEventListener("click", async (e) => {
+  const si = e.target.closest("[data-signin]");
+  if (si) {
+    si.disabled = true;
+    const was = si.textContent;
+    si.textContent = "Check your wallet…";
+    try { await signIn(); render(); } catch (err) { flash(walletError(err), true); si.disabled = false; si.textContent = was; }
+    return;
+  }
+  if (e.target.closest("[data-signout]")) { await api("/auth/logout", { method: "POST" }).catch(() => {}); S.me = null; go("/"); return; }
+  const sq = e.target.closest(".hm-strip i[data-w]");
+  if (sq) { pickWindow(sq); return; }
+  const c = e.target.closest("[data-copy]");
+  if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => flash("Copied"), () => flash("Copy did not work; select the text instead.", true)); return; }
+  const a = e.target.closest("a[data-go]");
+  if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); go(a.getAttribute("href")); }
+});
+addEventListener("popstate", render);
+
+// one square of today's roll calls: what it was, and the points it brought
+function pickWindow(sq) {
+  const wrap = sq.closest(".hm-strip-w"), box = wrap.querySelector(".hm-pick");
+  wrap.querySelectorAll(".hm-strip i.sel").forEach((x) => x.classList.remove("sel"));
+  sq.classList.add("sel");
+  const w = Number(sq.dataset.w), hh = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const span = `${hh(w * 10)}–${hh(w * 10 + 10)} UTC`;
+  const p = Number(sq.dataset.p || 0), n = Number(sq.dataset.n || 0);
+  const pts = p.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  box.className = `hm-pick ${sq.dataset.s}`;
+  box.innerHTML = sq.dataset.s === "ok"
+    ? `<b class="hm-pp">+${pts}</b><span><strong>${span}</strong>${n} node${n === 1 ? "" : "s"} counted · ten minutes online</span>`
+    : sq.dataset.s === "now"
+      ? `<b class="hm-pp">…</b><span><strong>${span}</strong>Happening now. Points land when this window closes.</span>`
+      : `<b class="hm-pp">0</b><span><strong>${span}</strong>Missed. No browser was online for this window.</span>`;
+  box.hidden = false;
+  box.classList.remove("in"); void box.offsetWidth; box.classList.add("in");
+  if (sq.dataset.s !== "ok" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  sq.classList.remove("pop"); void sq.offsetWidth; sq.classList.add("pop");
+  const r = sq.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+  const fly = document.createElement("span");
+  fly.className = "hm-fly"; fly.textContent = `+${pts}`;
+  fly.style.left = `${r.left - wr.left + r.width / 2}px`; fly.style.top = `${r.top - wr.top}px`;
+  wrap.appendChild(fly);
+  fly.addEventListener("animationend", () => fly.remove());
+}
+
+// ------------------------------------------------------------------ sky
+// A painted sky with a sea of clouds, drawn in canvas. Clouds drift slowly.
+const SKIES = {
+  day: { top: "#3f86b4", mid: "#86bdd8", low: "#d9ebf2", haze: "rgba(245,250,252,.9)", cloud: [255, 255, 255], sun: "rgba(255,255,255,.55)" },
+  dusk: { top: "#1d2a44", mid: "#5b6f9c", low: "#e3a98c", haze: "rgba(250,214,190,.75)", cloud: [255, 236, 226], sun: "rgba(255,226,200,.6)" },
+  pale: { top: "#6fa6c7", mid: "#a8d0e2", low: "#eef5f7", haze: "rgba(248,251,252,.95)", cloud: [255, 255, 255], sun: "rgba(255,255,255,.4)" },
+};
+function cloudSprite(rgb) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grd.addColorStop(0, `rgba(${rgb},.95)`);
+  grd.addColorStop(0.45, `rgba(${rgb},.55)`);
+  grd.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  return c;
+}
+// pointer parallax shared by skies that ask for it: VIEW eases toward the pointer
+const VIEW = { x: 0, y: 0, tx: 0, ty: 0 };
+if (!reduce) addEventListener("pointermove", (e) => { VIEW.tx = e.clientX / innerWidth - 0.5; VIEW.ty = e.clientY / innerHeight - 0.5; }, { passive: true });
+function sky(canvas, kind = "day", { sea = 0.38, seed = 7, par = false } = {}) {
+  const P = SKIES[kind] ?? SKIES.day;
+  const ctx = canvas.getContext("2d");
+  const sprite = cloudSprite(P.cloud.join(","));
+  let w = 0, h = 0, raf = 0, visible = true;
+  let rnd = seed;
+  const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+  // puffs: x in 0..1, y in sea band (0 = top of band), size, speed
+  const puffs = Array.from({ length: 150 }, () => {
+    const y = Math.pow(rand(), 0.7);
+    return { x: rand(), y, s: 0.05 + 0.16 * y + rand() * 0.08, v: (0.000004 + rand() * 0.000006) * (0.4 + y), a: 0.35 + rand() * 0.5 };
+  }).sort((a, b) => a.y - b.y);
+  const wisps = Array.from({ length: 14 }, () => ({ x: rand(), y: 0.08 + rand() * 0.35, s: 0.08 + rand() * 0.12, v: 0.000003 + rand() * 0.000004 }));
+  const size = () => {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const b = canvas.getBoundingClientRect();
+    w = b.width; h = b.height;
+    canvas.width = Math.max(1, w * dpr); canvas.height = Math.max(1, h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (reduce) frame(0);
+  };
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+  io.observe(canvas);
+  const ro = new ResizeObserver(size);
+  ro.observe(canvas);
+  let last = 0;
+  function frame(t) {
+    const dt = last ? Math.min(64, t - last) : 16; last = t;
+    if (visible || reduce) {
+      if (par) { VIEW.x += (VIEW.tx - VIEW.x) * 0.04; VIEW.y += (VIEW.ty - VIEW.y) * 0.04; }
+      const px = par ? VIEW.x : 0, py = par ? VIEW.y : 0;
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, P.top); g.addColorStop(0.55, P.mid); g.addColorStop(1, P.low);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      const sun = ctx.createRadialGradient(w * 0.62, h * 0.2, 0, w * 0.62, h * 0.2, Math.max(w, h) * 0.5);
+      sun.addColorStop(0, P.sun); sun.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sun; ctx.fillRect(0, 0, w, h);
+      const unit = Math.max(w, h);
+      for (const p of wisps) {
+        if (!reduce) p.x = (p.x + p.v * dt) % 1.2;
+        const s = p.s * unit;
+        ctx.globalAlpha = 0.28;
+        ctx.drawImage(sprite, (p.x - 0.1) * w - s - px * 14, p.y * h - s * 0.18 - py * 6, s * 2, s * 0.36);
+      }
+      const top = h * (1 - sea);
+      for (const p of puffs) {
+        if (!reduce) p.x = (p.x + p.v * dt) % 1.25;
+        const s = p.s * unit;
+        ctx.globalAlpha = p.a;
+        ctx.drawImage(sprite, (p.x - 0.12) * w - s - px * (18 + 46 * p.y), top + p.y * (h - top) - s * 0.42 - py * (6 + 18 * p.y), s * 2, s * 0.84);
+      }
+      ctx.globalAlpha = 1;
+      const mist = ctx.createLinearGradient(0, top - h * 0.08, 0, h);
+      mist.addColorStop(0, "rgba(255,255,255,0)"); mist.addColorStop(1, P.haze);
+      ctx.fillStyle = mist; ctx.fillRect(0, top - h * 0.08, w, h);
+    }
+    if (!reduce) raf = requestAnimationFrame(frame);
+  }
+  size();
+  if (!reduce) raf = requestAnimationFrame(frame);
+  return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
+}
+function skies(root) {
+  const stops = [...root.querySelectorAll("canvas[data-sky]")].map((c) => sky(c, c.dataset.sky, { sea: Number(c.dataset.sea ?? 0.38), seed: Number(c.dataset.seed ?? 7), par: "par" in c.dataset }));
+  return () => stops.forEach((s) => s());
+}
+
+// ---------------------------------------------------------------- widget
+// The glass node card, laid out sideways: a ring counting to the next roll call, facts beside it.
+const RING_R = 64, RING_C = 2 * Math.PI * RING_R;
+function widget({ label, id, status, on, next, rows, log }) {
+  return `<div class="widget" data-next="${next ?? ""}">
+    <div class="w-top"><svg viewBox="0 0 100 100" aria-hidden="true" data-mark></svg><div class="w-id"><span>${esc(label)}</span><b>${esc(id)}</b></div><span class="pill${on ? " on" : ""}"><i></i>${esc(status)}</span></div>
+    <div class="w-body">
+      <div class="w-ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle class="trk" cx="70" cy="70" r="${RING_R}"/><circle class="arc" cx="70" cy="70" r="${RING_R}" stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"/></svg>
+        <div><div class="k">Next roll call</div><div class="big" data-count>—</div></div></div>
+      <dl class="w-rows">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+    </div>
+    <div class="w-log">${esc(log)}</div>
+  </div>`;
+}
+function tickWidgets(root) {
+  const now = Date.now() / 1000;
+  root.querySelectorAll("[data-nx]").forEach((e) => {
+    const t = Number(e.dataset.nx);
+    e.textContent = !t ? "—" : t - now > 0 ? mmss(Math.round(t - now)).replace("m ", ":").replace("s", "") : "Due";
+  });
+  root.querySelectorAll(".widget[data-next]").forEach((wd) => {
+    const next = Number(wd.dataset.next);
+    const cnt = wd.querySelector("[data-count]");
+    const arc = wd.querySelector(".arc");
+    if (!next) { cnt.textContent = "—"; arc.style.strokeDashoffset = RING_C; return; }
+    const left = Math.max(0, Math.round(next - now));
+    cnt.textContent = left > 0 ? mmss(left) : "Due";
+    arc.style.strokeDashoffset = String(RING_C * (left / 600));
+  });
+}
+const nextWindow = () => (Math.floor(Date.now() / 1000 / 600) + 1) * 600;
+const clockNow = () => new Date().toTimeString().slice(0, 8);
+
+// --------------------------------------------------------------- landing
+const USES = [
+  ["Earn", "Lend the computer you already own. <b>Every minute your browser answers roll call earns a point</b>, and right answers earn more.",
+    [["1", "point a minute"], ["5", "per right answer"], ["10%", "of invites' points"]]],
+  ["Verify", "Every task goes to three different wallets. <b>The answer most of them give is kept</b>; the others earn nothing.",
+    [["3", "nodes per task"], ["2 of 3", "must agree"], ["±5", "blocks tolerance"]]],
+  ["Read the chain", "Nodes read Robinhood Chain from many homes at once. <b>Together they see the chain from everywhere</b>, not one data center.",
+    [["Block", "height, today"], ["Median", "kept as answer"], ["24h", "latency per node"]]],
+  ["Build", "Next: <b>send your own small jobs to the network</b> and pay per task. Checks, public-data scrapers, small models.",
+    [["Stage 2", "paid tasks"], ["Stage 3", "deploy from CLI"], ["WASM", "sandboxed"]]],
+  ["Everyone", "A laptop on the kitchen table counts the same as a desk in an office. <b>One connection, one clock.</b>",
+    [["5", "devices per wallet"], ["1", "clock per connection"], ["0", "for server IPs"]]],
+];
+const WORDS = ["on your desk.", "in your kitchen.", "on every laptop.", "all of us."];
+const STEPS = [
+  ["Install the extension", "Oxva Node runs in Chrome, Edge, Brave or Arc. It makes its own key and never touches your tabs, history or passwords."],
+  ["Link your wallet", "Press Link and sign one message on Robinhood Chain. No gas, no funds move. Up to five browsers per wallet."],
+  ["Accrue time", "Every ten minutes the network takes roll call. Time online and right answers turn into points."],
+];
+
+async function landing(el) {
+  el.innerHTML = `
+  <section class="hero" id="hero">
+    <canvas data-sky="day" data-sea="0.46" data-par aria-hidden="true"></canvas>
+    <div class="hero-in">
+      <h1 class="display"><span class="ln"><span>Your browser, working.</span></span></h1>
+      <p class="lede">Keep Chrome open. Oxva Node earns points for every minute online.</p>
+      <div class="acts"><a class="b b-solid b-lg" href="${STORE_URL}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a><a class="b b-glass b-lg" href="/dashboard" data-go>Open dashboard</a></div>
+    </div>
+    <div class="hero-win" aria-hidden="true">
+      <div class="hw-bar"><i></i><i></i><i></i><span class="hw-url">any website you visit</span><span class="hw-ext"><svg viewBox="0 0 100 100" data-mark></svg></span></div>
+      <div class="hw-page"><span style="width:38%"></span><span style="width:72%"></span><span style="width:64%"></span><span style="width:56%"></span><span style="width:68%"></span><span style="width:44%"></span></div>
+      <div class="hero-card" id="net-widget"></div>
+    </div>
+  </section>
+
+  <section class="swap">
+    <h2 class="h2 rv">The next supercomputer is <span class="words" aria-live="off">${WORDS.map((w, i) => `<span class="${i === 0 ? "on" : ""}">${w}</span>`).join("")}</span></h2>
+    <p class="swap-note rv">Not a building full of servers. Thousands of ordinary browsers, each lending a little, checked against each other.</p>
+  </section>
+
+  <section class="how" id="how">
+    <div class="how-pin">
+      <div class="how-txt">
+        <p class="eyebrow">How it works</p>
+        <h2 class="h2">Three steps.<br>About a minute.</h2>
+        <ol class="how-steps">${STEPS.map(([t, p], i) => `<li data-step="${i}"><button type="button"><span class="mono">0${i + 1}</span>${t}</button><p>${p}</p><i class="prog"><i></i></i></li>`).join("")}</ol>
+      </div>
+      <div class="how-stage">
+        <canvas data-sky="day" data-sea="0.5" data-seed="31" aria-hidden="true"></canvas>
+        <div class="scene" data-scene="0"><div class="glass pop">
+          <div class="pop-h"><svg viewBox="0 0 100 100" aria-hidden="true" data-mark></svg><b>Oxva Node</b><span class="pill"><i></i>Not linked</span></div>
+          <div class="pop-row"><span class="k">Node key</span><span class="mono">made on this device</span></div>
+          <div class="pop-row"><span class="k">Reads</span><span>nothing of yours</span></div>
+          <span class="b b-solid b-sm">Link to my wallet</span>
+        </div></div>
+        <div class="scene" data-scene="1"><div class="link-row">
+          <div class="glass chip"><span class="k">This browser</span><b>Oxva Node</b></div>
+          <svg class="wire" viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6H118"/></svg>
+          <div class="glass chip"><span class="k">Your wallet</span><b>Robinhood Chain</b></div>
+        </div><div class="glass note">One signature · no gas · no funds move</div></div>
+        <div class="scene" data-scene="2"><div class="glass tallyc">
+          <span class="k">Points from a day online</span><b data-pts>0</b>
+          <div class="bars">${Array.from({ length: 14 }, (_, i) => `<i style="--h:${30 + ((i * 37) % 60)}%"></i>`).join("")}</div>
+          <span class="k">1 a minute online · 5 a right answer</span>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="uses" id="uses">
+    <div class="sec-h rv"><p class="eyebrow">Uses</p><h2 class="h2">What a shared computer is for</h2></div>
+    <div class="panels rv">
+      <canvas data-sky="pale" data-sea="0.55" data-seed="5" aria-hidden="true"></canvas>
+      ${USES.map(([t, txt, facts], i) => `<button type="button" class="pnl${i === 0 ? " on" : ""}" data-use="${i}">
+        <span class="pnl-n mono">0${i + 1}</span><span class="pnl-t">${esc(t)}</span>
+        <span class="pnl-body"><span class="pnl-txt">${txt}</span><span class="pnl-facts">${facts.map(([v, k]) => `<span><b>${esc(v)}</b>${esc(k)}</span>`).join("")}</span></span>
+      </button>`).join("")}
+    </div>
+  </section>
+
+  <section class="pair">
+    <div class="pair-col" id="board">
+      <div class="rv"><p class="eyebrow">Leaderboard</p><h2 class="h2">Top fifty</h2></div>
+      <div class="panel rv" id="board-t"><p class="empty">Loading…</p></div>
+    </div>
+    <div class="pair-col" id="install">
+      <div class="rv"><p class="eyebrow">Install</p><h2 class="h2">One minute</h2></div>
+      <div class="panel rv"><ol class="list">
+        <li><span><a class="b b-solid b-sm" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome</a>&nbsp; from the Chrome Web Store, then pin Oxva Node to the toolbar.</span></li>
+        ${location.hostname === "oxva.cloud" ? "" : `<li><span>Open Oxva Node, press <b>Server</b> and paste:
+          <span class="cmd"><code>${esc(ORIGIN)}</code><button class="copy" type="button" data-copy="${esc(ORIGIN)}">Copy</button></span></span></li>`}
+        <li><span>Press <b>Link to my wallet</b>, connect and confirm. The clock starts at the next roll call.</span></li>
+      </ol>
+      <p style="margin-top:14px;font-size:13px;color:var(--mute)">On Brave, Edge or another Chromium browser? <a href="/oxva-node.zip" download style="color:var(--ink);text-decoration:underline">Download the zip</a>, open the extensions page, turn on Developer mode and load the unzipped folder.</p></div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="faq-h rv"><p class="eyebrow">FAQ</p><h2 class="h2">Asked often</h2></div>
+    <div class="panel rv">
+      <details class="q" open><summary>How are points counted?</summary><p>Each roll call adds the minutes since the last one, up to ten, at one point a minute. A gap longer than fifteen minutes restarts the clock. Right answers add five points each, invites add a tenth of your friends' points, and achievements add one-time bonuses.</p></details>
+      <details class="q"><summary>Do points pay anything?</summary><p>Monthly USDG rewards start after the Oxva launch: each month, the 50 wallets with the most points among those online at least 30 hours get 2 USDG each, claimed on Robinhood Chain from the dashboard. Until the pool is funded, points are a record only.</p></details>
+      <details class="q"><summary>Will this slow down my device?</summary><p>No. A roll call is one small request every ten minutes, and each task is one read-only question to Robinhood Chain, such as the latest block number. Nothing is mined; the CPU barely notices.</p></details>
+      <details class="q"><summary>What can the extension see?</summary><p>Nothing of yours. It asks for storage, timers, whether you are away, and a hidden page for the optional Local AI, and may reach only this site and a public Robinhood Chain RPC. It never reads your tabs, history or passwords. Details in the <a href="/privacy" data-go>privacy policy</a>.</p></details>
+      <details class="q"><summary>Why does this matter?</summary><p>Cloud computing sits in a few companies' buildings. Oxva is built from ordinary devices, and the people who lend them are the ones who earn.</p></details>
+    </div>
+  </section>`;
+
+  const stopSky = skies(el);
+  const offs = [];
+  const on = (t, ev, f, o) => { t.addEventListener(ev, f, o); offs.push(() => t.removeEventListener(ev, f, o)); };
+
+  // hero: the card leans with the pointer; on scroll the words lift away and the sky settles
+  const hero = $("#hero", el), card = $("#net-widget", el);
+  const heroScroll = () => {
+    const p = Math.min(1, Math.max(0, scrollY / (hero.offsetHeight * 0.9)));
+    hero.style.setProperty("--sc", p.toFixed(3));
+  };
+  on(window, "scroll", heroScroll, { passive: true });
+  heroScroll();
+  let tiltRaf = 0;
+  const tilt = () => { card.style.setProperty("--tx", (VIEW.x * 18).toFixed(2) + "px"); card.style.setProperty("--ty", (VIEW.y * 12).toFixed(2) + "px"); card.style.setProperty("--rx", (VIEW.y * -5).toFixed(2) + "deg"); card.style.setProperty("--ry", (VIEW.x * 7).toFixed(2) + "deg"); tiltRaf = requestAnimationFrame(tilt); };
+  if (!reduce) tilt();
+  requestAnimationFrame(() => hero.classList.add("go"));
+
+  // the swapping word
+  const words = [...el.querySelectorAll(".words span")];
+  let wi = 0;
+  const wordT = setInterval(() => {
+    if (reduce || document.hidden) return;
+    words[wi].classList.remove("on"); words[wi].classList.add("off");
+    const prev = words[wi];
+    setTimeout(() => prev.classList.remove("off"), 700);
+    wi = (wi + 1) % words.length;
+    words[wi].classList.add("on");
+  }, 2600);
+
+  // how it works: on wide screens the stage stays pinned and scroll walks the steps; on narrow ones a timer does
+  const how = $("#how", el), stepEls = [...el.querySelectorAll("[data-step]")], scenes = [...el.querySelectorAll("[data-scene]")];
+  const pts = $("[data-pts]", el);
+  let cur = -1, ptsRaf = 0;
+  const setStep = (i, local = 1) => {
+    stepEls.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("done", k < i); s.style.setProperty("--p", k < i ? 1 : k === i ? local : 0); });
+    if (i === cur) return;
+    cur = i;
+    scenes.forEach((s, k) => s.classList.toggle("on", k === i));
+    if (i === 2) {
+      cancelAnimationFrame(ptsRaf);
+      const t0 = performance.now();
+      const run = (t) => { const p = Math.min(1, (t - t0) / 1400); pts.textContent = n0(Math.round(1440 * (1 - Math.pow(1 - p, 3)))); if (p < 1) ptsRaf = requestAnimationFrame(run); };
+      if (reduce) pts.textContent = n0(1440); else ptsRaf = requestAnimationFrame(run);
+    }
+  };
+  const wide = matchMedia("(min-width: 961px)");
+  const howScroll = () => {
+    if (!wide.matches) return;
+    const r = how.getBoundingClientRect();
+    const p = Math.min(0.9999, Math.max(0, -r.top / (r.height - innerHeight)));
+    const i = Math.floor(p * 3);
+    setStep(i, p * 3 - i);
+  };
+  on(window, "scroll", howScroll, { passive: true });
+  let autoI = 0;
+  const autoT = setInterval(() => { if (!wide.matches && !document.hidden) { autoI = (autoI + 1) % 3; setStep(autoI); } }, 3600);
+  on(how, "click", (e) => {
+    const b = e.target.closest("[data-step] button");
+    if (!b) return;
+    const i = Number(b.parentElement.dataset.step);
+    if (wide.matches) { const top = how.getBoundingClientRect().top + scrollY; scrollTo({ top: top + (how.offsetHeight - innerHeight) * ((i + 0.15) / 3), behavior: reduce ? "auto" : "smooth" }); }
+    else { autoI = i; setStep(i); }
+  });
+  setStep(0, 0);
+  howScroll();
+
+  // uses: the chosen panel opens wide
+  const panels = $(".panels", el);
+  const openUse = (b) => panels.querySelectorAll(".pnl").forEach((p) => p.classList.toggle("on", p === b));
+  on(panels, "click", (e) => { const b = e.target.closest(".pnl"); if (b) openUse(b); });
+  on(panels, "pointerover", (e) => { const b = e.target.closest(".pnl"); if (b && e.pointerType === "mouse" && wide.matches) openUse(b); });
+
+  // live numbers
+  let stats = null;
+  const drawCard = () => {
+    const s = stats ?? { online: 0, hours: 0, tasksToday: 0, nodes: 0, tasksVerified: 0 };
+    card.innerHTML = widget({
+      label: "Oxva Node", id: "network · live", status: "Live", on: true, next: nextWindow(),
+      rows: [["Online now", n0(s.online)], ["Hours given", n0(s.hours)], ["Nodes", n0(s.nodes)], ["Tasks today", n0(s.tasksToday)]],
+      log: `${clockNow()}  ${n0(s.tasksVerified)} tasks verified in all`,
+    });
+    marks(card);
+    tickWidgets(card);
+  };
+  const drawStats = async () => {
+    stats = await api("/api/stats").catch(() => stats);
+    if (stats) {
+      const set = (k, v) => el.querySelectorAll(`[data-s="${k}"]`).forEach((x) => (x.textContent = v));
+      set("online", n0(stats.online)); set("hours", n0(stats.hours)); set("tasks", n0(stats.tasksVerified));
+    }
+    drawCard();
+    const b = await api("/api/leaderboard").catch(() => ({ data: [] }));
+    $("#board-t", el).innerHTML = b.data.length
+      ? `<table class="t"><thead><tr><th>#</th><th>Wallet</th><th class="r">Points</th></tr></thead><tbody>${b.data.map((r) => `<tr><td class="mono ${r.rank === 1 ? "rank1" : "mute"}">${r.rank}</td><td class="mono">${esc(r.wallet)}</td><td class="r">${n0(r.points)}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="empty">No points yet. The first node to run leads.</p>`;
+  };
+  marks(el);
+  await drawStats();
+  const t1 = setInterval(() => tickWidgets(card), 1000);
+  const t2 = setInterval(() => !document.hidden && drawStats(), 30_000);
+  return () => { clearInterval(t1); clearInterval(t2); clearInterval(wordT); clearInterval(autoT); cancelAnimationFrame(tiltRaf); cancelAnimationFrame(ptsRaf); offs.forEach((f) => f()); stopSky(); };
+}
+
+// ------------------------------------------------------------- dashboard
+async function nodeIdOf(pubkey) {
+  const b64 = pubkey.replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "oxv-" + [...d].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
+}
+const shortId = (id) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id);
+
+// ------------------------------------------------------- monthly USDG (Robinhood Chain)
+// Transactions go through the person's own wallet; the site never holds a key.
+const SEL = { claim: "4e71d92d", publish: "0bf51b29", transfer: "a9059cbb" };
+const w32 = (hex) => hex.replace(/^0x/, "").toLowerCase().padStart(64, "0");
+const u32 = (n) => w32(BigInt(n).toString(16));
+const usd = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+async function onRewardsChain(c) {
+  const id = "0x" + c.id.toString(16);
+  try {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: id }] });
+  } catch (e) {
+    if (e?.code !== 4902 && e?.data?.originalError?.code !== 4902) throw e;
+    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: id, chainName: "Robinhood Chain",
+      nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [c.rpc], blockExplorerUrls: [c.explorer] }] });
+  }
+}
+/** Send one transaction from the signed-in wallet on Robinhood Chain and wait for it to land. */
+async function chainTx(c, tx, note) {
+  if (!hasWallet()) throw new Error("No wallet found in this browser.");
+  await onRewardsChain(c);
+  const [from] = await window.ethereum.request({ method: "eth_requestAccounts" });
+  if (from.toLowerCase() !== S.me) throw new Error(`Switch your wallet to ${short(S.me)} first.`);
+  const hash = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from, ...tx }] });
+  flash(note ?? "Sent. Waiting for Robinhood Chain…");
+  for (let i = 0; i < 90; i++) {
+    const r = await window.ethereum.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null);
+    if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on chain."); return r; }
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+  throw new Error("Still waiting for the transaction. Check your wallet, then reload.");
+}
+const txLink = (c, r) => `${c.explorer}/tx/${r.transactionHash}`;
+
+// ------------------------------------------------------------- dashboard
+// An app shell: a glass sidebar (a bottom bar on phones) and five pages under /dashboard.
+const DPAGES = [
+  ["", "Home"], ["rewards", "Rewards"], ["nodes", "Nodes"], ["ai", "AI"], ["invite", "Invite"], ["leaderboard", "Leaderboard"],
+];
+const day2 = (d) => d.slice(5).replace("-", "/");
+
+/** Bars for the last 14 days. `val` reads a day, `fmt` labels it. Plain HTML, so labels keep their real size at any width. */
+function bars(days, val, fmt, label) {
+  const max = Math.max(1, ...days.map(val));
+  return `<div class="chart" role="img" aria-label="${esc(label)}"><div class="cb">
+    ${days.map((x, i) => { const v = val(x), h = v ? Math.max(2, (100 * v) / max) : 0;
+      const lab = i % 2 === 1 || i === days.length - 1;
+      return `<div class="cc${i === days.length - 1 ? " today" : ""}" title="${esc(x.day)}: ${esc(fmt(v))}"><i style="height:${h.toFixed(1)}%"></i><span>${lab ? day2(x.day) : ""}</span></div>`; }).join("")}
+  </div></div>`;
+}
+
+/** A badge face: a ring of ten dots, filled when earned, with the boost in the middle. */
+function badgeFace(a) {
+  let dots = "";
+  for (let i = 0; i < 10; i++) {
+    const t = -Math.PI / 2 + (i * 2 * Math.PI) / 10;
+    dots += `<circle cx="${(32 + 23 * Math.cos(t)).toFixed(1)}" cy="${(32 + 23 * Math.sin(t)).toFixed(1)}" r="3.4"/>`;
+  }
+  return `<svg class="bf ${a.done ? "on" : ""}" viewBox="0 0 64 64" aria-hidden="true">${dots}<text x="32" y="37" text-anchor="middle">${a.boost ? `+${a.boost}%` : `+${a.points}`}</text></svg>`;
+}
+
+const ACT_KIND = { time: "Time", task: "Answer", bonus: "Badge", ai: "AI" };
+
+async function dashboard(el, q, sub = "") {
+  if (q.get("ref")) localStorage.setItem(REF_KEY, q.get("ref").slice(0, 12));
+  const link = q.get("link");
+  const linkName = (q.get("name") ?? "Chrome").slice(0, 40);
+  const linkId = link ? await nodeIdOf(link).catch(() => null) : null;
+
+  if (!S.me) {
+    document.body.classList.remove("in-app");
+    el.innerHTML = `<section class="hero gate go"><canvas data-sky="day" data-sea="0.45" data-par aria-hidden="true"></canvas><div class="hero-grid"><div class="hero-in">
+      <p class="eyebrow">Dashboard</p>
+      <h1 class="display"><span class="ln"><span>Connect</span></span><span class="ln"><span>your wallet.</span></span></h1>
+      <p class="lede">${link ? `To link <span class="mono">${esc(linkId ?? "this node")}</span>, sign in with the wallet it should earn for.` : "One signature, no gas. Your nodes and points live under that wallet."}</p>
+      <div class="acts"><button class="b b-solid b-lg" type="button" data-signin>Connect wallet</button><a class="b b-glass b-lg" href="/#install" data-go>Get the extension</a></div>
+      ${hasWallet() ? "" : `<p class="msg err">No wallet found in this browser. Install MetaMask or Rabby, then reload.</p>`}</div></div></section>`;
+    return skies(el);
+  }
+
+  document.body.classList.add("in-app");
+  let rw = await api("/api/rewards").catch(() => null);
+  const pages = rw?.owner ? [...DPAGES, ["owner", "Owner"]] : DPAGES;
+  el.innerHTML = `<div class="app">
+    <canvas class="app-sky" data-sky="pale" data-sea="0.62" data-seed="23" aria-hidden="true"></canvas>
+    <aside class="side glass">
+      <a class="brand" href="/" data-go><svg data-mark viewBox="0 0 100 100" aria-hidden="true"></svg><span>oxva</span></a>
+      <nav class="side-nav">${pages.map(([p, t]) => `<a href="/dashboard${p ? "/" + p : ""}" data-go class="${p === sub ? "on" : ""}"><span class="ln-l">${t}</span><span class="ln-s">${t === "Leaderboard" ? "Board" : t}</span></a>`).join("")}</nav>
+      <div class="side-foot">
+        <a class="b b-solid b-sm" href="/#install" data-go>Get the extension</a>
+        <div class="who"><span class="dot"></span><span class="mono">${esc(short(S.me))}</span><button class="lnk" type="button" data-signout>Sign out</button></div>
+      </div>
+    </aside>
+    <main class="app-main">
+      <div id="linkbox"></div>
+      <div id="page"><p class="empty">Loading…</p></div>
+    </main>
+  </div>`;
+  marks(el);
+  const stopBack = skies(el.querySelector(".app"));
+
+  if (link) {
+    const box = $("#linkbox", el);
+    if (!linkId) box.innerHTML = `<div class="linkbox glass"><p class="msg err">This link has no valid node key. Press Link to my wallet in the extension again.</p></div>`;
+    else {
+      box.innerHTML = `<div class="linkbox glass"><p>Link <b>${esc(linkName)}</b> <span class="mono">${esc(linkId)}</span> to <span class="mono">${esc(short(S.me))}</span>? Its points go to this wallet. Nothing is signed and no funds move.</p>
+        <div class="acts"><button class="b b-acc" type="button" id="do-link">Link node</button><a class="b b-glass" href="/dashboard" data-go>Not now</a></div></div>`;
+      $("#do-link", el).addEventListener("click", async (e) => {
+        e.target.disabled = true;
+        try {
+          await api("/api/nodes/link", { body: { pubkey: link, name: linkName, ref: localStorage.getItem(REF_KEY) ?? undefined } });
+          localStorage.removeItem(REF_KEY);
+          history.replaceState(null, "", "/dashboard");
+          box.innerHTML = "";
+          flash("Node linked. Open the extension again: it now shows Online.");
+          await draw();
+        } catch (err) { flash(err.message, true); e.target.disabled = false; }
+      });
+    }
+  }
+
+  const page = $("#page", el);
+  let lbPeriod = "month";
+  let stopSky = () => {};
+
+  const head = (eyebrow, title, right = "") => `<header class="ph"><div><p class="eyebrow">${eyebrow}</p><h1 class="h2">${title}</h1></div>${right}</header>`;
+  const stat = (k, v, s = "", cls = "") => `<div class="st ${cls}"><span class="k">${k}</span><b>${v}</b>${s ? `<span class="s">${s}</span>` : ""}</div>`;
+
+  // Monthly USDG: the race this month, and what is ready to claim
+  function usdgCard(r) {
+    if (!r) return "";
+    const R = r.rules, m = r.me ?? {}, need = R.minHours;
+    const left = Math.max(0, Math.ceil((r.month.ends - Date.now() / 1000) / 86400));
+    const hrsPct = Math.min(100, (100 * (m.hours ?? 0)) / need);
+    const place = !m.qualifies
+      ? `<b>${usd(Math.max(0, need - (m.hours ?? 0)))} h</b> online to go before you can rank`
+      : m.wins ? `<b>#${m.rank}</b> of ${r.qualified} eligible · inside the top ${R.winners}`
+      : `<b>#${m.rank}</b> of ${r.qualified} eligible · ${r.cutoff != null ? `${n0(Math.max(0, r.cutoff - m.points + 1))} points to reach the top ${R.winners}` : ""}`;
+    const line = r.cutoff != null ? `The #${R.winners} spot has ${n0(r.cutoff)} points right now.` : `Fewer than ${R.winners} wallets are eligible: every eligible wallet wins.`;
+    const claim = !r.contract ? `<small>POOL</small><p>The USDG pool opens after the Oxva launch. Until then this shows where you would stand.</p>`
+      : m.claimable > 0 ? `<small>READY TO CLAIM</small><p class="hu-amt">${usd(m.claimable)} <em>USDG</em></p><button class="hm-go" type="button" data-claim>Claim to my wallet</button><span class="hu-gas">Robinhood Chain · you pay a little gas in ETH</span>`
+      : `<small>${esc(r.last.label.toUpperCase())}</small><p>${r.last.published ? (m.wonLast ? "You won and already claimed it." : "Winners are paid. Nothing to claim for this wallet.") : r.last.winners ? `${r.last.winners} winner${r.last.winners === 1 ? "" : "s"}, being paid out at the start of the month.` : "No winners that month."}</p>`;
+    return `<section class="hm-card hm-usdg">
+      <div class="hu-a"><span class="k">MONTHLY USDG · ${esc(r.month.label.toUpperCase())}</span>
+        <p class="hu-big">${R.amountUsdg} <em>USDG</em></p>
+        <p class="hu-s">${r.contract ? `for each of the top ${R.winners} wallets with ${need}+ hours online this month. ${left} day${left === 1 ? "" : "s"} left.` : `for each of the top ${R.winners} wallets with ${need}+ hours online a month, once the pool opens after launch.`}</p></div>
+      <div class="hu-b"><div class="hm-row"><h3>Your place</h3><span class="k">${usd(m.hours ?? 0)} / ${need} h</span></div>
+        <div class="hm-bar"><div class="${m.qualifies ? "" : "o"}" style="width:${hrsPct.toFixed(1)}%"></div></div>
+        <p class="hm-s">${place}</p><p class="hm-s">${line}</p></div>
+      <div class="hm-next hu-c">${claim}</div>
+    </section>`;
+  }
+
+  // Owner only: set up the contract, fund the pool, publish last month's winners
+  function owner(r) {
+    const c = r.chain;
+    const steps = !r.contract
+      ? `<section class="hm-card ow"><h3>1 · Deploy the rewards contract</h3>
+          <p>OxvaRewards on Robinhood Chain: ${r.rules.amountUsdg} USDG for each of up to ${r.rules.winners} winners a month. Your wallet becomes its owner. Only winners can take credited USDG; you can take back only what is not owed.</p>
+          <div class="acts"><button class="b b-acc" type="button" data-deploy>Deploy from my wallet</button></div>
+          <p class="hm-s">Already deployed? <button class="lnk" type="button" data-setc>Enter its address</button></p></section>`
+      : `<section class="hm-card ow"><h3>Contract</h3><p class="mono">${esc(r.contract)}</p>
+          <p><a href="${c.explorer}/address/${esc(r.contract)}" target="_blank" rel="noopener">View on explorer →</a></p></section>
+        <section class="hm-card ow"><h3>Pool</h3>
+          <div class="ow-st"><div><span class="k">IN THE POOL, FREE</span><b>${r.pool?.free != null ? usd(r.pool.free) : "—"} USDG</b></div>
+            <div><span class="k">OWED TO WINNERS</span><b>${r.pool?.owed != null ? usd(r.pool.owed) : "—"} USDG</b></div></div>
+          <div class="ow-fund"><input id="fund-amt" type="number" min="1" step="1" value="${r.rules.amountUsdg * r.rules.winners}" aria-label="USDG to add"><span>USDG</span>
+            <button class="b b-acc" type="button" data-fund>Add to pool</button></div>
+          <p class="hm-s">Sends USDG from your wallet to the contract. A month needs up to ${r.rules.amountUsdg * r.rules.winners} USDG.</p></section>
+        <section class="hm-card ow"><h3>${esc(r.last.label)} winners</h3>
+          <p>${r.last.winners} winner${r.last.winners === 1 ? "" : "s"} · ${usd(r.last.winners * r.rules.amountUsdg)} USDG · ${r.last.published ? "<b>published</b>" : "not published yet"}</p>
+          ${r.last.published || !r.last.winners ? "" : `<div class="acts"><button class="b b-acc" type="button" data-publish="${r.last.key}">Publish ${esc(r.last.label)} winners</button></div>
+          <p class="hm-s">Fund the pool first: publishing checks that every winner can be paid.</p>`}</section>`;
+    return `${head("Owner", "Monthly USDG", `<span class="k">${esc(r.month.label)}: ${r.qualified} eligible so far</span>`)}<div class="ow-grid">${steps}</div>`;
+  }
+
+  function home(d) {
+    const online = d.nodes.filter((n) => n.online);
+    const nexts = online.map((n) => n.lastCall + d.rollCallSec).filter(Boolean);
+    const last14 = d.days.reduce((s, x) => s + x.sec, 0);
+    // today's roll calls: one square per ten-minute window, six to an hour
+    const W = d.windows ?? { count: 144, now: 0, counted: [] };
+    const got = new Set(W.counted);
+    const wp = new Map(W.counted.map((w, k) => [w, [W.points?.[k] ?? 0, W.nodes?.[k] ?? 1]]));
+    const cell = (i) => {
+      if (i === W.now) return `<i class="now" data-w="${i}" data-s="now"></i>`;
+      if (i > W.now) return `<i class="fut"></i>`;
+      const v = wp.get(i);
+      return v ? `<i class="ok" data-w="${i}" data-s="ok" data-p="${v[0]}" data-n="${v[1]}"></i>` : `<i class="miss" data-w="${i}" data-s="miss"></i>`;
+    };
+    const hours = W.count / 6;
+    const strip = Array.from({ length: hours }, (_, h) => `<div class="hm-col">${Array.from({ length: 6 }, (_, k) => cell(h * 6 + k)).join("")}</div>`).join("");
+    const hourLabels = Array.from({ length: hours }, (_, h) => `<span>${h % 3 === 0 ? String(h).padStart(2, "0") : ""}</span>`).join("");
+    // three meters
+    const st = d.streak, need = st.dayNeedSec;
+    const boostNext = d.achievements.find((a) => !a.done && a.boost);
+    const r = d.rank, nx = r.next;
+    const rankPct = nx ? Math.min(100, Math.max(0, ((d.pointsMonth - r.min) / (nx.min - r.min)) * 100)) : 100;
+    const monthName = new Date().toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+    const meter = (title, k, v, em, pct, note, orange) => `<section class="hm-card hm-m"><div class="hm-row"><h3>${title}</h3><span class="k">${k}</span></div>
+      <div class="hm-v">${v}<em>${em}</em></div><div class="hm-bar"><div class="${orange ? "o" : ""}" style="width:${Math.min(100, Math.max(0, pct)).toFixed(1)}%"></div></div><p class="hm-s">${note}</p></section>`;
+    // the route: four stops, then one clear next step
+    const first = d.achievements.find((a) => a.id === "first_call");
+    const url = `${ORIGIN}/dashboard?ref=${d.refCode}`;
+    const stops = [
+      { ok: d.nodes.length > 0, t: "Run a node", done: `${d.nodes.length} browser${d.nodes.length === 1 ? "" : "s"} linked`, todo: "Install Oxva Node",
+        next: `<p>Install Oxva Node, keep Chrome open and press <b>Link to my wallet</b> in it.</p><a class="hm-go" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome</a>` },
+      { ok: !!first?.done, t: "First roll call", done: first?.at ? `Counted ${ago(first.at)}` : "Counted", todo: `Ten minutes online, +${n0(first?.points ?? 50)}`,
+        next: `<p>Keep Chrome open for ten minutes. Your first counted roll call adds ${n0(first?.points ?? 50)} points.</p><a class="hm-go" href="/dashboard/nodes" data-go>See your nodes</a>` },
+      { ok: d.invites.length > 0, t: "Invite a friend", done: `${d.invites.length} friend${d.invites.length === 1 ? "" : "s"} joined`, todo: `You earn ${Math.round(d.referralShare * 100)}% of their points`,
+        next: `<p>Share your link. You get ${Math.round(d.referralShare * 100)}% of what each friend earns, for as long as they run.</p><div class="hm-lk"><code>${esc(url.replace(/^https?:\/\//, ""))}</code><button type="button" data-copy="${esc(url)}">Copy</button></div>` },
+      { ok: st.best >= 7, t: "Seven days in a row", done: `Best run ${st.best} days`, todo: "An hour a day, +5% boost",
+        next: `<p>Stay online an hour a day for a week. Day ${Math.min(7, st.current + (st.todayDone ? 0 : 1))} of 7 is ${st.todayDone ? "done" : "in progress"}.</p><a class="hm-go" href="/dashboard/rewards" data-go>See streaks</a>` },
+    ];
+    const cur = stops.findIndex((x) => !x.ok);
+    const doneN = stops.filter((x) => x.ok).length;
+    const nextBox = cur === -1 ? `<small>ALL STOPS DONE</small><p>Keep your browsers on and climb this month's ranks.</p><a class="hm-go" href="/dashboard/leaderboard" data-go>Leaderboard</a>`
+      : `<small>NEXT STOP</small>${stops[cur].next}`;
+    const clock = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    return `${head(`${esc(d.season.name)} · since ${esc(d.season.started)}`, "Your share of the computer")}
+    <section class="hm-card hm-rc">
+      <div class="hm-pts"><span class="k">POINTS</span><b>${n0(d.points)}</b><span class="hm-d">+${n0(d.pointsToday)} today</span>
+        <div class="hm-nx"><span>Next roll call</span><b data-nx="${nexts.length ? Math.min(...nexts) : ""}">—</b></div>
+        <div class="hm-nx"><span>Nodes online</span><b>${online.length} of ${d.nodes.length}</b></div></div>
+      <div class="hm-strip-w"><div class="hm-row"><h3>Today's roll calls</h3><span class="k">${got.size} of ${W.count} counted · every 10 minutes, UTC</span></div>
+        <div class="hm-strip" role="img" aria-label="${got.size} of ${W.count} ten-minute roll calls counted today">${strip}</div><div class="hm-hrs">${hourLabels}</div>
+        <div class="hm-leg"><span>Counted</span><span class="m">Missed</span><span class="f">Still to come</span><em>Tap a square to see its points</em></div>
+        <div class="hm-pick" aria-live="polite" hidden></div></div>
+    </section>
+    ${usdgCard(rw)}
+    <div class="hm-meters">
+      ${meter("Streak", `best ${st.best}`, `${st.current} day${st.current === 1 ? "" : "s"}`, st.todayDone ? "today counted" : "today in progress",
+        (100 * Math.min(d.todaySec, need)) / need, st.todayDone ? "Today's hour is in." : `${hm(d.todaySec)} of the ${need % 3600 ? hm(need) : `${need / 3600}h`} needed today`, true)}
+      ${meter("Multiplier", `max +${d.maxBoost}%`, `+${d.multiplier}%`, "on time points", (100 * d.multiplier) / d.maxBoost,
+        boostNext ? `Next: ${esc(boostNext.name)}, +${boostNext.boost}%` : "Every boost earned.")}
+      ${meter(`${monthName} rank`, r.monthRank ? `#${n0(r.monthRank)} this month` : "not ranked yet", esc(r.name), `${n0(d.pointsMonth)} pts`, rankPct,
+        nx ? `${n0(nx.min - d.pointsMonth)} points to ${esc(nx.name)}` : "Top rank this month.")}
+    </div>
+    <section class="hm-card hm-rt">
+      <div><div class="hm-row"><h3>Your route</h3><span class="k">${doneN} of ${stops.length} stops</span></div>
+        <ol class="hm-route" style="--p:${(Math.min(doneN, stops.length - 1) / stops.length) * 100}%">${stops.map((x, i) => `<li class="${x.ok ? "done" : i === cur ? "now" : ""}"><span class="dot"></span><b>${x.t}</b><em>${x.ok ? x.done : x.todo}</em></li>`).join("")}</ol></div>
+      <div class="hm-next">${nextBox}</div>
+    </section>
+    <div class="hm-g2">
+      <section class="hm-card"><div class="hm-row"><h3>Time online</h3><span class="k">14 days · ${hm(last14)}</span></div>${bars(d.days, (x) => x.sec, hm, "Time online per day")}</section>
+      <section class="hm-card"><div class="hm-row"><h3>Latest points</h3><a class="k" href="/dashboard/rewards" data-go>All rewards →</a></div>
+        ${d.recent.length ? `<ul class="hm-log">${d.recent.slice(0, 6).map((x) => `<li><time>${clock(x.at)}</time><span class="tag">${ACT_KIND[x.kind] ?? x.kind}</span><span class="w">${esc(x.what)}</span><span class="p">+${n0(x.points)}</span></li>`).join("")}</ul>`
+          : `<p class="empty">Nothing yet. Points appear after your first counted ten minutes.</p>`}</section>
+    </div>`;
+  }
+
+  function rewards(d) {
+    const r = d.rank, nx = r.next;
+    const pct = nx ? Math.min(100, ((d.pointsMonth - r.min) / (nx.min - r.min)) * 100) : 100;
+    const top = r.all.at(-1).min;
+    const groups = [["start", "Getting started"], ["time", "Time & streaks"], ["tasks", "Answers"], ["invites", "Invites"]];
+    return `${head("Rewards", "Points, ranks and badges")}
+    <div class="grid3">
+      <section class="card sky-mini"><canvas data-sky="day" data-sea="0.55" data-seed="5" aria-hidden="true"></canvas>
+        <span class="k">All-time points</span><b class="big">${n0(d.points)}</b>
+        <span class="s">${r.allRank ? `#${n0(r.allRank)} overall` : "Not ranked yet"}</span>
+        <dl class="by">${[["Time", d.pointsBy.time], ["Answers", d.pointsBy.task], ["Local AI", d.pointsBy.ai], ["Badges", d.pointsBy.bonus], ["Invites", d.pointsBy.referral]].map(([k, v]) => `<div><dt>${k}</dt><dd>${n0(v ?? 0)}</dd></div>`).join("")}</dl></section>
+      <section class="card rank-card"><span class="k">This month's rank</span>
+        <div class="ring" style="--p:${pct.toFixed(1)}"><b>${esc(r.name)}</b><span>${n0(d.pointsMonth)} pts</span></div>
+        <span class="s">${nx ? `${n0(nx.min - d.pointsMonth)} to ${esc(nx.name)}` : "Top rank this month"}${r.monthRank ? ` · #${n0(r.monthRank)} this month` : ""}</span></section>
+      <section class="card mult-card"><span class="k">Current multiplier</span><b class="big">+${d.multiplier}%</b>
+        <span class="s">Added to every time point. Badges raise it, up to +${d.maxBoost}%.</span>
+        <p class="rule">${d.pointsPerHour} points an hour online · ${d.taskPoints} a right answer · ${d.ai.points} a Local AI task · ${Math.round(d.referralShare * 100)}% of invitees' points</p></section>
+    </div>
+    <section class="card wide"><div class="ch"><h3>Monthly progress</h3><span class="k">resets on the 1st, UTC</span></div>
+      <div class="track"><div class="fill" style="width:${Math.min(100, (d.pointsMonth / top) * 100).toFixed(2)}%"></div>
+        ${r.all.map((x) => `<span class="tick ${d.pointsMonth >= x.min ? "on" : ""}" style="left:${((x.min / top) * 100).toFixed(2)}%"><i></i><b>${esc(x.name)}</b><em>${n0(x.min)}</em></span>`).join("")}</div></section>
+    <section class="card wide"><div class="ch"><h3>Points per day</h3><span class="k">14 days · streak ${d.streak.current} · best ${d.streak.best}</span></div>
+      <div class="chart-row">${bars(d.days, (x) => x.points, (v) => `${n0(v)} points`, "Points per day")}
+        <div class="side-stats">${stat("Today", n0(d.pointsToday))}${stat("This month", n0(d.pointsMonth))}</div></div></section>
+    <section class="card wide"><div class="ch"><h3>Badges</h3><span class="k">${d.achievements.filter((a) => a.done).length} of ${d.achievements.length} · given automatically</span></div>
+      ${groups.map(([g, t]) => `<h4 class="bg-h">${t}</h4><div class="badges">${d.achievements.filter((a) => a.group === g).map((a) => `
+        <div class="badge ${a.done ? "done" : ""}">${badgeFace(a)}<div><b>${esc(a.name)}</b><span>${esc(a.note)}</span>
+          <em>${a.done ? `Earned ${ago(a.at)}` : [a.boost ? `+${a.boost}% boost` : "", a.points ? `+${n0(a.points)} points` : ""].filter(Boolean).join(" · ")}</em></div></div>`).join("")}</div>`).join("")}</section>`;
+  }
+
+  function nodes(d) {
+    return `${head("Nodes", "Your browsers", `<a class="b b-glass" href="/#install" data-go>Add a browser</a>`)}
+    <p class="lede-s">Up to ${d.maxNodes} per wallet. One node counts per internet connection, and server connections earn no time.</p>
+    ${d.nodes.length ? `<div class="node-grid">${d.nodes.map((n, i) => `<div class="node-sky"><canvas data-sky="day" data-sea="0.5" data-seed="${11 + i * 7}" aria-hidden="true"></canvas>
+      ${widget({ label: n.name, id: shortId(n.id), status: n.online ? "Online" : n.lastCall ? "Offline" : "Waiting", on: n.online, next: n.online ? n.lastCall + d.rollCallSec : null,
+        rows: [["Today", hm(n.todaySec)], ["Total", hm(n.totalSec)], ["Right", n0(n.tasksOk)], ["Wrong", n0(n.tasksBad)]],
+        log: n.lastCall ? `Last roll call ${ago(n.lastCall)}${n.version ? ` · v${n.version}` : ""}` : "Waiting for the first roll call" })}
+      <div class="acts2"><button class="b b-glass b-sm" type="button" data-rename="${esc(n.id)}">Rename</button><button class="b b-glass b-sm b-danger" type="button" data-retire="${esc(n.id)}">Retire</button></div></div>`).join("")}
+      ${d.nodes.length < d.maxNodes ? `<a class="node-add" href="/#install" data-go><b>+</b><span>Add a browser</span><em>${d.maxNodes - d.nodes.length} place${d.maxNodes - d.nodes.length === 1 ? "" : "s"} left</em></a>` : ""}</div>`
+      : `<section class="card"><p class="empty">No node yet. <a href="/#install" data-go><u>Install the extension</u></a>, then press Link to my wallet in it.</p></section>`}`;
+  }
+
+  function ai(d) {
+    const a = d.ai, net = a.network, b = a.badge;
+    const running = d.nodes.filter((n) => n.ai);
+    const engine = (n) => (n.ai === "webgpu" ? "WebGPU" : "CPU");
+    const pct = net.texts ? Math.round((net.embedded / net.texts) * 100) : 0;
+    return `${head("Local AI", "AI on your own computer")}
+    <section class="sky-card"><canvas data-sky="day" data-sea="0.5" data-seed="41" data-par aria-hidden="true"></canvas>
+      <div class="tiles">
+        ${stat("AI tasks right", n0(a.okTotal), `+${n0(a.okToday)} today`)}
+        ${stat("Local AI points", n0(a.pointsTotal), `${a.points} for each right task`)}
+        ${stat("Nodes running AI", `${running.length} of ${d.nodes.length}`, running.length ? ["WebGPU", "CPU"].map((e) => [e, running.filter((n) => engine(n) === e).length]).filter(([, k]) => k).map(([e, k]) => `${k} on ${e}`).join(" · ") : "Turn it on in the extension")}
+        ${stat("Time per text", a.msMedian === null ? "—" : `${n0(a.msMedian)} ms`, "median, last 24 hours")}
+      </div>
+    </section>
+    <div class="grid2">
+      <section class="card"><div class="ch"><h3>How it works</h3><span class="k">off until you turn it on</span></div>
+        <ol class="how3">
+          <li>Open the extension and switch on <b>Local AI</b>.</li>
+          <li>It downloads one small open model, ${esc(a.model)} (${a.sizeMb} MB), from Oxva once.</li>
+          <li>While you are away from the computer, it turns public Oxva text into embeddings: lists of numbers that describe meaning.</li>
+          <li>Three nodes get the same text. Answers that agree earn ${a.points} points each.</li>
+        </ol>
+        <p class="s">It never signs in to ChatGPT, Claude, Gemini or any AI account, and never reads your pages.</p></section>
+      <section class="card"><div class="ch"><h3>Your nodes</h3><span class="k">${running.length} running</span></div>
+        ${d.nodes.length ? `<ul class="ai-nodes">${d.nodes.map((n) => `<li class="${n.ai ? "on" : ""}"><i></i><b>${esc(n.name)}</b><span>${n.ai ? `Running on ${engine(n)}` : n.aiSeen ? `Last ran ${ago(n.aiSeen)}` : "Off"}</span></li>`).join("")}</ul>
+          <p class="s">A node shows here while Local AI is on and it last checked in during the past 15 minutes.</p>`
+          : `<p class="empty">No node yet. <a href="/#install" data-go><u>Install the extension</u></a> first.</p>`}</section>
+    </div>
+    <section class="card wide"><div class="ch"><h3>AI tasks per day</h3><span class="k">14 days</span></div>
+      <div class="chart-row">${bars(d.days, (x) => x.ai ?? 0, (v) => `${n0(v)} right`, "Local AI tasks per day")}
+        <div class="side-stats">${stat("All time", n0(a.okTotal))}${stat("Not agreed", n0(a.bad))}</div></div></section>
+    <div class="grid2">
+      ${b ? `<section class="card"><div class="ch"><h3>Badge</h3><span class="k">${Math.min(a.okTotal, 25)} of 25</span></div>
+        <div class="badge ${d.achievements.find((x) => x.id === b.id)?.done ? "done" : ""}">${badgeFace({ ...b, done: d.achievements.find((x) => x.id === b.id)?.done })}<div><b>${esc(b.name)}</b><span>${esc(b.note)}</span><em>+${b.boost}% on time points · +${n0(b.points)} points</em></div></div>
+        <div class="meter"><i style="width:${Math.min(100, (a.okTotal / 25) * 100).toFixed(1)}%"></i></div></section>` : ""}
+      <section class="card"><div class="ch"><h3>The network</h3><span class="k">all nodes</span></div>
+        <div class="tiles2">${stat("Nodes running AI", n0(net.nodes))}${stat("Texts embedded", `${n0(net.embedded)} of ${n0(net.texts)}`, `${pct}% of the help index`)}</div>
+        <p class="s">The agreed vectors become the search index for Oxva help. More public text is added as the network grows.</p></section>
+    </div>`;
+  }
+
+  function invite(d) {
+    const url = `${ORIGIN}/dashboard?ref=${d.refCode}`;
+    const active = d.invites.filter((i) => i.active).length;
+    return `${head("Invite", "Bring a friend")}
+    <div class="grid2">
+      <section class="card"><div class="ch"><h3>Your link</h3><span class="k">code ${esc(d.refCode)}</span></div>
+        <span class="cmd"><code>${esc(url)}</code><button class="copy" type="button" data-copy="${esc(url)}">Copy</button></span>
+        <ol class="how3"><li>Your friend opens the link and links their first node.</li><li>They get the "Brought in" badge: +5% on their time points.</li><li>You get ${Math.round(d.referralShare * 100)}% of the points they earn, for as long as they run.</li></ol>
+        <p class="s">Only time online counts. Installs alone earn nothing.</p></section>
+      <section class="card"><div class="tiles2">${stat("Invited", n0(d.invites.length))}${stat("Active", n0(active), "reached one hour")}${stat("Points from invites", n0(d.pointsBy.referral ?? 0))}</div></section>
+    </div>
+    <section class="card wide"><div class="ch"><h3>Your invites</h3><span class="k">${d.invites.length}</span></div>
+      ${d.invites.length ? `<table class="t"><thead><tr><th>Wallet</th><th>Time online</th><th>Status</th><th class="r">Joined</th></tr></thead><tbody>${d.invites.map((i) => `<tr><td class="mono">${esc(i.wallet)}</td><td>${n0(i.hours)}h</td><td>${i.active ? "Active" : `<span class="mute">under 1 hour</span>`}</td><td class="r mute">${ago(i.joined)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="empty">No one yet. Share your link.</p>`}</section>`;
+  }
+
+  async function board(d) {
+    const rows = (await api(`/api/leaderboard?period=${lbPeriod}`)).data;
+    const mine = short(S.me);
+    const myRank = lbPeriod === "month" ? d.rank.monthRank : d.rank.allRank;
+    return `${head("Leaderboard", lbPeriod === "month" ? "This month" : "All time",
+      `<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="${lbPeriod === "month"}" data-period="month">This month</button><button type="button" role="tab" aria-selected="${lbPeriod === "all"}" data-period="all">All time</button></div>`)}
+    <section class="card wide"><div class="ch"><h3>Top ${rows.length}</h3><span class="k">${myRank ? `You are #${n0(myRank)}` : "You are not ranked yet"}</span></div>
+      ${rows.length ? `<table class="t lb"><thead><tr><th>#</th><th>Wallet</th>${lbPeriod === "month" ? "<th>Rank</th>" : ""}<th class="hrs">Hours</th><th class="r">Points</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="${r.wallet === mine ? "me" : ""}"><td class="mono">${r.rank}</td><td class="mono">${esc(r.wallet)}${r.wallet === mine ? ` <span class="you">you</span>` : ""}</td>${lbPeriod === "month" ? `<td>${esc(r.tier)}</td>` : ""}<td class="hrs">${n0(r.hours)}</td><td class="r">${n0(r.points)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="empty">No points yet this month.</p>`}</section>`;
+  }
+
+  async function draw() {
+    let d;
+    rw = await api("/api/rewards").catch(() => rw);
+    try { d = await api("/api/me"); } catch (e) {
+      if (e.status === 401) { S.me = null; render(); return; }
+      page.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return;
+    }
+    const html = sub === "rewards" ? rewards(d) : sub === "nodes" ? nodes(d) : sub === "ai" ? ai(d) : sub === "invite" ? invite(d) : sub === "leaderboard" ? await board(d) : sub === "owner" && rw?.owner ? owner(rw) : home(d);
+    stopSky();
+    page.innerHTML = html;
+    marks(page);
+    stopSky = skies(page);
+    tickWidgets(page);
+  }
+
+  page.addEventListener("click", async (e) => {
+    const p = e.target.closest("[data-period]");
+    if (p) { lbPeriod = p.dataset.period; await draw(); return; }
+    const r = e.target.closest("[data-retire]");
+    if (r) {
+      if (!confirm(`Retire ${r.dataset.retire}? It stops earning and frees a place. Its points stay yours.`)) return;
+      await api(`/api/nodes/${r.dataset.retire}/retire`, { method: "POST" }).then(draw, (err) => flash(err.message, true));
+      return;
+    }
+    const act = e.target.closest("[data-claim],[data-deploy],[data-setc],[data-fund],[data-publish]");
+    if (act && rw) {
+      const c = rw.chain;
+      act.disabled = true;
+      try {
+        if (act.dataset.claim !== undefined) {
+          const r = await chainTx(c, { to: rw.contract, data: "0x" + SEL.claim });
+          flash(`Claimed. USDG is in your wallet.`); console.info(txLink(c, r));
+        } else if (act.dataset.deploy !== undefined) {
+          const { bytecode } = await fetch("/assets/oxva-rewards.json").then((x) => x.json());
+          const args = w32(c.usdg) + u32(BigInt(rw.rules.amountUsdg) * 10n ** BigInt(rw.rules.decimals)) + u32(rw.rules.winners);
+          const r = await chainTx(c, { data: bytecode + args }, "Deploying. Waiting for Robinhood Chain…");
+          await api("/api/rewards/contract", { body: { address: r.contractAddress } });
+          flash("Contract deployed and saved.");
+        } else if (act.dataset.setc !== undefined) {
+          const a = prompt("OxvaRewards contract address", "");
+          if (a) { await api("/api/rewards/contract", { body: { address: a.trim() } }); flash("Contract saved."); }
+        } else if (act.dataset.fund !== undefined) {
+          const amt = Number($("#fund-amt", page).value);
+          if (!(amt > 0)) throw new Error("Enter how much USDG to add.");
+          const raw = BigInt(Math.round(amt * 1e6)) * 10n ** BigInt(rw.rules.decimals - 6);
+          await chainTx(c, { to: c.usdg, data: "0x" + SEL.transfer + w32(rw.contract) + u32(raw) });
+          flash(`${usd(amt)} USDG added to the pool.`);
+        } else if (act.dataset.publish) {
+          const w = await api(`/api/rewards/winners/${act.dataset.publish}`);
+          if (!w.winners.length) throw new Error("No winners that month.");
+          const data = "0x" + SEL.publish + u32(w.month) + u32(64) + u32(w.winners.length) + w.winners.map(w32).join("");
+          await chainTx(c, { to: rw.contract, data });
+          flash(`${w.label}: ${w.winners.length} winners published. They can claim now.`);
+        }
+        await draw();
+      } catch (err) {
+        flash(err?.code === 4001 ? "Cancelled in your wallet." : (err.message ?? String(err)), true);
+        act.disabled = false;
+      }
+      return;
+    }
+    const n = e.target.closest("[data-rename]");
+    if (n) {
+      const name = prompt("Name for this node", "");
+      if (name === null) return;
+      await api(`/api/nodes/${n.dataset.rename}/rename`, { body: { name } }).then(draw, (err) => flash(err.message, true));
+    }
+  });
+
+  await draw();
+  const t1 = setInterval(() => tickWidgets(page), 1000);
+  const t2 = setInterval(() => !document.hidden && draw(), 30_000);
+  return () => { clearInterval(t1); clearInterval(t2); stopSky(); stopBack(); document.body.classList.remove("in-app"); };
+}
+
+// ------------------------------------------------------------------ start
+// no pinch or double-tap zoom: the page is laid out to fit every screen (iOS ignores user-scalable=no)
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTap = 0;
+document.addEventListener("touchend", (e) => { const t = Date.now(); if (t - lastTap < 300 && !e.target.closest("a, button, summary, input, textarea")) e.preventDefault(); lastTap = t; }, { passive: false });
+function marks(root = document) { root.querySelectorAll("[data-mark]:not([data-done])").forEach((m) => { markSvg(m); m.dataset.done = "1"; }); }
+marks();
+const navBar = document.querySelector(".nav");
+const solidNav = () => navBar.classList.toggle("solid", scrollY > 30);
+addEventListener("scroll", solidNav, { passive: true });
+solidNav();
+skies(document.querySelector(".foot"));
+(async () => {
+  try { S.me = (await api("/auth/me")).wallet; } catch { S.me = null; }
+  render();
+})();
