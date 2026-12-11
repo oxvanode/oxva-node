@@ -48,7 +48,18 @@ The store build fixes the server origin, removes the Server field and narrows ho
 ```
 extension/   Oxva Node (MV3): background.js, popup, consent, welcome, local AI (ai.html/ai.js)
   fetch-vendor.sh  downloads transformers.js 4.3.2 and onnxruntime-web into vendor/ (not in git)
+web/         the site at oxva.cloud: landing, dashboard, privacy and terms (static, no build step)
+contracts/   OxvaRewards.sol (Foundry): reward pool in USDG; the owner funds it, a poster publishes the winners, winners claim
 brand/       logo and mark
+```
+
+The node API (roll call, task routing, points) runs on our own server and is not in this repository.
+
+## Contracts
+
+```sh
+cd contracts
+forge test
 ```
 
 Built for the Arbitrum Open House São Paulo Buildathon, with Robinhood Chain.
