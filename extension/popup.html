@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oxva Node</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main class="card" id="card">
+  <header class="top">
+    <svg class="mark" id="mark" viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="who"><span>Oxva Node</span><b id="nid">—</b></div>
+    <span class="pill" id="st"><i></i><b>…</b></span>
+  </header>
+
+  <section class="consent" id="consent" hidden></section>
+
+  <div id="app">
+    <section class="body">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 140 140" aria-hidden="true">
+          <circle class="trk" cx="70" cy="70" r="62"/>
+          <circle class="spin" cx="70" cy="70" r="62"/>
+          <circle class="arc" id="arc" cx="70" cy="70" r="62"/>
+          <circle class="head" id="head" cx="70" cy="8" r="3.4"/>
+        </svg>
+        <div class="ring-in"><span class="k" id="ringk">Next roll call</span><span class="big" id="next">—</span></div>
+      </div>
+      <dl class="rows">
+        <div><dt>Today</dt><dd id="today">—</dd></div>
+        <div><dt>Total</dt><dd id="total">—</dd></div>
+        <div class="pts"><dt>Points</dt><dd id="pts">—</dd><em id="gain" aria-hidden="true"></em></div>
+        <div><dt>Tasks today</dt><dd id="tasks">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="act">
+      <button class="b solid" id="link" hidden>Link to my wallet</button>
+      <a class="b solid" id="dash" target="_blank" hidden>Open dashboard</a>
+      <button class="b line" id="pause">Pause</button>
+    </section>
+
+    <section class="ai" id="aibox">
+      <div class="ai-h">
+        <span class="ai-t"><i class="ai-dot" id="aidot"></i>Local AI</span>
+        <label class="sw" title="Local AI"><input type="checkbox" id="aion"><i></i></label>
+      </div>
+      <p class="note" id="aitxt">Off. Runs a 23 MB open model on this computer while you're away. It never opens AI accounts or pages.</p>
+      <div class="bar" id="aibar" hidden><i></i></div>
+      <label class="chk" id="aiwhen" hidden><input type="checkbox" id="aiany"> Also while I'm using the computer</label>
+    </section>
+
+    <details class="log" id="logbox">
+      <summary><span class="last" id="last">Nothing yet.</span><span class="more">All</span></summary>
+      <ol id="log"></ol>
+    </details>
+
+    <details class="srv" id="srvbox" hidden>
+      <summary>Server</summary>
+      <form id="srv"><input id="origin" type="url" required spellcheck="false"><button class="b line" type="submit">Save</button></form>
+    </details>
+
+    <footer class="foot"><span>Reads no pages or passwords.</span><a id="privacy" target="_blank">Privacy</a><button class="lnk" id="revoke">Turn off</button></footer>
+  </div>
+</main>
+<script src="popup.js" type="module"></script>
+</body>
+</html>
