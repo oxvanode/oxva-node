@@ -137,7 +137,7 @@ const LEGAL = {
     <p>Oxva is in early access. Points are a record of participation. They are not a token, not money, have no cash value, cannot be sold or transferred, and may be reset or changed. Nothing here promises a future token or airdrop.</p>
     <h3>Monthly USDG</h3>
     <ul>
-      <li>Each calendar month (UTC), wallets with at least 30 hours online are ranked by that month's points. The top 50 each get the same amount, currently 2 USDG.</li>
+      <li>Each calendar month (UTC), wallets with at least 30 hours online are ranked by that month's points. The top 50 each get the same amount, currently 30 USDG.</li>
       <li>Monthly USDG starts after the Oxva launch. Rewards are paid from the OxvaRewards contract on Robinhood Chain, and only while it holds funds; a month is paid only if it is published. To rank, a wallet must hold at least 100,000 $OXVA on Robinhood Chain; we read balances a few times a day and the lowest of the last 24 hours counts. The amount, the number of winners, the 30-hour rule and the holding rule may change for future months; a month already published is not changed.</li>
       <li>After a month ends, its winners are published to the contract. Winners claim from their own wallet and pay the network fee. Unclaimed rewards stay claimable.</li>
       <li>Wallets that break the fair use rules below are left out. Where you live, the reward may count as income: that is yours to report.</li>
@@ -607,7 +607,7 @@ async function landing(el) {
     <div class="faq-h rv"><p class="eyebrow">FAQ</p><h2 class="h2">Asked often</h2></div>
     <div class="panel rv">
       <details class="q" open><summary>How are points counted?</summary><p>Each roll call adds the minutes since the last one, up to ten, at one point a minute. A gap longer than fifteen minutes restarts the clock. Right answers add five points each, invites add a tenth of your friends' points, and achievements add one-time bonuses.</p></details>
-      <details class="q"><summary>Do points pay anything?</summary><p>Monthly USDG rewards start after the Oxva launch: each month, the 50 wallets with the most points among those online at least 30 hours and holding 100,000 $OXVA get 2 USDG each, claimed on Robinhood Chain from the dashboard. Until the pool is funded, points are a record only.</p></details>
+      <details class="q"><summary>Do points pay anything?</summary><p>Monthly USDG rewards start after the Oxva launch: each month, the 50 wallets with the most points among those online at least 30 hours and holding 100,000 $OXVA get 30 USDG each, claimed on Robinhood Chain from the dashboard. Until the pool is funded, points are a record only.</p></details>
       <details class="q"><summary>Will this slow down my device?</summary><p>No. A roll call is one small request every ten minutes, and each task is one read-only question to Robinhood Chain, such as the latest block number. Nothing is mined; the CPU barely notices.</p></details>
       <details class="q"><summary>What can the extension see?</summary><p>Nothing of yours. It asks for storage, timers, whether you are away, and a hidden page for the optional Local AI, and may reach only this site and a public Robinhood Chain RPC. It never reads your tabs, history or passwords. Details in the <a href="/privacy" data-go>privacy policy</a>.</p></details>
       <details class="q"><summary>Why does this matter?</summary><p>Cloud computing sits in a few companies' buildings. Oxva is built from ordinary devices, and the people who lend them are the ones who earn.</p></details>
@@ -872,7 +872,7 @@ async function dashboard(el, q, sub = "") {
     return `<section class="hm-card hm-usdg">
       <div class="hu-a"><span class="k">MONTHLY USDG · ${esc(r.month.label.toUpperCase())}</span>
         <p class="hu-big">${R.amountUsdg} <em>USDG</em></p>
-        <p class="hu-s">${r.contract ? `for each of the top ${R.winners} wallets with ${need}+ hours online this month${R.holdMin ? ` holding ${n0(R.holdMin)} $${esc(R.holdSymbol)}` : ""}. ${left} day${left === 1 ? "" : "s"} left.` : `for each of the top ${R.winners} wallets with ${need}+ hours online a month${R.holdMin ? ` holding ${n0(R.holdMin)} $${esc(R.holdSymbol)}` : ""}, once the pool opens.`}</p>
+        <p class="hu-s">${r.contract ? `for each of the top ${R.winners} wallets${R.holdMin ? ` holding ${n0(R.holdMin)} $${esc(R.holdSymbol)}` : ""} this month. ${left} day${left === 1 ? "" : "s"} left.` : `for each of the top ${R.winners} wallets${R.holdMin ? ` holding ${n0(R.holdMin)} $${esc(R.holdSymbol)}` : ""} every month, once the pool opens.`}</p>
         <p class="hu-s hu-n">Not a fixed amount. The pool may grow from month to month.</p></div>
       <div class="hu-b"><div class="hm-row"><h3>Your place</h3><span class="k">${usd(m.hours ?? 0)} / ${need} h</span></div>
         <div class="hm-bar"><div class="${m.qualifies ? "" : "o"}" style="width:${hrsPct.toFixed(1)}%"></div></div>
