@@ -793,3 +793,5 @@ svg[data-mark] { overflow: visible; }
   .st-nums .st-head { font-size: 16px; white-space: nowrap; }
   .st-last { margin-left: 0; flex-basis: 100%; }
 }
+.hu-hold { margin-top: 14px; }
+.hu-hold .k.ok { color: #1f8a52; }
