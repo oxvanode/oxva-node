@@ -5,7 +5,7 @@ const ORIGIN = location.origin;
 const STORE_URL = "https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb";
 const CHROME_ICON = `<svg class="chr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff"/><path d="M24 2a22 22 0 0 1 19 11H24a11 11 0 0 0-9.5 5.5L5 13A22 22 0 0 1 24 2z" fill="#ea4335"/><path d="M43 13a22 22 0 0 1-17.8 32.9l9.5-16.4A11 11 0 0 0 35 24c0-4-2.1-7.5-5.2-9.4z" fill="#fbbc04"/><path d="M5 13l9.5 16.5A11 11 0 0 0 24 35l-4.6 10.5A22 22 0 0 1 5 13z" fill="#34a853"/><circle cx="24" cy="24" r="8" fill="#4285f4"/></svg>`;
 // $OXVA contract on Robinhood Chain. Empty until launch: then paste the address here.
-const OXVA_CA = "";
+const OXVA_CA = "0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d";
 const X_URL = "https://x.com/oxvanode_";
 const TG_URL = "https://t.me/oxvaportal";
 const X_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>`;
