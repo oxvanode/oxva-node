@@ -802,3 +802,4 @@ svg[data-mark] { overflow: visible; }
 .wpick-l button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: 600 16px "Instrument Sans", sans-serif; color: var(--ink); cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
 .wpick-l button:hover, .wpick-l button:focus-visible { border-color: var(--acc); background: #fff7f2; }
 .wpick-l img, .wpick-l span { width: 28px; height: 28px; border-radius: 8px; background: #eef4fa; }
+.ow-wd { margin-top: 18px; }

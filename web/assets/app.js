@@ -763,7 +763,7 @@ const shortId = (id) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` 
 
 // ------------------------------------------------------- monthly USDG (Robinhood Chain)
 // Transactions go through the person's own wallet; the site never holds a key.
-const SEL = { claim: "4e71d92d", publish: "0bf51b29", transfer: "a9059cbb" };
+const SEL = { claim: "4e71d92d", publish: "0bf51b29", transfer: "a9059cbb", withdraw: "f3fef3a3" };
 const w32 = (hex) => hex.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 const u32 = (n) => w32(BigInt(n).toString(16));
 const usd = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -933,7 +933,10 @@ async function dashboard(el, q, sub = "") {
             <div><span class="k">OWED TO WINNERS</span><b>${r.pool?.owed != null ? usd(r.pool.owed) : "—"} USDG</b></div></div>
           <div class="ow-fund"><input id="fund-amt" type="number" min="1" step="1" value="${r.rules.amountUsdg * r.rules.winners}" aria-label="USDG to add"><span>USDG</span>
             <button class="b b-acc" type="button" data-fund>Add to pool</button></div>
-          <p class="hm-s">Sends USDG from your wallet to the contract. A month needs up to ${r.rules.amountUsdg * r.rules.winners} USDG.</p></section>
+          <p class="hm-s">Sends USDG from your wallet to the contract. A month needs up to ${r.rules.amountUsdg * r.rules.winners} USDG.</p>
+          <div class="ow-fund ow-wd"><input id="wd-amt" type="number" min="0" step="any" value="${r.pool?.free ?? 0}" aria-label="USDG to withdraw"><span>USDG</span>
+            <button class="b b-glass" type="button" data-withdraw>Withdraw</button></div>
+          <p class="hm-s">Sends free USDG back to your wallet. USDG already published for winners stays theirs.</p></section>
         <section class="hm-card ow"><h3>${esc(r.last.label)} winners</h3>
           <p>${r.last.winners} winner${r.last.winners === 1 ? "" : "s"} · ${usd(r.last.winners * r.rules.amountUsdg)} USDG · ${r.last.published ? "<b>published</b>" : "not published yet"}</p>
           ${r.last.published || !r.last.winners ? "" : `<div class="acts"><button class="b b-acc" type="button" data-publish="${r.last.key}">Publish ${esc(r.last.label)} winners</button></div>
@@ -1203,7 +1206,7 @@ async function dashboard(el, q, sub = "") {
       await api(`/api/nodes/${r.dataset.retire}/retire`, { method: "POST" }).then(draw, (err) => flash(err.message, true));
       return;
     }
-    const act = e.target.closest("[data-claim],[data-deploy],[data-setc],[data-fund],[data-publish]");
+    const act = e.target.closest("[data-claim],[data-deploy],[data-setc],[data-fund],[data-withdraw],[data-publish]");
     if (act && rw) {
       const c = rw.chain;
       act.disabled = true;
@@ -1226,6 +1229,13 @@ async function dashboard(el, q, sub = "") {
           const raw = BigInt(Math.round(amt * 1e6)) * 10n ** BigInt(rw.rules.decimals - 6);
           await chainTx(c, { to: c.usdg, data: "0x" + SEL.transfer + w32(rw.contract) + u32(raw) });
           flash(`${usd(amt)} USDG added to the pool.`);
+        } else if (act.dataset.withdraw !== undefined) {
+          const amt = Number($("#wd-amt", page).value);
+          if (!(amt > 0)) throw new Error("Enter how much USDG to withdraw.");
+          if (rw.pool?.free != null && amt > rw.pool.free) throw new Error(`Only ${usd(rw.pool.free)} USDG is free to withdraw.`);
+          const raw = BigInt(Math.round(amt * 1e6)) * 10n ** BigInt(rw.rules.decimals - 6);
+          await chainTx(c, { to: rw.contract, data: "0x" + SEL.withdraw + w32(S.me) + u32(raw) });
+          flash(`${usd(amt)} USDG sent back to your wallet.`);
         } else if (act.dataset.publish) {
           const w = await api(`/api/rewards/winners/${act.dataset.publish}`);
           if (!w.winners.length) throw new Error("No winners that month.");
