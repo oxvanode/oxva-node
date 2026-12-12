@@ -88,9 +88,10 @@ const LEGAL = {
       <li><b>A node key.</b> On install the extension makes its own key pair. The private key stays in the extension's storage; the public key and a node id made from it are sent to Oxva.</li>
       <li><b>Roll call, every 10 minutes while Chrome is open:</b> the node id, the extension version, your browser's user-agent text, a timestamp, a signature, and the answers to its tasks.</li>
       <li><b>Your IP address</b> reaches our server with each request, as with any website. We keep only a salted hash of it, to count one node per internet connection and to leave server hosting out of rewards. We do not keep the address itself.</li>
+      <li><b>Your country,</b> as a two-letter code that our network provider (Cloudflare) adds to each request. We keep it next to task answers to show, on the public chain status, how fast Robinhood Chain answers from each country. Nothing more precise than the country is kept.</li>
     </ul>
     <h3>What the tasks do</h3>
-    <p>Each task is a read-only JSON-RPC request to Robinhood Chain through a public endpoint (robinhood.drpc.org): the latest block number, or the hash of one past block. The extension sends the result to Oxva so that three nodes can be compared. Tasks come as data, never as code. Nothing is mined.</p>
+    <p>Each task is a read-only JSON-RPC request to Robinhood Chain through a public endpoint (robinhood.drpc.org): the latest block number, or the hash of one past block. The extension sends the result to Oxva so that three nodes can be compared; the speed and block height of these answers also feed a public status of Robinhood Chain's RPC (/api/status). Tasks come as data, never as code. Nothing is mined.</p>
     <h3>Local AI (optional)</h3>
     <p>Local AI is off until you switch it on in the extension. Then the extension downloads one open model (all-MiniLM-L6-v2, about 23 MB) from this site once and keeps it in the extension's own storage. Oxva sends public text, such as Oxva help passages; the model turns it into numbers (an embedding) on your computer and the extension sends those numbers back. By default it only works when Chrome reports that you have been away for two minutes. It never signs in to any AI service and never sees your pages or chats.</p>
     <h3>What the website keeps</h3>
