@@ -4,6 +4,29 @@ const S = { me: null };
 const ORIGIN = location.origin;
 const STORE_URL = "https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb";
 const CHROME_ICON = `<svg class="chr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff"/><path d="M24 2a22 22 0 0 1 19 11H24a11 11 0 0 0-9.5 5.5L5 13A22 22 0 0 1 24 2z" fill="#ea4335"/><path d="M43 13a22 22 0 0 1-17.8 32.9l9.5-16.4A11 11 0 0 0 35 24c0-4-2.1-7.5-5.2-9.4z" fill="#fbbc04"/><path d="M5 13l9.5 16.5A11 11 0 0 0 24 35l-4.6 10.5A22 22 0 0 1 5 13z" fill="#34a853"/><circle cx="24" cy="24" r="8" fill="#4285f4"/></svg>`;
+// $OXVA contract on Robinhood Chain. Empty until launch: then paste the address here.
+const OXVA_CA = "";
+const X_URL = "https://x.com/oxvanode_";
+const TG_URL = "https://t.me/oxvaportal";
+const X_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>`;
+const TG_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.94 4.3 18.7 19.6c-.24 1.08-.88 1.34-1.78.84l-4.93-3.63-2.38 2.29c-.26.26-.48.48-.99.48l.35-5.02 9.14-8.26c.4-.35-.09-.55-.61-.2L6.2 13.2l-4.86-1.52c-1.06-.33-1.08-1.06.22-1.57L20.55 2.8c.88-.32 1.65.21 1.39 1.5z"/></svg>`;
+function caBlock(cls = "") {
+  const ca = OXVA_CA
+    ? `<button class="ca-btn" type="button" data-copy="${OXVA_CA}" title="Copy contract address"><span class="ca-k">CA</span><span class="ca-v">${OXVA_CA}</span><span class="ca-c">Copy</span></button>`
+    : `<span class="ca-btn ca-off" title="Only trust the address posted on oxva.cloud and @oxvanode_"><span class="ca-k">CA</span><span class="ca-v">Not launched yet</span></span>`;
+  return `<div class="ca ${cls}">${ca}<a class="ca-s" href="${X_URL}" target="_blank" rel="noopener" aria-label="Oxva on X">${X_ICON}</a><a class="ca-s" href="${TG_URL}" target="_blank" rel="noopener" aria-label="Oxva on Telegram">${TG_ICON}</a></div>`;
+}
+// Clipboard API first; older trick for in-app browsers that block it.
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const t = document.createElement("textarea");
+  t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  t.remove(); return ok;
+}
+const footCa = document.getElementById("foot-ca");
+if (footCa) footCa.innerHTML = caBlock("ca-dark");
 const REF_KEY = "oxva_ref";
 const PARTNER_KEY = "oxva_partner";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -277,7 +300,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const c = e.target.closest("[data-copy]");
-  if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => flash("Copied"), () => flash("Copy did not work; select the text instead.", true)); return; }
+  if (c) { copyText(c.dataset.copy).then((ok) => (ok ? flash(c.classList.contains("ca-btn") ? "Contract address copied" : "Copied") : flash("Copy did not work; select the text instead.", true))); return; }
   const a = e.target.closest("a[data-go]");
   if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); go(a.getAttribute("href")); }
 });
@@ -460,6 +483,7 @@ async function landing(el) {
       <h1 class="display"><span class="ln"><span>Your browser, working.</span></span></h1>
       <p class="lede">Keep Chrome open. Oxva Node earns points for every minute online.</p>
       <div class="acts"><a class="b b-solid b-lg" href="${STORE_URL}" target="_blank" rel="noopener">${CHROME_ICON}Add to Chrome</a><a class="b b-glass b-lg" href="/dashboard" data-go>Open dashboard</a></div>
+      ${caBlock()}
     </div>
     <div class="hero-win" aria-hidden="true">
       <div class="hw-bar"><i></i><i></i><i></i><span class="hw-url">any website you visit</span><span class="hw-ext"><svg viewBox="0 0 100 100" data-mark></svg></span></div>
