@@ -33,8 +33,8 @@ async function log(text, kind = "") {
 async function identity() {
   const s = await get(["priv", "pubkey", "nodeId"]);
   if (s.priv && s.pubkey && s.nodeId) {
-    // The project was called "Commons" for its first days in development, with node ids "cmn-…".
-    // Nodes from that time keep their key and get the new prefix (the server moved its ids the same way).
+    // Node ids from the internal test build used the "cmn-" prefix. Those nodes keep their key
+    // and get the current prefix (the server moved its ids the same way).
     if (s.nodeId.startsWith("cmn-")) { s.nodeId = "oxv-" + s.nodeId.slice(4); await set({ nodeId: s.nodeId }); }
     return s;
   }
