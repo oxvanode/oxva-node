@@ -821,7 +821,8 @@ async function dashboard(el, q, sub = "") {
     return `<section class="hm-card hm-usdg">
       <div class="hu-a"><span class="k">MONTHLY USDG · ${esc(r.month.label.toUpperCase())}</span>
         <p class="hu-big">${R.amountUsdg} <em>USDG</em></p>
-        <p class="hu-s">${r.contract ? `for each of the top ${R.winners} wallets with ${need}+ hours online this month. ${left} day${left === 1 ? "" : "s"} left.` : `for each of the top ${R.winners} wallets with ${need}+ hours online a month, once the pool opens after launch.`}</p></div>
+        <p class="hu-s">${r.contract ? `for each of the top ${R.winners} wallets with ${need}+ hours online this month. ${left} day${left === 1 ? "" : "s"} left.` : `for each of the top ${R.winners} wallets with ${need}+ hours online a month, once the pool opens after launch.`}</p>
+        <p class="hu-s hu-n">Not a fixed amount. The pool may grow from month to month.</p></div>
       <div class="hu-b"><div class="hm-row"><h3>Your place</h3><span class="k">${usd(m.hours ?? 0)} / ${need} h</span></div>
         <div class="hm-bar"><div class="${m.qualifies ? "" : "o"}" style="width:${hrsPct.toFixed(1)}%"></div></div>
         <p class="hm-s">${place}</p><p class="hm-s">${line}</p></div>
