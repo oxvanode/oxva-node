@@ -761,3 +761,35 @@ svg[data-mark] { overflow: visible; }
 .hero .ca { opacity: 0; transform: translateY(12px); transition: opacity .8s ease .55s, transform .8s var(--ease) .55s; }
 .hero.go .ca { opacity: 1; transform: none; }
 .hu-n { margin-top: 6px; color: var(--acc); }
+
+/* status page */
+.st-main { padding: 24px 26px 22px; }
+.st-ep { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; font: 600 17px var(--mono); }
+.st-dot { width: 10px; height: 10px; border-radius: 50%; background: #2fb36b; box-shadow: 0 0 0 4px rgba(47,179,107,.18); }
+.st-dot.down { background: var(--bad); box-shadow: 0 0 0 4px rgba(212,81,47,.18); }
+.st-state { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: #1f8a52; background: rgba(47,179,107,.12); padding: 4px 8px; border-radius: 6px; }
+.st-last { margin-left: auto; font: 12px var(--mono); }
+.st-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 22px 0 4px; border-top: 1px solid var(--line2); }
+.st-nums > div { padding: 16px 18px 6px 0; min-width: 0; }
+.st-nums > div + div { padding-left: 18px; border-left: 1px solid var(--line); }
+.st-nums span { display: block; font-size: 13px; color: var(--ink2); }
+.st-nums b { display: block; margin-top: 6px; font-size: 40px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+.st-nums b small { margin-left: 5px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--ink2); }
+.st-nums div:first-child b { color: var(--acc); }
+.st-nums .st-head { font: 600 22px var(--mono); letter-spacing: 0; padding-top: 12px; overflow: hidden; text-overflow: ellipsis; }
+.st-chart { margin-top: 18px; }
+.st-ch { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink2); margin-bottom: 8px; }
+.st-bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; }
+.st-bars i { flex: 1; min-width: 0; border-radius: 3px 3px 0 0; background: var(--ink); }
+.st-bars i:last-child { background: var(--acc); }
+.st-bars .st-na { height: 4px; background: var(--line2); border-radius: 2px; }
+.st-note { margin: 14px 0 0; font-size: 13.5px; color: var(--ink2); }
+.st-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 720px) {
+  .st-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-nums > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .st-nums > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .st-nums b { font-size: 32px; }
+  .st-nums .st-head { font-size: 16px; white-space: nowrap; }
+  .st-last { margin-left: 0; flex-basis: 100%; }
+}

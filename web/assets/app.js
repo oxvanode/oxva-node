@@ -181,6 +181,47 @@ async function joinStoredPartner() {
   } catch { /* campaign over or unknown: nothing to join */ }
 }
 
+const COUNTRY = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch { return null; } })();
+async function statusPage(el) {
+  let timer;
+  const draw = async () => {
+    let d;
+    try { d = await api("/api/status"); } catch { el.innerHTML = `<section class="legal pp st"><p class="eyebrow">Status</p><h1 class="h2">Could not load the data.</h1><p class="pp-lede">Try again in a minute.</p></section>`; return; }
+    const e = d.endpoints?.[0];
+    const up = e?.state === "up";
+    const hours = d.hourly ?? [];
+    const max = Math.max(1, ...hours.map((h) => h.p50Ms ?? 0));
+    const bars = hours.map((h) => {
+      const t = new Date(h.hour * 1000).toLocaleTimeString("en-US", { hour: "numeric", hour12: true });
+      return h.p50Ms == null ? `<i class="st-na" title="${t}: no reads"></i>` : `<i style="height:${Math.max(8, Math.round((h.p50Ms / max) * 100))}%" title="${t}: ${h.p50Ms} ms median, ${h.samples} reads"></i>`;
+    }).join("");
+    el.innerHTML = `<section class="legal pp st">
+      <p class="eyebrow">Status</p>
+      <h1 class="h2">Robinhood Chain, measured from home.</h1>
+      <p class="pp-lede">Oxva nodes read the chain's public RPC from real browsers and report how fast and how fresh it is. Last 24 hours.</p>
+      ${e ? `<div class="panel st-main">
+        <div class="st-ep"><span class="st-dot${up ? "" : " down"}"></span><b>${esc(e.endpoint)}</b><span class="st-state">${up ? "Up" : esc(e.state ?? "unknown")}</span><span class="mute st-last">last read ${ago(e.lastAt)}</span></div>
+        <div class="st-nums">
+          <div><span>Median response</span><b>${n0(e.p50Ms)}<small>ms</small></b></div>
+          <div><span>Slowest 5%</span><b>${n0(e.p95Ms)}<small>ms</small></b></div>
+          <div><span>Behind the chain</span><b>${n0(e.lagBlocks)}<small>block${e.lagBlocks === 1 ? "" : "s"}</small></b></div>
+          <div><span>Latest block</span><b class="st-head">#${n0(e.head)}</b></div>
+        </div>
+        <div class="st-chart"><div class="st-ch"><span>Median response by hour</span><span class="mute">24h ago → now</span></div><div class="st-bars">${bars}</div></div>
+      </div>` : `<div class="panel"><p class="empty">No reads in the last 24 hours yet.</p></div>`}
+      <div class="panel st-by">
+        <div class="ch"><h3>Measured by</h3><span class="k">${n0(d.measuredBy?.nodes)} node${d.measuredBy?.nodes === 1 ? "" : "s"} · ${n0(d.measuredBy?.countries)} countr${d.measuredBy?.countries === 1 ? "y" : "ies"} · ${n0(d.measuredBy?.samples)} reads</span></div>
+        ${(d.countries ?? []).length ? `<table class="t"><thead><tr><th>Country</th><th class="hrs">Nodes</th><th class="hrs">Median</th><th class="r">Behind</th></tr></thead><tbody>
+          ${d.countries.map((c) => `<tr><td>${esc(COUNTRY?.of(c.country) ?? c.country)}</td><td class="hrs">${n0(c.nodes)}</td><td class="hrs">${n0(c.p50Ms)} ms</td><td class="r">${n0(c.lagBlocks)}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No countries yet.</p>`}
+        <p class="st-note">More nodes in more places make this more accurate. <a href="${STORE_URL}" target="_blank" rel="noopener">Run a node</a> · <a href="/api/status" target="_blank" rel="noopener">Raw data (API)</a></p>
+      </div>
+    </section>`;
+  };
+  await draw();
+  timer = setInterval(() => { if (!document.hidden) draw(); }, 30000);
+  return () => clearInterval(timer);
+}
+
 async function partnersPage(el, q) {
   const slug = q.get("c");
   if (slug) return communityPage(el, slug);
@@ -266,6 +307,7 @@ async function render() {
     document.title = `${known?.[1] ?? "Dashboard"} · Oxva`;
     cleanup = await dashboard(root, new URLSearchParams(location.search), known ? sub : "");
   }
+  else if (path === "/status") { document.title = "Status · Oxva"; cleanup = await statusPage(root); }
   else if (path === "/partners") { document.title = "Partners · Oxva"; await partnersPage(root, new URLSearchParams(location.search)); }
   else if (LEGAL[path]) { document.title = `${LEGAL[path].title} · Oxva`; legal(root, LEGAL[path]); }
   else { document.title = "Oxva — the shared computer"; cleanup = await landing(root); }
