@@ -17,8 +17,10 @@ local model. Link a wallet on Robinhood Chain and the node earns points for upti
 
 - Creates a P-256 node key, stored in `chrome.storage`; every check-in is signed.
 - Signed check-in (roll call) every 10 minutes; each minute online earns points.
-- Tasks: iterated SHA-256 work and Robinhood Chain `eth_blockNumber` reads. Each task goes to
-  several nodes and the majority answer counts.
+- Tasks are read-only Robinhood Chain checks: `rpc` (a timed `eth_blockNumber` read; the median
+  across nodes counts) and `block` (the hash of an older block; the majority answer counts).
+  Hash-based compute tasks were dropped before the Chrome Web Store release, so the extension
+  never does mining-like work. With Local AI on, a node can also take `embed` tasks.
 - Local AI (optional): runs a small model in the browser with transformers.js + onnxruntime-web
   (`vendor/`), WebGPU when available.
 - Wallet linking signs a text message only. No transactions, no wallet keys.
