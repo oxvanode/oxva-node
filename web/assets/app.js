@@ -81,13 +81,48 @@ function markSvg(el) {
 }
 
 // ---------------------------------------------------------------- wallet
-const hasWallet = () => typeof window.ethereum?.request === "function";
+// Wallets announce themselves (EIP-6963); with more than one, the person picks. The pick is remembered for
+// transactions, and every sign-in asks the wallet to show its account list again.
+const W = { list: [], chosen: null };
+window.addEventListener("eip6963:announceProvider", (e) => {
+  const d = e.detail;
+  if (d?.provider?.request && d.info && !W.list.some((x) => x.info.uuid === d.info.uuid)) W.list.push(d);
+});
+window.dispatchEvent(new Event("eip6963:requestProvider"));
+const WALLET_KEY = "oxva_wallet";
+const eth = () => W.chosen ?? W.list.find((x) => x.info.rdns === localStorage.getItem(WALLET_KEY))?.provider ?? W.list[0]?.provider ?? window.ethereum;
+const hasWallet = () => W.list.length > 0 || typeof window.ethereum?.request === "function";
+function pickWallet() {
+  if (W.list.length <= 1) return Promise.resolve(W.list[0] ?? { provider: window.ethereum, info: { rdns: "" } });
+  return new Promise((ok, no) => {
+    const d = document.createElement("dialog");
+    d.className = "wpick";
+    d.innerHTML = `<p class="k">CONNECT A WALLET</p><div class="wpick-l">${W.list.map((w, i) => `<button type="button" data-i="${i}">
+      ${/^data:image\//.test(w.info.icon ?? "") ? `<img src="${esc(w.info.icon)}" alt="">` : "<span></span>"}${esc(w.info.name ?? "Wallet")}</button>`).join("")}</div>
+      <button type="button" class="lnk" data-x>Cancel</button>`;
+    const done = (v) => { d.close(); d.remove(); v ? ok(v) : no(Object.assign(new Error("You cancelled in the wallet."), { code: 4001 })); };
+    d.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-i]");
+      if (b) return done(W.list[Number(b.dataset.i)]);
+      if (e.target.closest("[data-x]") || e.target === d) done(null);
+    });
+    d.addEventListener("cancel", (e) => { e.preventDefault(); done(null); });
+    document.body.append(d);
+    d.showModal();
+  });
+}
 const hex = (s) => "0x" + [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function signIn() {
   if (!hasWallet()) throw new Error("No wallet found in this browser. Install MetaMask or Rabby, then reload.");
-  const [acct] = await window.ethereum.request({ method: "eth_requestAccounts" });
+  const w = await pickWallet();
+  W.chosen = w.provider;
+  if (w.info.rdns) localStorage.setItem(WALLET_KEY, w.info.rdns);
+  // ask for the account list every time, so another account can be picked after signing out
+  try { await W.chosen.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] }); }
+  catch (e) { if (e?.code === 4001 || e?.code === -32002) throw e; }
+  const [acct] = await W.chosen.request({ method: "eth_requestAccounts" });
   const { message } = await api("/auth/message", { body: { wallet: acct } });
-  const signature = await window.ethereum.request({ method: "personal_sign", params: [hex(message), acct] });
+  const signature = await W.chosen.request({ method: "personal_sign", params: [hex(message), acct] });
   await api("/auth/verify", { body: { message, signature } });
   S.me = (await api("/auth/me")).wallet;
 }
@@ -735,10 +770,10 @@ const usd = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 
 async function onRewardsChain(c) {
   const id = "0x" + c.id.toString(16);
   try {
-    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: id }] });
+    await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: id }] });
   } catch (e) {
     if (e?.code !== 4902 && e?.data?.originalError?.code !== 4902) throw e;
-    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: id, chainName: "Robinhood Chain",
+    await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: id, chainName: "Robinhood Chain",
       nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [c.rpc], blockExplorerUrls: [c.explorer] }] });
   }
 }
@@ -746,12 +781,12 @@ async function onRewardsChain(c) {
 async function chainTx(c, tx, note) {
   if (!hasWallet()) throw new Error("No wallet found in this browser.");
   await onRewardsChain(c);
-  const [from] = await window.ethereum.request({ method: "eth_requestAccounts" });
+  const [from] = await eth().request({ method: "eth_requestAccounts" });
   if (from.toLowerCase() !== S.me) throw new Error(`Switch your wallet to ${short(S.me)} first.`);
-  const hash = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from, ...tx }] });
+  const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from, ...tx }] });
   flash(note ?? "Sent. Waiting for Robinhood Chain…");
   for (let i = 0; i < 90; i++) {
-    const r = await window.ethereum.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null);
+    const r = await eth().request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null);
     if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on chain."); return r; }
     await new Promise((ok) => setTimeout(ok, 2000));
   }
