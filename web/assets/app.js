@@ -289,11 +289,15 @@ async function communityPage(el, slug) {
     el.innerHTML = `<section class="legal pp"><p class="eyebrow">Partners</p><h1 class="h2">Not found.</h1><p class="pp-lede"><a href="/partners" data-go>See all partners →</a></p></section>`; return;
   }
   // a campaign with no partner links is a holder bonus Oxva runs on its own, not a partnership
-  const partnered = !!(p.x || p.site);
+  const partnered = p.kind !== "holder";
   document.title = partnered ? `${p.name} × Oxva` : `${p.name} · Oxva`;
   const mine = p.me?.community?.slug === p.slug, other = p.me?.community && !mine;
   const tok = p.me?.tokens?.find((t) => t.slug === p.slug);
-  const join = p.status !== "live" ? `<p class="k">${p.status === "soon" ? `Starts ${day(p.starts)}` : "This campaign has ended."}</p>`
+  const sym = esc(p.symbol ?? "tokens");
+  const join = p.kind === "holder" ? (p.status !== "live" ? `<p class="k">${p.status === "soon" ? `Starts ${day(p.starts)}` : "This bonus has ended."}</p>`
+      : !S.me ? `<button class="b b-solid" type="button" data-signin>Connect wallet to check</button>`
+      : `<button class="b b-acc" type="button" data-hcheck>Check my ${sym}</button>`)
+    : p.status !== "live" ? `<p class="k">${p.status === "soon" ? `Starts ${day(p.starts)}` : "This campaign has ended."}</p>`
     : !S.me ? `<button class="b b-solid" type="button" data-signin>Connect wallet to join</button>`
     : mine ? `<p class="pp-in">You are in this community.</p>`
     : other ? `<p class="k">Your wallet is already in the ${esc(p.me.community.name)} community.</p>`
@@ -305,18 +309,18 @@ async function communityPage(el, slug) {
       ${p.x ? `<a href="${esc(p.x)}" target="_blank" rel="noopener">X</a>` : ""} ${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">Website</a>` : ""}</p>
     <div class="panel pp-top">
       <div class="pp-stats">
-        <div><span class="k">MEMBERS</span><b>${n0(p.members)}</b></div><div><span class="k">NODES ONLINE</span><b>${n0(p.online)}</b></div>
-        <div><span class="k">HOURS THIS MONTH</span><b>${n0(p.hoursMonth)}</b></div>${p.token ? `<div><span class="k">HOLDERS BOOSTED</span><b>${n0(p.holders)}</b></div>` : ""}
+        <div><span class="k">${p.kind === "holder" ? "HOLDERS" : "MEMBERS"}</span><b>${n0(p.members)}</b></div><div><span class="k">NODES ONLINE</span><b>${n0(p.online)}</b></div>
+        <div><span class="k">HOURS THIS MONTH</span><b>${n0(p.hoursMonth)}</b></div>${p.token && p.kind !== "holder" ? `<div><span class="k">HOLDERS BOOSTED</span><b>${n0(p.holders)}</b></div>` : ""}
       </div>
       <div class="pp-rule"><p>${holdRule(p)}${p.token ? ` · <a class="mono" href="https://robinhoodchain.blockscout.com/token/${esc(p.token)}" target="_blank" rel="noopener">${esc(short(p.token))}</a>` : ""}</p>
-        ${tok ? `<p class="k">You hold ${tok.balance == null ? "— (not checked yet)" : amt(tok.balance)} ${esc(tok.symbol ?? "")}${tok.ok ? " · boost on" : ""}</p>` : ""}
+        ${tok ? `<p class="k">${tok.balance == null ? `Not checked yet. Press Check, or it runs once a day while your node is online.` : `You hold ${amt(tok.balance)} ${esc(tok.symbol ?? "")}${tok.ok ? " · boost on" : ` · ${amt(tok.minBalance)} needed`}`}</p>` : ""}
         <div class="acts">${join}<a class="b b-glass" href="/#install" data-go>Get the extension</a></div>
         <span class="cmd"><code>${esc(p.link)}</code><button class="copy" type="button" data-copy="${esc(p.link)}">Copy link</button></span></div>
     </div>
-    <div class="panel"><div class="ch"><h3>Community board</h3><span class="k">since ${day(p.boardFrom)}</span></div>
+    <div class="panel"><div class="ch"><h3>${p.kind === "holder" ? `${sym} holders running nodes` : "Community board"}</h3><span class="k">since ${day(p.boardFrom)}</span></div>
       ${p.board.length ? `<table class="t lb"><thead><tr><th>#</th><th>Wallet</th><th class="hrs">Hours</th><th class="r">Points</th></tr></thead><tbody>
         ${p.board.map((r) => `<tr class="${r.me ? "me" : ""}"><td class="mono">${r.rank}</td><td class="mono">${esc(r.wallet)}${r.me ? ` <span class="you">you</span>` : ""}</td><td class="hrs">${n0(r.hours)}</td><td class="r">${n0(r.points)}</td></tr>`).join("")}</tbody></table>`
-        : `<p class="empty">No members yet. Share the link above.</p>`}</div>
+        : `<p class="empty">${p.kind === "holder" ? `No wallet checked with ${amt(p.minBalance)}+ ${sym} yet.` : "No members yet. Share the link above."}</p>`}</div>
   </section>`;
 }
 
@@ -371,6 +375,13 @@ document.addEventListener("click", async (e) => {
   if (e.target.closest("[data-signout]")) { await api("/auth/logout", { method: "POST" }).catch(() => {}); S.me = null; go("/"); return; }
   const sq = e.target.closest(".hm-strip i[data-w]");
   if (sq) { pickWindow(sq); return; }
+  const hc = e.target.closest("[data-hcheck]");
+  if (hc) {
+    hc.disabled = true;
+    try { const m = await api("/api/partners/check", { method: "POST" }); flash(m.boost ? `Boost on: +${m.boost}% time points.` : "Checked. Not enough tokens in this wallet yet."); render(); }
+    catch (err) { flash(err.message, true); hc.disabled = false; }
+    return;
+  }
   const j = e.target.closest("[data-join]");
   if (j) {
     j.disabled = true;
