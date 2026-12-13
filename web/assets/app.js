@@ -288,7 +288,9 @@ async function communityPage(el, slug) {
   try { p = await api(`/api/partners/${encodeURIComponent(slug)}`); } catch (e) {
     el.innerHTML = `<section class="legal pp"><p class="eyebrow">Partners</p><h1 class="h2">Not found.</h1><p class="pp-lede"><a href="/partners" data-go>See all partners →</a></p></section>`; return;
   }
-  document.title = `${p.name} × Oxva`;
+  // a campaign with no partner links is a holder bonus Oxva runs on its own, not a partnership
+  const partnered = !!(p.x || p.site);
+  document.title = partnered ? `${p.name} × Oxva` : `${p.name} · Oxva`;
   const mine = p.me?.community?.slug === p.slug, other = p.me?.community && !mine;
   const tok = p.me?.tokens?.find((t) => t.slug === p.slug);
   const join = p.status !== "live" ? `<p class="k">${p.status === "soon" ? `Starts ${day(p.starts)}` : "This campaign has ended."}</p>`
@@ -298,7 +300,7 @@ async function communityPage(el, slug) {
     : `<button class="b b-acc" type="button" data-join="${esc(p.slug)}">Join ${esc(p.name)}</button>`;
   el.innerHTML = `<section class="legal pp">
     <p class="eyebrow"><a href="/partners" data-go>Partners</a> / ${esc(p.name)}</p>
-    <h1 class="h2">${esc(p.name)} <span class="mute">× Oxva</span></h1>
+    <h1 class="h2">${esc(p.name)} <span class="mute">${partnered ? "× Oxva" : "· holder bonus"}</span></h1>
     <p class="pp-lede">${p.note ? esc(p.note) + " " : ""}${p.status === "live" ? `Running until ${day(p.ends)}.` : p.status === "soon" ? `Starts ${day(p.starts)}.` : `Ended ${day(p.ends)}.`}
       ${p.x ? `<a href="${esc(p.x)}" target="_blank" rel="noopener">X</a>` : ""} ${p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">Website</a>` : ""}</p>
     <div class="panel pp-top">
