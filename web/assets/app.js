@@ -139,6 +139,44 @@ function navRight() {
 // ---------------------------------------------------------------- legal pages
 const UPDATED = "13 December 2026";
 const LEGAL = {
+  "/docs": { title: "Docs", body: () => `
+    <p>Oxva is a shared computer made of idle browsers, running on Robinhood Chain. People lend a browser through the Oxva Node extension; the node answers roll call, runs small verified tasks, and the wallet behind it earns points. This page is the short version of how it all works.</p>
+    <h3>Run a node</h3>
+    <ul>
+      <li>Add <a href="${STORE_URL}" target="_blank" rel="noopener">Oxva Node from the Chrome Web Store</a>.</li>
+      <li>Open the <a href="/dashboard" data-go>dashboard</a> and sign in with a Robinhood Chain wallet. Signing in signs a text message only: no transaction, no fee.</li>
+      <li>Link the node to your wallet and keep Chrome open. Up to 5 nodes per wallet.</li>
+      <li>Home connections only: one internet connection counts once per 10-minute window, and server or data-center connections earn no time.</li>
+    </ul>
+    <h3>Points</h3>
+    <ul>
+      <li><b>Time.</b> Every 10 minutes the network takes a signed roll call. Each one adds the minutes since the last (up to 10) at 1 point a minute. A gap longer than 15 minutes restarts the count.</li>
+      <li><b>Tasks.</b> Each task goes to three different wallets. The answer most of them give is kept and earns 5 points; the others earn nothing.</li>
+      <li><b>Invites.</b> You get 10% of the time and task points of the people you invite, from their time online, never from installs alone.</li>
+      <li><b>Boosts.</b> One-time achievements and holder bonuses (for example <a href="/partners?c=pons" data-go>+20% for 100 $PONS</a>) raise time points.</li>
+      <li>Points record participation. They are not a token and have no cash value. Rewards keep being added; see Rewards in the dashboard.</li>
+    </ul>
+    <h3>What the nodes do</h3>
+    <ul>
+      <li>Tasks are read-only requests to Robinhood Chain's public RPC: the latest block number, or the hash of an older block. Nodes cross-check each other.</li>
+      <li>Every answer is also a reading of the RPC itself: how fast it answered, how many blocks behind it was, and whether it was up, measured from real homes.</li>
+      <li>The readings are open data for every builder: <a href="/status" data-go>Status page</a> and <a href="/api/status" target="_blank" rel="noopener">/api/status</a> (JSON, open to any site).</li>
+    </ul>
+    <h3>Local AI (optional)</h3>
+    <p>Turn on Local AI in the extension and the node downloads one small open model (all-MiniLM-L6-v2, about 23 MB) once. While you are away it runs on your own computer, WebGPU when there is one, and turns public text into embeddings. No API key.</p>
+    <h3>Safety</h3>
+    <ul>
+      <li>The extension never reads your pages, tabs, history, passwords or cookies, and never mines. What it sends is listed in the <a href="/privacy" data-go>privacy policy</a>.</li>
+      <li>The only official $OXVA contract on Robinhood Chain is <code>${OXVA_CA}</code>. Admins never DM first.</li>
+    </ul>
+    <h3>For builders</h3>
+    <ul>
+      <li>Read the RPC status data from <a href="/api/status" target="_blank" rel="noopener">/api/status</a>.</li>
+      <li>Projects on Robinhood Chain can run a holder boost and a community board on <a href="/partners" data-go>Partners</a>, free on our side.</li>
+      <li>Next: send your own small jobs to the network and pay per task, then deploy from a CLI. No dates promised.</li>
+    </ul>
+    <h3>Open source</h3>
+    <p>The extension and this website are public at <a href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener">github.com/oxvanode/oxva-node</a>. Progress is logged on our <a href="https://heyresearch.xyz/project/oxva-0eefdb" target="_blank" rel="noopener">HEY Research builder page</a>. Questions: <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or hello@oxva.cloud.</p>` },
   "/privacy": { title: "Privacy policy", body: () => `
     <p>Oxva is a shared computer made of ordinary browsers. This page says what the Oxva Node extension and this website collect, why, and what we do not do. It applies to the extension "Oxva Node" and to ${esc(location.host)}.</p>
     <h3>What the extension sends</h3>
