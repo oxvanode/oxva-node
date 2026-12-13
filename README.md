@@ -2,6 +2,8 @@
 
 # Oxva Node
 
+[![OXVA on HEY Research Lab](https://heyresearch.xyz/api/badge/oxva-0eefdb)](https://heyresearch.xyz/project/oxva-0eefdb?utm_source=badge&utm_medium=readme)
+
 Turn an idle browser into a node on a shared computer, running on Robinhood Chain.
 
 Oxva Node is a Chrome (MV3) extension. Keep the browser open and the node checks in every 10
@@ -12,6 +14,7 @@ local model. Link a wallet on Robinhood Chain and the node earns points for upti
 - Site and dashboard: https://oxva.cloud
 - X: https://x.com/oxvanode_
 - Contact: hello@oxva.cloud
+- Builder page: [HEY Research Lab](https://heyresearch.xyz/project/oxva-0eefdb)
 
 ## What the extension does
 
