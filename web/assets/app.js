@@ -139,44 +139,6 @@ function navRight() {
 // ---------------------------------------------------------------- legal pages
 const UPDATED = "13 December 2026";
 const LEGAL = {
-  "/docs": { title: "Docs", body: () => `
-    <p>Oxva is a shared computer made of idle browsers, running on Robinhood Chain. People lend a browser through the Oxva Node extension; the node answers roll call, runs small verified tasks, and the wallet behind it earns points. This page is the short version of how it all works.</p>
-    <h3>Run a node</h3>
-    <ul>
-      <li>Add <a href="${STORE_URL}" target="_blank" rel="noopener">Oxva Node from the Chrome Web Store</a>.</li>
-      <li>Open the <a href="/dashboard" data-go>dashboard</a> and sign in with a Robinhood Chain wallet. Signing in signs a text message only: no transaction, no fee.</li>
-      <li>Link the node to your wallet and keep Chrome open. Up to 5 nodes per wallet.</li>
-      <li>Home connections only: one internet connection counts once per 10-minute window, and server or data-center connections earn no time.</li>
-    </ul>
-    <h3>Points</h3>
-    <ul>
-      <li><b>Time.</b> Every 10 minutes the network takes a signed roll call. Each one adds the minutes since the last (up to 10) at 1 point a minute. A gap longer than 15 minutes restarts the count.</li>
-      <li><b>Tasks.</b> Each task goes to three different wallets. The answer most of them give is kept and earns 5 points; the others earn nothing.</li>
-      <li><b>Invites.</b> You get 10% of the time and task points of the people you invite, from their time online, never from installs alone.</li>
-      <li><b>Boosts.</b> One-time achievements and holder bonuses (for example <a href="/partners?c=pons" data-go>+20% for 100 $PONS</a>) raise time points.</li>
-      <li>Points record participation. They are not a token and have no cash value. Rewards keep being added; see Rewards in the dashboard.</li>
-    </ul>
-    <h3>What the nodes do</h3>
-    <ul>
-      <li>Tasks are read-only requests to Robinhood Chain's public RPC: the latest block number, or the hash of an older block. Nodes cross-check each other.</li>
-      <li>Every answer is also a reading of the RPC itself: how fast it answered, how many blocks behind it was, and whether it was up, measured from real homes.</li>
-      <li>The readings are open data for every builder: <a href="/status" data-go>Status page</a> and <a href="/api/status" target="_blank" rel="noopener">/api/status</a> (JSON, open to any site).</li>
-    </ul>
-    <h3>Local AI (optional)</h3>
-    <p>Turn on Local AI in the extension and the node downloads one small open model (all-MiniLM-L6-v2, about 23 MB) once. While you are away it runs on your own computer, WebGPU when there is one, and turns public text into embeddings. No API key.</p>
-    <h3>Safety</h3>
-    <ul>
-      <li>The extension never reads your pages, tabs, history, passwords or cookies, and never mines. What it sends is listed in the <a href="/privacy" data-go>privacy policy</a>.</li>
-      <li>The only official $OXVA contract on Robinhood Chain is <code>${OXVA_CA}</code>. Admins never DM first.</li>
-    </ul>
-    <h3>For builders</h3>
-    <ul>
-      <li>Read the RPC status data from <a href="/api/status" target="_blank" rel="noopener">/api/status</a>.</li>
-      <li>Projects on Robinhood Chain can run a holder boost and a community board on <a href="/partners" data-go>Partners</a>, free on our side.</li>
-      <li>Next: send your own small jobs to the network and pay per task, then deploy from a CLI. No dates promised.</li>
-    </ul>
-    <h3>Open source</h3>
-    <p>The extension and this website are public at <a href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener">github.com/oxvanode/oxva-node</a>. Progress is logged on our <a href="https://heyresearch.xyz/project/oxva-0eefdb" target="_blank" rel="noopener">HEY Research builder page</a>. Questions: <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or hello@oxva.cloud.</p>` },
   "/privacy": { title: "Privacy policy", body: () => `
     <p>Oxva is a shared computer made of ordinary browsers. This page says what the Oxva Node extension and this website collect, why, and what we do not do. It applies to the extension "Oxva Node" and to ${esc(location.host)}.</p>
     <h3>What the extension sends</h3>
@@ -236,6 +198,79 @@ function legal(el, page) {
     <p class="legal-date">Updated ${UPDATED}</p>
     <div class="panel legal-body">${page.body()}</div>
   </section>`;
+}
+
+// ---------------------------------------------------------------- docs
+const DOCS = [
+  ["overview", "Overview", `
+    <p class="dx-lead">Oxva is a shared computer made of idle browsers, running on Robinhood Chain. You lend a browser through the Oxva Node extension. It answers a roll call, runs small checked tasks, and the wallet behind it earns points.</p>
+    <dl class="dx-facts">
+      <div><dt>Network</dt><dd>Robinhood Chain</dd></div>
+      <div><dt>Runs in</dt><dd>Chrome, as an extension</dd></div>
+      <div><dt>Cost to join</dt><dd>Free. No transaction, no fee</dd></div>
+      <div><dt>Nodes per wallet</dt><dd>Up to 5</dd></div>
+    </dl>`],
+  ["run", "Run a node", `
+    <ol class="dx-steps">
+      <li><b>Install the extension.</b> Add <a href="${STORE_URL}" target="_blank" rel="noopener">Oxva Node</a> from the Chrome Web Store.</li>
+      <li><b>Sign in.</b> Open the <a href="/dashboard" data-go>dashboard</a> and connect a Robinhood Chain wallet. You sign a text message only.</li>
+      <li><b>Link the node.</b> Link the extension to your wallet, then keep Chrome open. That is all.</li>
+    </ol>
+    <p class="dx-note">Home connections only. One internet connection counts once per 10-minute window, and server or data-center connections earn no time.</p>`],
+  ["points", "Points", `
+    <table class="dx-t">
+      <thead><tr><th>Source</th><th>How it works</th><th>Points</th></tr></thead>
+      <tbody>
+        <tr><td>Time</td><td>A signed roll call every 10 minutes adds the minutes since the last one, up to 10. A gap over 15 minutes restarts the count.</td><td class="mono">1 / minute</td></tr>
+        <tr><td>Tasks</td><td>Each task goes to three different wallets. The answer most of them give is kept.</td><td class="mono">5 / task</td></tr>
+        <tr><td>Invites</td><td>A share of the time and task points of people you invite, from their time online only.</td><td class="mono">10%</td></tr>
+        <tr><td>Boosts</td><td>One-time achievements and holder bonuses raise time points, for example <a href="/partners?c=pons" data-go>100 $PONS</a>.</td><td class="mono">+%</td></tr>
+      </tbody>
+    </table>
+    <p class="dx-note">Points record participation. They are not a token and have no cash value. Rewards keep being added; see Rewards in the dashboard.</p>`],
+  ["nodes", "What nodes do", `
+    <p>Tasks are read-only requests to Robinhood Chain's public RPC: the latest block number, or the hash of an older block. Nodes cross-check each other, so a wrong answer earns nothing.</p>
+    <p>Every answer is also a reading of the RPC itself, taken from real homes:</p>
+    <dl class="dx-facts">
+      <div><dt>Speed</dt><dd>How fast the RPC answered</dd></div>
+      <div><dt>Lag</dt><dd>How many blocks behind it was</dd></div>
+      <div><dt>Uptime</dt><dd>Whether it answered at all</dd></div>
+    </dl>
+    <p>The readings are open: see the <a href="/status" data-go>Status page</a>, or read <a href="/api/status" target="_blank" rel="noopener"><code>/api/status</code></a> as JSON from any site.</p>`],
+  ["ai", "Local AI", `
+    <p>Optional. Turn on Local AI in the extension and the node downloads one small open model once: <b>all-MiniLM-L6-v2</b>, about 23 MB.</p>
+    <p>While you are away it runs on your own computer, on WebGPU when there is one, and turns public text into embeddings. No API key and no cloud service.</p>`],
+  ["safety", "Safety", `
+    <ul class="dx-list">
+      <li>The extension never reads your pages, tabs, history, passwords or cookies, and never mines. What it sends is listed in the <a href="/privacy" data-go>privacy policy</a>.</li>
+      <li>Admins never DM first. Anyone who does is not us.</li>
+    </ul>
+    <div class="dx-ca"><span class="k">Official $OXVA contract · Robinhood Chain</span><code>${OXVA_CA}</code><button class="copy" type="button" data-copy="${OXVA_CA}">Copy</button></div>`],
+  ["builders", "For builders", `
+    <ul class="dx-list">
+      <li><b>RPC data.</b> Read live Robinhood Chain RPC readings from <a href="/api/status" target="_blank" rel="noopener"><code>/api/status</code></a>.</li>
+      <li><b>Holder boosts.</b> Projects on Robinhood Chain can run a holder boost and a community board on <a href="/partners" data-go>Partners</a>, free on our side.</li>
+      <li><b>Next.</b> Send your own small jobs to the network and pay per task, then deploy from a CLI. No dates promised.</li>
+    </ul>`],
+  ["open", "Open source", `
+    <p>The extension and this website are public at <a href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener">github.com/oxvanode/oxva-node</a>. Progress is logged on our <a href="https://heyresearch.xyz/project/oxva-0eefdb" target="_blank" rel="noopener">HEY Research builder page</a>.</p>
+    <p>Questions: <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or <a href="mailto:hello@oxva.cloud">hello@oxva.cloud</a>.</p>`],
+];
+function docsPage(el) {
+  el.innerHTML = `
+  <section class="dx">
+    <header class="dx-head"><p class="eyebrow">Docs</p><h1 class="h2">How Oxva works</h1><p class="lede">Everything you need to run a node, in one page.</p></header>
+    <div class="dx-grid">
+      <nav class="dx-toc" aria-label="On this page">${DOCS.map(([id, t], i) => `<button type="button" data-jump="${id}"><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</button>`).join("")}</nav>
+      <div class="dx-body">${DOCS.map(([id, t, body], i) => `<section class="dx-sec" id="${id}"><h2><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</h2>${body}</section>`).join("")}</div>
+    </div>
+  </section>`;
+  const toc = $(".dx-toc", el), btns = [...toc.querySelectorAll("button")];
+  toc.addEventListener("click", (e) => { const b = e.target.closest("[data-jump]"); if (b) document.getElementById(b.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) btns.forEach((b) => b.classList.toggle("on", b.dataset.jump === x.target.id)); }), { rootMargin: "-20% 0px -70% 0px" });
+  el.querySelectorAll(".dx-sec").forEach((sec) => io.observe(sec));
+  btns[0].classList.add("on");
+  return () => io.disconnect();
 }
 
 // ---------------------------------------------------------------- partners
@@ -388,6 +423,7 @@ async function render() {
   }
   else if (path === "/status") { document.title = "Status · Oxva"; cleanup = await statusPage(root); }
   else if (path === "/partners") { document.title = "Partners · Oxva"; await partnersPage(root, new URLSearchParams(location.search)); }
+  else if (path === "/docs") { document.title = "Docs · Oxva"; cleanup = docsPage(root); }
   else if (LEGAL[path]) { document.title = `${LEGAL[path].title} · Oxva`; legal(root, LEGAL[path]); }
   else { document.title = "Oxva — the shared computer"; cleanup = await landing(root); }
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
