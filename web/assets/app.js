@@ -260,6 +260,7 @@ function docsPage(el) {
   el.innerHTML = `
   <section class="dx">
     <header class="dx-head"><p class="eyebrow">Docs</p><h1 class="h2">How Oxva works</h1><p class="lede">Everything you need to run a node, in one page.</p></header>
+    <figure class="dx-cover"><img src="/assets/cover.jpg?v=1" width="1600" height="900" alt="Oxva: every idle browser is a node. Running on Robinhood Chain."></figure>
     <div class="dx-grid">
       <nav class="dx-toc" aria-label="On this page">${DOCS.map(([id, t], i) => `<button type="button" data-jump="${id}"><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</button>`).join("")}</nav>
       <div class="dx-body">${DOCS.map(([id, t, body], i) => `<section class="dx-sec" id="${id}"><h2><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</h2>${body}</section>`).join("")}</div>

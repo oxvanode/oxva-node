@@ -813,7 +813,10 @@ svg[data-mark] { overflow: visible; }
 
 /* docs: a reading page — contents on the left, numbered sections, plain rules between them */
 .dx { max-width: 1180px; margin: 0 auto; padding: clamp(120px, 14vw, 170px) var(--gut) 40px; }
-.dx-head { padding-bottom: clamp(28px, 4vw, 48px); border-bottom: 1px solid var(--line2); }
+.dx-head { padding-bottom: clamp(24px, 3vw, 36px); }
+.dx-cover { margin: 0 0 clamp(8px, 2vw, 16px); border-radius: 22px; overflow: hidden; background: #07080d; box-shadow: 0 30px 70px -34px rgba(20,40,60,.55); }
+.dx-cover img { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: cover; object-position: 50% 55%; }
+@media (max-width: 600px) { .dx-cover img { aspect-ratio: 16 / 9; } }
 .dx-head .lede { max-width: 46ch; }
 .dx-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); padding-top: clamp(28px, 4vw, 48px); }
 .dx-toc { position: sticky; top: 100px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
