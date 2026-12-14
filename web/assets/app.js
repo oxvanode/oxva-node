@@ -224,7 +224,7 @@ const DOCS = [
         <tr><td>Time</td><td>A signed roll call every 10 minutes adds the minutes since the last one, up to 10. A gap over 15 minutes restarts the count.</td><td class="mono">1 / minute</td></tr>
         <tr><td>Tasks</td><td>Each task goes to three different wallets. The answer most of them give is kept.</td><td class="mono">5 / task</td></tr>
         <tr><td>Invites</td><td>A share of the time and task points of people you invite, from their time online only.</td><td class="mono">10%</td></tr>
-        <tr><td>Boosts</td><td>One-time achievements and holder bonuses raise time points, for example <a href="/partners?c=pons" data-go>100 $PONS</a>.</td><td class="mono">+%</td></tr>
+        <tr><td>Boosts</td><td>One-time achievements and holder bonuses raise time points, for example 500,000 $OXVA on its own, or together with a partner token such as <a href="/partners?c=pons" data-go>100 $PONS</a> for more.</td><td class="mono">+%</td></tr>
       </tbody>
     </table>
     <p class="dx-note">Points record participation. They are not a token and have no cash value. Rewards keep being added; see Rewards in the dashboard.</p>`],
@@ -277,7 +277,7 @@ function docsPage(el) {
 // ---------------------------------------------------------------- partners
 const day = (t) => new Date(t * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const amt = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 4 });
-const holdRule = (p) => (p.token && p.boost ? `Hold ${amt(p.minBalance)} ${esc(p.symbol ?? "tokens")}: <b>+${p.boost}%</b> time points` : "Community board");
+const holdRule = (p) => (p.token && p.boost ? `Hold ${amt(p.minBalance)} ${esc(p.symbol ?? "tokens")}${p.needOxva ? ` and ${amt(p.needOxva)} OXVA` : ""}: <b>+${p.boost}%</b> time points` : "Community board");
 
 /** Join the partner from a stored link, once signed in. Quiet when there is nothing to do. */
 async function joinStoredPartner() {
@@ -387,7 +387,7 @@ async function communityPage(el, slug) {
         <div><span class="k">HOURS THIS MONTH</span><b>${n0(p.hoursMonth)}</b></div>${p.token && p.kind !== "holder" ? `<div><span class="k">HOLDERS BOOSTED</span><b>${n0(p.holders)}</b></div>` : ""}
       </div>
       <div class="pp-rule"><p>${holdRule(p)}${p.token ? ` · <a class="mono" href="https://robinhoodchain.blockscout.com/token/${esc(p.token)}" target="_blank" rel="noopener">${esc(short(p.token))}</a>` : ""}</p>
-        ${tok ? `<p class="k">${tok.balance == null ? `Not checked yet. Press Check, or it runs once a day while your node is online.` : `You hold ${amt(tok.balance)} ${esc(tok.symbol ?? "")}${tok.ok ? " · boost on" : ` · ${amt(tok.minBalance)} needed`}`}</p>` : ""}
+        ${tok ? `<p class="k">${tok.balance == null ? `Not checked yet. Press Check, or it runs once a day while your node is online.` : `You hold ${amt(tok.balance)} ${esc(tok.symbol ?? "")}${tok.ok ? " · boost on" : p.me?.needOxva && !p.me.oxvaOk && tok.balance >= tok.minBalance ? ` · also hold ${amt(p.me.needOxva)} OXVA in this wallet` : ` · ${amt(tok.minBalance)} needed`}`}</p>` : ""}
         <div class="acts">${join}<a class="b b-glass" href="/#install" data-go>Get the extension</a></div>
         <span class="cmd"><code>${esc(p.link)}</code><button class="copy" type="button" data-copy="${esc(p.link)}">Copy link</button></span></div>
     </div>
@@ -1217,7 +1217,7 @@ async function dashboard(el, q, sub = "") {
       <section class="card"><div class="ch"><h3>Token boosts</h3><button class="b b-glass b-sm" type="button" data-hold>Check my tokens</button></div>
         ${toks.length ? `<table class="t"><thead><tr><th>Token</th><th>Need</th><th>You hold</th><th class="r">Boost</th></tr></thead><tbody>
           ${toks.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</td><td>${t.balance == null ? `<span class="mute">not checked</span>` : amt(t.balance)}</td><td class="r">${t.ok ? `<b>+${t.boost}%</b>` : `<span class="mute">+${t.boost}%</span>`}</td></tr>`).join("")}</tbody></table>
-          <p class="s">Read from Robinhood Chain once a day. With several, the largest boost counts.</p>`
+          <p class="s">${m.needOxva ? `Hold ${amt(m.needOxva)} OXVA: <b>+${m.soloBoost}%</b> on its own${m.oxvaOk ? " (you have it)" : ""}. Add a partner token in the same wallet for the partner's larger boost. ` : ""}Read from Robinhood Chain once a day. With several, the largest boost counts.</p>`
           : `<p class="s">No token campaigns running right now.</p>`}</section>
     </div>
     <section class="card wide"><div class="ch"><h3>Running campaigns</h3><a class="k" href="/partners" data-go>About partners →</a></div>
