@@ -885,7 +885,7 @@ const txLink = (c, r) => `${c.explorer}/tx/${r.transactionHash}`;
 // ------------------------------------------------------------- dashboard
 // An app shell: a glass sidebar (a bottom bar on phones) and five pages under /dashboard.
 const DPAGES = [
-  ["", "Home"], ["rewards", "Rewards"], ["nodes", "Nodes"], ["ai", "AI"], ["invite", "Invite"], ["partners", "Partners"], ["leaderboard", "Leaderboard"],
+  ["", "Home"], ["rewards", "Rewards"], ["nodes", "Nodes"], ["ai", "AI"], ["invite", "Invite"], ["partners", "Partnership"], ["leaderboard", "Leaderboard"],
 ];
 const day2 = (d) => d.slice(5).replace("-", "/");
 
@@ -1207,23 +1207,44 @@ async function dashboard(el, q, sub = "") {
   }
 
   async function partnersTab(d) {
-    const [m, list] = await Promise.all([api("/api/partners/mine"), api("/api/partners").then((x) => x.data).catch(() => [])]);
-    const toks = m.tokens;
-    return `${head("Partners", "Partner boosts", `<span class="k">Your boost now: +${d.multiplier}%${m.boost ? ` (incl. +${m.boost}% partner)` : ""}</span>`)}
-    <div class="grid2">
-      <section class="card"><div class="ch"><h3>Your community</h3></div>
-        ${m.community ? `<p class="pt-c"><a href="/partners?c=${esc(m.community.slug)}" data-go><b>${esc(m.community.name)}</b></a> <span class="mute">since ${day(m.community.joined)}</span></p><p class="s">Your node time counts on their board. A wallet belongs to one community.</p>`
-          : `<p class="s">None. Open a partner's link (oxva.cloud/?p=name) or pick one below to join its board.</p>`}</section>
-      <section class="card"><div class="ch"><h3>Token boosts</h3><button class="b b-glass b-sm" type="button" data-hold>Check my tokens</button></div>
-        ${toks.length ? `<table class="t"><thead><tr><th>Token</th><th>Need</th><th>You hold</th><th class="r">Boost</th></tr></thead><tbody>
-          ${toks.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</td><td>${t.balance == null ? `<span class="mute">not checked</span>` : amt(t.balance)}</td><td class="r">${t.ok ? `<b>+${t.boost}%</b>` : `<span class="mute">+${t.boost}%</span>`}</td></tr>`).join("")}</tbody></table>
-          <p class="s">${m.needOxva ? `Hold ${amt(m.needOxva)} OXVA: <b>+${m.soloBoost}%</b> on its own${m.oxvaOk ? " (you have it)" : ""}. Add a partner token in the same wallet for the partner's larger boost. ` : ""}Read from Robinhood Chain once a day. With several, the largest boost counts.</p>`
-          : `<p class="s">No token campaigns running right now.</p>`}</section>
-    </div>
-    <section class="card wide"><div class="ch"><h3>Running campaigns</h3><a class="k" href="/partners" data-go>About partners →</a></div>
-      ${list.length ? `<table class="t"><thead><tr><th>Partner</th><th>Boost</th><th class="hrs">Members</th><th class="r">Ends</th></tr></thead><tbody>
-        ${list.map((p) => `<tr><td><a href="/partners?c=${esc(p.slug)}" data-go><b>${esc(p.name)}</b></a></td><td>${holdRule(p)}</td><td class="hrs">${n0(p.members)}</td><td class="r mute">${day(p.ends)}</td></tr>`).join("")}</tbody></table>`
-        : `<p class="empty">None yet.</p>`}</section>`;
+    const m = await api("/api/partners/mine");
+    const need = m.needOxva || 0, ox = m.oxva, sec = Math.floor(Date.now() / 1000);
+    const picked = m.tokens.find((t) => t.slug === m.chosen);
+    const canSwitch = !m.switchAt || m.switchAt <= sec;
+    const wait = canSwitch ? "" : `Switch again in ${Math.ceil((m.switchAt - sec) / 3600)} h`;
+    const pct = (have, want) => Math.max(0, Math.min(100, want ? (Number(have ?? 0) / want) * 100 : 0));
+    const okMark = (good, txt) => `<span class="${good ? "ok" : "acc"}">${good ? "✓ " : ""}${txt}</span>`;
+    const oxLine = `<div><i>${amt(need)} OXVA</i>${ox?.low == null ? `<span class="mute">not checked</span>` : okMark(m.oxvaOk, amt(ox.low))}</div>`;
+    const coin = (t) => t.logo ? `<span class="ps-coin"><img src="${esc(t.logo)}" alt="" loading="lazy"></span>` : `<span class="ps-coin ps-l">${esc((t.symbol ?? t.name).slice(0, 1))}</span>`;
+    const card = (t) => {
+      const on = m.chosen === t.slug, enough = t.balance != null && t.balance >= t.minBalance;
+      const btn = on ? `<button class="b b-glass" type="button" disabled>Running ✓</button>`
+        : `<button class="b ${canSwitch ? "b-dark" : "b-glass"}" type="button" data-choose="${esc(t.slug)}"${canSwitch ? "" : " disabled"}>${canSwitch ? `Run my node with $${esc(t.symbol ?? t.name)}` : wait}</button>`;
+      return `<article class="ps-card${on ? " sel" : ""}">${on ? `<span class="ps-tag">RUNNING</span>` : ""}
+        <div class="ps-top">${coin(t)}<div><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></div></div>
+        <p class="ps-boost">+${t.boost}%<small>time points</small></p>
+        <div class="ps-req">${need ? oxLine : ""}
+          <div><i>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</i>${t.balance == null ? `<span class="mute">not checked</span>` : okMark(enough, enough ? amt(t.balance) : `${amt(t.balance)} / ${amt(t.minBalance)}`)}</div>
+          <div class="ps-bar"><span style="width:${pct(t.balance, t.minBalance)}%"></span></div></div>
+        <p class="ps-meta"><a href="/partners?c=${esc(t.slug)}" data-go>Board →</a><span>Until ${day(t.ends)}</span></p>
+        ${btn}</article>`;
+    };
+    const soloOn = !m.chosen;
+    const solo = `<article class="ps-card ps-solo${soloOn ? " sel" : ""}">${soloOn ? `<span class="ps-tag">RUNNING</span>` : ""}
+      <div class="ps-top"><span class="ps-coin ps-ox"><svg viewBox="0 0 100 100" aria-hidden="true" data-mark></svg></span><div><b>$OXVA only</b><span class="mono">no partner</span></div></div>
+      <p class="ps-boost">+${m.soloBoost || 0}%<small>time points</small></p>
+      <div class="ps-req">${need ? oxLine : ""}<div class="ps-bar"><span style="width:${pct(ox?.low, need)}%"></span></div></div>
+      <p class="ps-meta"><span>Default when no partner is picked</span></p>
+      ${soloOn ? `<button class="b b-glass" type="button" disabled>Running ✓</button>` : `<button class="b b-glass" type="button" data-choose="oxva"${canSwitch ? "" : " disabled"}>${canSwitch ? "Run with $OXVA only" : wait}</button>`}</article>`;
+    return `${head("Partnership", "Run your node with a partner", `<button class="b b-glass b-sm" type="button" data-hold>Check my tokens</button>`)}
+    <p class="ps-lede">Pick one partner coin. Your node time counts on its board and you earn its boost.${need ? ` Every boost needs ${amt(need)} $OXVA in your node wallet.` : ""}</p>
+    <section class="ps-status">
+      <div><span class="k">Running with</span><b>${picked ? `${esc(picked.name)} <span class="mute">$${esc(picked.symbol ?? "")}</span>` : "$OXVA only"}</b><span class="s">${wait || "You can switch once every 24 hours"}</span></div>
+      <div><span class="k">Your boost now</span><b class="acc">+${m.boost}%</b><span class="s">${m.boost ? (m.boostFrom === "oxva" ? "From $OXVA alone" : `From ${esc(picked?.symbol ?? "partner")} + OXVA`) : need && !m.oxvaOk ? `Needs ${amt(need)} OXVA first` : "Hold the coins below"}</span></div>
+      <div><span class="k">Your $OXVA</span><b>${ox?.balance == null ? "—" : amt(ox.balance)}</b><span class="s ${m.oxvaOk ? "ok" : ""}">${ox?.checked ? `${m.oxvaOk ? `Above ${amt(need)}` : `Below ${amt(need)}`} · checked ${ago(ox.checked)}` : "Not checked yet. Press Check my tokens."}</span></div>
+    </section>
+    <div class="ps-cards">${solo}${m.tokens.map(card).join("")}</div>
+    <p class="ps-note">Balances are read from Robinhood Chain; the lowest $OXVA balance of the last 24 hours counts. One partner at a time. Holder bonuses run by Oxva, not financial advice.</p>`;
   }
 
   // Owner only: add, change and end partner campaigns
@@ -1241,6 +1262,7 @@ async function dashboard(el, q, sub = "") {
           <label>Days<input name="days" type="number" min="1" max="365" value="30"></label>
           <label>X link<input name="x" placeholder="x.com/…"></label>
           <label class="w">Website<input name="site" placeholder="https://…"></label>
+          <label class="w">Logo URL<input name="logo" placeholder="https://… or /assets/partners/name.png"></label>
           <label class="w">Short note on their page<input name="note" maxlength="200"></label>
           <div class="acts w"><button class="b b-acc" type="submit">Save partner</button></div>
         </form></section>
@@ -1284,6 +1306,8 @@ async function dashboard(el, q, sub = "") {
     if (p) { lbPeriod = p.dataset.period; await draw(); return; }
     const h = e.target.closest("[data-hold]");
     if (h) { h.disabled = true; try { const m = await api("/api/partners/check", { method: "POST" }); flash(m.boost ? `Partner boost on: +${m.boost}%.` : "Checked. No partner token over the minimum yet."); await draw(); } catch (err) { flash(err.message, true); h.disabled = false; } return; }
+    const ch = e.target.closest("[data-choose]");
+    if (ch) { ch.disabled = true; try { const m = await api("/api/partners/choose", { body: { slug: ch.dataset.choose } }); flash(m.chosen ? `Your node now runs with ${m.tokens.find((t) => t.slug === m.chosen)?.symbol ?? m.chosen}.` : "Your node now runs with $OXVA only."); await draw(); } catch (err) { flash(err.message, true); ch.disabled = false; } return; }
     const pe = e.target.closest("[data-pend]");
     if (pe) { if (!confirm(`End the ${pe.dataset.pend} campaign now? Its boost stops; members and history stay.`)) return; await api(`/api/partners/${pe.dataset.pend}/end`, { method: "POST" }).then(draw, (err) => flash(err.message, true)); return; }
     const pc = e.target.closest("[data-pcopy]");
