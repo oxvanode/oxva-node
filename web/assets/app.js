@@ -1217,10 +1217,11 @@ async function dashboard(el, q, sub = "") {
     const oxLine = `<div><i>${amt(need)} OXVA</i>${ox?.low == null ? `<span class="mute">not checked</span>` : okMark(m.oxvaOk, amt(ox.low))}</div>`;
     const coin = (t) => t.logo ? `<span class="ps-coin"><img src="${esc(t.logo)}" alt="" loading="lazy"></span>` : `<span class="ps-coin ps-l">${esc((t.symbol ?? t.name).slice(0, 1))}</span>`;
     const card = (t) => {
-      const on = m.chosen === t.slug, enough = t.balance != null && t.balance >= t.minBalance;
-      const btn = on ? `<button class="b b-glass" type="button" disabled>Running ✓</button>`
+      const on = m.chosen === t.slug, enough = t.balance != null && t.balance >= t.minBalance, live = on && m.boostFrom === t.slug;
+      const btn = on ? (live ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>`
+          : `<button class="b b-glass" type="button" disabled>Picked · boost off</button><p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${amt(t.minBalance)} ${esc(t.symbol ?? "")} in this wallet, then press Check my tokens.</p>`)
         : `<button class="b ${canSwitch ? "b-dark" : "b-glass"}" type="button" data-choose="${esc(t.slug)}"${canSwitch ? "" : " disabled"}>${canSwitch ? `Run my node with $${esc(t.symbol ?? t.name)}` : wait}</button>`;
-      return `<article class="ps-card${on ? " sel" : ""}">${on ? `<span class="ps-tag">RUNNING</span>` : ""}
+      return `<article class="ps-card${on ? " sel" : ""}${on && !live ? " off" : ""}">${on ? `<span class="ps-tag${live ? "" : " off"}">${live ? "BOOST ON" : "PICKED"}</span>` : ""}
         <div class="ps-top">${coin(t)}<div><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></div></div>
         <p class="ps-boost">+${t.boost}%<small>time points</small></p>
         <div class="ps-req">${need ? oxLine : ""}
@@ -1229,13 +1230,13 @@ async function dashboard(el, q, sub = "") {
         <p class="ps-meta"><a href="/partners?c=${esc(t.slug)}" data-go>Board →</a><span>Until ${day(t.ends)}</span></p>
         ${btn}</article>`;
     };
-    const soloOn = !m.chosen;
-    const solo = `<article class="ps-card ps-solo${soloOn ? " sel" : ""}">${soloOn ? `<span class="ps-tag">RUNNING</span>` : ""}
+    const soloOn = !m.chosen, soloLive = soloOn && m.boostFrom === "oxva";
+    const solo = `<article class="ps-card ps-solo${soloOn ? " sel" : ""}${soloOn && !soloLive ? " off" : ""}">${soloOn ? `<span class="ps-tag${soloLive ? "" : " off"}">${soloLive ? "BOOST ON" : "PICKED"}</span>` : ""}
       <div class="ps-top"><span class="ps-coin ps-ox"><svg viewBox="0 0 100 100" aria-hidden="true" data-mark></svg></span><div><b>$OXVA only</b><span class="mono">no partner</span></div></div>
       <p class="ps-boost">+${m.soloBoost || 0}%<small>time points</small></p>
       <div class="ps-req">${need ? oxLine : ""}<div class="ps-bar"><span style="width:${pct(ox?.low, need)}%"></span></div></div>
       <p class="ps-meta"><span>Default when no partner is picked</span></p>
-      ${soloOn ? `<button class="b b-glass" type="button" disabled>Running ✓</button>` : `<button class="b b-glass" type="button" data-choose="oxva"${canSwitch ? "" : " disabled"}>${canSwitch ? "Run with $OXVA only" : wait}</button>`}</article>`;
+      ${soloOn ? (soloLive ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>` : `<button class="b b-glass" type="button" disabled>Picked · boost off</button>${need ? `<p class="ps-hint">Hold ${amt(need)} OXVA in this wallet, then press Check my tokens.</p>` : ""}`) : `<button class="b b-glass" type="button" data-choose="oxva"${canSwitch ? "" : " disabled"}>${canSwitch ? "Run with $OXVA only" : wait}</button>`}</article>`;
     return `${head("Partnership", "Run your node with a partner", `<button class="b b-glass b-sm" type="button" data-hold>Check my tokens</button>`)}
     <p class="ps-lede">Pick one partner coin. Your node time counts on its board and you earn its boost.${need ? ` Every boost needs ${amt(need)} $OXVA in your node wallet.` : ""}</p>
     <section class="ps-status">
