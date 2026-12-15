@@ -274,6 +274,112 @@ function docsPage(el) {
   return () => io.disconnect();
 }
 
+// ---------------------------------------------------------------- developers (public docs for the /v1 API)
+const codeBlock = (lang, src) => `<div class="dv-code"><div class="dv-code-h"><span>${lang}</span><button class="copy" type="button" data-copy="${esc(src)}">Copy</button></div><pre><code>${esc(src)}</code></pre></div>`;
+const DEV_CURL = `curl -X POST https://oxva.cloud/v1/tasks \\
+  -H "Authorization: Bearer $OXVA_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"type":"rpc_check","endpoint":"https://robinhood.drpc.org","block":1000000}'
+
+curl https://oxva.cloud/v1/tasks/42 -H "Authorization: Bearer $OXVA_KEY"`;
+const DEV_JS = `const KEY = process.env.OXVA_KEY;
+const api = (path, body) => fetch("https://oxva.cloud/v1" + path, {
+  method: body ? "POST" : "GET",
+  headers: { authorization: \`Bearer \${KEY}\`, "content-type": "application/json" },
+  body: body && JSON.stringify(body),
+}).then((r) => r.json());
+
+const task = await api("/tasks", { type: "rpc_check", endpoint: "https://robinhood.drpc.org" });
+let t = task;
+while (t.status === "queued" || t.status === "running") {
+  await new Promise((r) => setTimeout(r, 60_000)); // nodes check in every 10 minutes
+  t = await api(\`/tasks/\${task.id}\`);
+}
+for (const c of t.checks) console.log(c.check, c.status, c.agreed, c.answers);`;
+const DEV_PY = `import os, time, requests
+
+KEY = os.environ["OXVA_KEY"]
+H = {"Authorization": f"Bearer {KEY}"}
+
+task = requests.post("https://oxva.cloud/v1/tasks", headers=H,
+                     json={"type": "embed", "text": "Robinhood Chain is an Arbitrum Orbit L2."}).json()
+while task["status"] in ("queued", "running"):
+    time.sleep(60)
+    task = requests.get(f"https://oxva.cloud/v1/tasks/{task['id']}", headers=H).json()
+
+emb = task["checks"][0]
+print(emb["status"], len(emb["agreed"]["vector"]) if emb["agreed"] else None)`;
+const DEV_SHAPE = `{
+  "id": 42,
+  "type": "rpc_check",
+  "status": "done",            // queued | running | done | failed
+  "created": 1797350000,
+  "input": { "endpoint": "https://robinhood.drpc.org", "chain": 4663, "block": 1000000 },
+  "checks": [
+    {
+      "check": "block_hash",     // head | block_hash | embedding
+      "status": "agreed",        // waiting | running | agreed | no_agreement
+      "needed": 3, "answered": 3,
+      "agreed": "0x8f…c1",
+      "answers": [
+        { "node": "oxv-3f4c…a5d0", "answer": "0x8f…c1", "verdict": "agrees",
+          "latencyMs": 212, "country": "ID", "datacenter": false, "at": 1797350420 }
+      ]
+    }
+  ]
+}`;
+const DEVDOCS = [
+  ["start", "Quickstart", `
+    <p class="dx-lead">Send a read-only check, let three Oxva nodes run it from real home connections, and read back every answer and which ones agreed.</p>
+    <ol class="dv-steps">
+      <li><b>Get a key.</b> Sign in on the <a href="/dashboard/developers" data-go>dashboard</a> and press Create key. It is shown once; Oxva keeps only a hash.</li>
+      <li><b>Submit a task.</b> <code>POST /v1/tasks</code> with your key as a Bearer token.</li>
+      <li><b>Read the result.</b> <code>GET /v1/tasks/:id</code>. Nodes check in every 10 minutes, so most tasks finish in 10 to 30.</li>
+    </ol>
+    ${codeBlock("curl", DEV_CURL)}`],
+  ["types", "Task types", `
+    <p>Only checks nodes already run safely. No code, no arbitrary URLs or methods.</p>
+    <dl class="dv-types">
+      <div><dt><code>rpc_check</code></dt><dd>Nodes call <code>eth_blockNumber</code> on the endpoint and report the height, latency, country and how many blocks it was behind. Add <code>"block"</code> (a settled block number) and they also fetch that block's hash, which has one right answer.<br><span class="mute">Fields: <code>endpoint</code> (default <code>https://robinhood.drpc.org</code>, or any <code>*.chain.robinhood.com</code> host), <code>chain</code> (4663), <code>block</code>.</span></dd></div>
+      <div><dt><code>embed</code></dt><dd>Nodes running Local AI turn up to 1,000 characters of text into a 384-number vector (all-MiniLM-L6-v2). The vector most nodes agree with is returned.<br><span class="mute">Fields: <code>text</code>. Several node operators see the text, so send nothing private.</span></dd></div>
+    </dl>`],
+  ["verify", "How results are checked", `
+    <p>Each check goes to <b>three nodes owned by three different wallets</b>. Their answers are compared: block hashes must match exactly, heights must be within 5 blocks of the median, vectors must point the same way. The agreed answer is returned with every node's own answer and a verdict, <b>agrees</b> or <b>differs</b>.</p>
+    <p>A check that does not get two matching answers within 30 minutes ends as <code>no_agreement</code>. Nodes earn their normal task points for right answers.</p>`],
+  ["js", "JavaScript", codeBlock("JavaScript (Node 18+ or a browser)", DEV_JS)],
+  ["python", "Python", codeBlock("Python 3", DEV_PY)],
+  ["shape", "Responses", `
+    <p><code>GET /v1/tasks/:id</code> returns:</p>${codeBlock("JSON", DEV_SHAPE)}
+    <p><code>GET /v1/tasks</code> lists your latest tasks (<code>?limit=</code> up to 50, <code>?before=</code> an id). <code>GET /v1/usage</code> shows today's count against your quota. Errors come back as <code>{"error": "…"}</code> with a 400, 401, 404, 413 or 429 status.</p>`],
+  ["limits", "Limits", `
+    <dl class="dx-facts">
+      <div><dt>Tasks per key</dt><dd>100 a day</dd></div>
+      <div><dt>Per wallet</dt><dd>200 a day, 3 keys</dd></div>
+      <div><dt>Rate</dt><dd>10 a minute</dd></div>
+      <div><dt>Unfinished</dt><dd>20 per key</dd></div>
+    </dl>
+    <p>Quotas reset at 00:00 UTC. Request bodies are capped at 2 KB. Each target host gets at most 30 checks every 10 minutes from the whole network, so Oxva can never flood an endpoint. Endpoints must be <b>https</b> on a public host name; IP addresses, private and local hosts are refused.</p>
+    <p class="dv-beta"><b>Developer beta.</b> Free while in beta. Paid tasks arrive in Stage 2.</p>`],
+];
+function developersPage(el) {
+  el.innerHTML = `
+  <section class="dx dv">
+    <header class="dx-head"><p class="eyebrow">Developers · beta</p><h1 class="h2">Checks you can verify.</h1>
+      <p class="lede">A small REST API. Real browsers run your read-only checks on Robinhood Chain, and you see which nodes agreed.</p>
+      <div class="acts"><a class="b b-solid" href="/dashboard/developers" data-go>Get an API key</a><button class="b b-glass" type="button" data-jump="start">Quickstart</button></div></header>
+    <div class="dx-grid">
+      <nav class="dx-toc" aria-label="On this page">${DEVDOCS.map(([id, t], i) => `<button type="button" data-jump="${id}"><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</button>`).join("")}</nav>
+      <div class="dx-body">${DEVDOCS.map(([id, t, body], i) => `<section class="dx-sec" id="${id}"><h2><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</h2>${body}</section>`).join("")}</div>
+    </div>
+  </section>`;
+  const toc = $(".dx-toc", el), btns = [...toc.querySelectorAll("button")];
+  el.addEventListener("click", (e) => { const b = e.target.closest("[data-jump]"); if (b) document.getElementById(b.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) btns.forEach((b) => b.classList.toggle("on", b.dataset.jump === x.target.id)); }), { rootMargin: "-20% 0px -70% 0px" });
+  el.querySelectorAll(".dx-sec").forEach((sec) => io.observe(sec));
+  btns[0].classList.add("on");
+  return () => io.disconnect();
+}
+
 // ---------------------------------------------------------------- partners
 const day = (t) => new Date(t * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const amt = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 4 });
@@ -425,6 +531,7 @@ async function render() {
   else if (path === "/status") { document.title = "Status · Oxva"; cleanup = await statusPage(root); }
   else if (path === "/partners") { document.title = "Partners · Oxva"; await partnersPage(root, new URLSearchParams(location.search)); }
   else if (path === "/docs") { document.title = "Docs · Oxva"; cleanup = docsPage(root); }
+  else if (path === "/developers") { document.title = "Developers · Oxva"; cleanup = developersPage(root); }
   else if (LEGAL[path]) { document.title = `${LEGAL[path].title} · Oxva`; legal(root, LEGAL[path]); }
   else { document.title = "Oxva — the shared computer"; cleanup = await landing(root); }
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -462,6 +569,21 @@ document.addEventListener("click", async (e) => {
     j.disabled = true;
     try { const r = await api("/api/partners/join", { body: { slug: j.dataset.join } }); flash(r.joined ? "Joined. Your node time now counts on this board." : "Your wallet is already in another community."); render(); }
     catch (err) { flash(err.message, true); j.disabled = false; }
+    return;
+  }
+  const dn = e.target.closest("[data-devnew]");
+  if (dn) {
+    dn.disabled = true;
+    try { const k = await api("/api/dev/keys", { body: { name: $("#dv-name")?.value ?? "" } }); window.dispatchEvent(new CustomEvent("oxva:newkey", { detail: k.key })); }
+    catch (err) { flash(err.message, true); dn.disabled = false; }
+    return;
+  }
+  const dr = e.target.closest("[data-devrevoke]");
+  if (dr) {
+    if (!confirm("Revoke this key? Apps using it stop working at once.")) return;
+    dr.disabled = true;
+    try { await api(`/api/dev/keys/${encodeURIComponent(dr.dataset.devrevoke)}`, { method: "DELETE" }); flash("Key revoked."); window.dispatchEvent(new CustomEvent("oxva:newkey", { detail: null })); }
+    catch (err) { flash(err.message, true); dr.disabled = false; }
     return;
   }
   const oh = e.target.closest("[data-oxhold]");
@@ -885,7 +1007,7 @@ const txLink = (c, r) => `${c.explorer}/tx/${r.transactionHash}`;
 // ------------------------------------------------------------- dashboard
 // An app shell: a glass sidebar (a bottom bar on phones) and five pages under /dashboard.
 const DPAGES = [
-  ["", "Home"], ["rewards", "Rewards"], ["nodes", "Nodes"], ["ai", "AI"], ["invite", "Invite"], ["partners", "Partnership"], ["leaderboard", "Leaderboard"],
+  ["", "Home"], ["rewards", "Rewards"], ["nodes", "Nodes"], ["ai", "AI"], ["invite", "Invite"], ["partners", "Partnership"], ["leaderboard", "Leaderboard"], ["developers", "Developers"],
 ];
 const day2 = (d) => d.slice(5).replace("-", "/");
 
@@ -935,7 +1057,7 @@ async function dashboard(el, q, sub = "") {
     <canvas class="app-sky" data-sky="pale" data-sea="0.62" data-seed="23" aria-hidden="true"></canvas>
     <aside class="side glass">
       <a class="brand" href="/" data-go><svg data-mark viewBox="0 0 100 100" aria-hidden="true"></svg><span>oxva</span></a>
-      <nav class="side-nav">${pages.map(([p, t]) => `<a href="/dashboard${p ? "/" + p : ""}" data-go class="${p === sub ? "on" : ""}"><span class="ln-l">${t}</span><span class="ln-s">${t === "Leaderboard" ? "Board" : t}</span></a>`).join("")}</nav>
+      <nav class="side-nav">${pages.map(([p, t]) => `<a href="/dashboard${p ? "/" + p : ""}" data-go class="${p === sub ? "on" : ""}"><span class="ln-l">${t}</span><span class="ln-s">${t === "Leaderboard" ? "Board" : t === "Developers" ? "Dev" : t}</span></a>`).join("")}</nav>
       <div class="side-foot">
         <a class="b b-solid b-sm" href="/#install" data-go>Get the extension</a>
         <div class="who"><span class="dot"></span><span class="mono">${esc(short(S.me))}</span><button class="lnk" type="button" data-signout>Sign out</button></div>
@@ -974,6 +1096,35 @@ async function dashboard(el, q, sub = "") {
   // Stock Tokens: what the person picked on the Rewards page
   let stk = null, stockPick = "NVDA", stockBasket = false, stockAmt = null, stockAgree = false, stockBusy = false, quoteSeq = 0, quoteT = 0;
   let stopSky = () => {};
+  let dv = null, newKey = null; // Developers: keys and recent tasks; a key just made (shown once)
+
+  function devTab(v) {
+    if (!v) return `${head("Developers", "API keys")}<p class="empty">Could not load your keys. Try again.</p>`;
+    const live = v.keys.filter((k) => !k.revoked);
+    const st = { done: "Done", failed: "No agreement", running: "Running", queued: "Queued" };
+    return `${head("Developers · beta", "API keys", `<a class="b b-glass" href="/developers" data-go>Read the docs</a>`)}
+    <p class="lede-s">Send read-only checks to Oxva nodes and verify what they return. Free in beta: ${n0(v.limits.perDay)} tasks a day per key. Paid tasks arrive in Stage 2.</p>
+    ${newKey ? `<section class="card wide dv-new"><span class="k">Your new key · copy it now, it is not shown again</span>
+      <div class="dv-key"><code>${esc(newKey)}</code><button class="b b-acc b-sm" type="button" data-copy="${esc(newKey)}">Copy</button></div>
+      <p class="s">Keep it secret: anyone with it can use your quota. Revoke it here if it leaks.</p></section>` : ""}
+    <section class="card wide">
+      <form class="dv-make"><label for="dv-name" class="k">New key</label>
+        <input id="dv-name" maxlength="40" placeholder="Project name" ${live.length >= v.limits.keys ? "disabled" : ""}>
+        <button class="b b-solid b-sm" type="button" data-devnew ${live.length >= v.limits.keys ? "disabled" : ""}>Create key</button>
+        <span class="s">${live.length} of ${v.limits.keys} in use · ${n0(v.today)} tasks today</span></form>
+      ${v.keys.length ? `<table class="t dv-t"><thead><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th></th></tr></thead><tbody>
+        ${v.keys.map((k) => `<tr class="${k.revoked ? "off" : ""}"><td>${esc(k.name)}</td><td class="mono">${esc(k.prefix)}…</td><td>${ago(k.created)}</td><td>${k.lastUsed ? ago(k.lastUsed) : "—"}</td>
+          <td>${k.revoked ? `<span class="mute">Revoked</span>` : `<button class="lnk" type="button" data-devrevoke="${esc(k.id)}">Revoke</button>`}</td></tr>`).join("")}
+      </tbody></table>` : `<p class="empty">No keys yet.</p>`}
+    </section>
+    <section class="card wide"><span class="k">Latest tasks</span>
+      ${v.recent.length ? `<table class="t dv-t"><thead><tr><th>#</th><th>Type</th><th>Status</th><th>Agreed answer</th><th>Sent</th></tr></thead><tbody>
+        ${v.recent.map((r) => `<tr><td class="mono">${r.id}</td><td class="mono">${esc(r.type)}</td><td><span class="dv-st dv-${esc(r.status)}">${st[r.status] ?? esc(r.status)}</span></td>
+          <td class="mono">${r.agreed.map((c) => `${esc(c.check)}: ${c.value == null ? `${c.answered}/3 answers` : esc(typeof c.value === "number" ? "#" + n0(c.value) : String(c.value).length > 22 ? String(c.value).slice(0, 12) + "…" + String(c.value).slice(-6) : c.value)}`).join("<br>")}</td>
+          <td>${ago(r.created)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="empty">Nothing sent yet. The <a href="/developers" data-go>quickstart</a> has a one-line curl.</p>`}
+    </section>`;
+  }
 
   const head = (eyebrow, title, right = "") => `<header class="ph"><div><p class="eyebrow">${eyebrow}</p><h1 class="h2">${title}</h1></div>${right}</header>`;
   const stat = (k, v, s = "", cls = "") => `<div class="st ${cls}"><span class="k">${k}</span><b>${v}</b>${s ? `<span class="s">${s}</span>` : ""}</div>`;
@@ -1426,7 +1577,8 @@ async function dashboard(el, q, sub = "") {
       page.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return;
     }
     if (sub === "rewards") stk = await api("/api/stocks").catch(() => stk);
-    const html = sub === "rewards" ? rewards(d) : sub === "nodes" ? nodes(d) : sub === "ai" ? ai(d) : sub === "invite" ? invite(d) : sub === "partners" ? await partnersTab(d) : sub === "leaderboard" ? await board(d) : sub === "owner" && rw?.owner ? owner(rw) + await partnersAdmin() : home(d);
+    if (sub === "developers") dv = await api("/api/dev").catch(() => null);
+    const html = sub === "rewards" ? rewards(d) : sub === "nodes" ? nodes(d) : sub === "ai" ? ai(d) : sub === "invite" ? invite(d) : sub === "partners" ? await partnersTab(d) : sub === "leaderboard" ? await board(d) : sub === "developers" ? devTab(dv) : sub === "owner" && rw?.owner ? owner(rw) + await partnersAdmin() : home(d);
     stopSky();
     page.innerHTML = html;
     marks(page);
@@ -1539,10 +1691,14 @@ async function dashboard(el, q, sub = "") {
     } catch (err) { flash(err.message, true); btn.disabled = false; }
   });
 
+  page.addEventListener("submit", (e) => { if (e.target.closest(".dv-make")) { e.preventDefault(); $("[data-devnew]", page)?.click(); } });
+  const onKey = (e) => { newKey = e.detail; draw(); };
+  window.addEventListener("oxva:newkey", onKey);
+
   await draw();
   const t1 = setInterval(() => tickWidgets(page), 1000);
   const t2 = setInterval(() => !document.hidden && !page.querySelector("form:focus-within") && draw(), 30_000);
-  return () => { clearInterval(t1); clearInterval(t2); stopSky(); stopBack(); document.body.classList.remove("in-app"); };
+  return () => { clearInterval(t1); clearInterval(t2); window.removeEventListener("oxva:newkey", onKey); stopSky(); stopBack(); document.body.classList.remove("in-app"); };
 }
 
 // ------------------------------------------------------------------ start
