@@ -46,6 +46,28 @@ Tiers: New, Building (25+), Proven (55+, 50 judged answers), Trusted (80+, 200 j
 14 days). A snapshot is saved daily, so the record is kept from day one. The track record will
 decide who gets heavier paid tasks in Stage 2. Task routing and points do not use it yet.
 
+## Rewards
+
+Monthly USDG on Robinhood Chain, paid by the hour a node is counted online:
+
+| Rule | |
+|---|---|
+| Full month | 600 counted hours (about 20 a day) earn the full monthly amount |
+| Fewer hours | the same share: 300 hours earn half |
+| Minimum | 20 counted hours |
+| Holding | only hours on days the wallet held 100,000 $OXVA count (lowest read of each day) |
+| Several nodes | one wallet counts once per 10-minute window, however many nodes it runs |
+| Quality | a wallet whose answers that month are mostly wrong (under 60% right) is not paid |
+| Pool | if the pool holds less than everyone earned, every amount shrinks by the same share |
+
+Points do not decide USDG; they rank the leaderboard. After a month ends, each wallet's amount is
+published to the `OxvaRewards` contract and the wallet claims it from the dashboard.
+
+- **Stock Tokens:** a reward can be swapped from your own wallet into NVDA, AAPL or AMZN Stock
+  Tokens through LI.FI (not for U.S. persons or some regions). Oxva never holds Stock Tokens.
+- **Holder boosts (points only):** 500,000 $OXVA adds +5% time points; a partner token or a Stock
+  Token (0.05 of NVDA, AAPL or AMZN) adds +5% more, counted once. At most +10%.
+
 ## Developers (beta)
 
 Projects can send checks to the network and get back answers that several nodes agree on.
@@ -83,7 +105,7 @@ The store build fixes the server origin, removes the Server field and narrows ho
 extension/   Oxva Node (MV3): background.js, popup, consent, welcome, local AI (ai.html/ai.js)
   fetch-vendor.sh  downloads transformers.js 4.3.2 and onnxruntime-web into vendor/ (not in git)
 web/         the site at oxva.cloud: landing, dashboard, privacy and terms (static, no build step)
-contracts/   OxvaRewards.sol (Foundry): reward pool in USDG; the owner funds it, a poster publishes the winners, winners claim
+contracts/   OxvaRewards.sol (Foundry): USDG reward pool; the owner funds it, a poster publishes each month's wallets and amounts once (each capped), wallets claim
 brand/       logo and mark
 ```
 
@@ -100,7 +122,7 @@ forge test
 
 Oxva is open to working with projects on Robinhood Chain.
 
-- **Holder boost:** holders of your token earn more points on Oxva (balance read on Robinhood Chain daily)
+- **Holder boost:** holders of your token (and 500,000 $OXVA) earn +5% more time points on Oxva (balance read on Robinhood Chain daily)
 - **Community board:** your own partner link and a leaderboard for your users, at oxva.cloud/partners
 - **Joint rewards:** add your token or USDG for the top nodes from your community
 - **Compute:** small AI and data tasks for your agents and apps

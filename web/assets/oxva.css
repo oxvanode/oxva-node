@@ -824,6 +824,9 @@ svg[data-mark] { overflow: visible; }
 .dx-toc button .mono { font-size: 11px; color: var(--mute); }
 .dx-toc button:hover, .dx-toc button.on { color: var(--ink); }
 .dx-toc button.on .mono { color: var(--acc); }
+.dx-toc button.sub { padding: 5px 0 5px 22px; font-size: 14px; }
+.dx-sec.sub h2 { font-size: clamp(20px, 1.9vw, 25px); }
+.dx-sec.sub { border-left: 2px solid var(--line); padding-left: clamp(16px, 2vw, 24px); }
 .dx-body { max-width: 760px; }
 .dx-sec { padding: 0 0 clamp(36px, 4.5vw, 56px); margin-bottom: clamp(36px, 4.5vw, 56px); border-bottom: 1px solid var(--line); scroll-margin-top: 100px; }
 .dx-sec:last-child { border-bottom: 0; margin-bottom: 0; }
@@ -860,6 +863,7 @@ svg[data-mark] { overflow: visible; }
   .dx-toc { position: static; flex-direction: row; overflow-x: auto; gap: 18px; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); scrollbar-width: none; }
   .dx-toc::-webkit-scrollbar { display: none; }
   .dx-toc button { white-space: nowrap; }
+  .dx-toc button.sub { padding-left: 0; }
   .dx-t thead { display: none; }
   .dx-t tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .dx-t td { border: 0; padding: 0; }

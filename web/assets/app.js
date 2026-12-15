@@ -172,9 +172,9 @@ const LEGAL = {
     <p>Oxva is in early access. Points are a record of participation. They are not a token, not money, have no cash value, cannot be sold or transferred, and may be reset or changed. Nothing here promises a future token or airdrop.</p>
     <h3>Monthly USDG</h3>
     <ul>
-      <li>Each calendar month (UTC), wallets with at least 30 hours online are ranked by that month's points. The top 50 each get the same amount, currently 30 USDG.</li>
-      <li>Monthly USDG starts after the Oxva launch. Rewards are paid from the OxvaRewards contract on Robinhood Chain, and only while it holds funds; a month is paid only if it is published. To rank, a wallet must hold at least 100,000 $OXVA on Robinhood Chain; we read balances a few times a day and the lowest of the last 24 hours counts. The amount, the number of winners, the 30-hour rule and the holding rule may change for future months; a month already published is not changed.</li>
-      <li>After a month ends, its winners are published to the contract. Winners claim from their own wallet and pay the network fee. Unclaimed rewards stay claimable.</li>
+      <li>Monthly USDG is paid by the hour. Each calendar month (UTC), a wallet earns a share of a full month's amount (shown in the dashboard, for 600 counted hours) in proportion to its counted hours: 300 hours earn half. Fewer than 20 counted hours earn nothing, and several nodes of one wallet count once at a time. Points do not decide USDG.</li>
+      <li>Monthly USDG starts after the Oxva launch. Rewards are paid from the OxvaRewards contract on Robinhood Chain, and only while it holds funds; a month is paid only if it is published. Only hours on days the wallet held at least 100,000 $OXVA on Robinhood Chain count; we read balances a few times a day and the lowest read of each day counts. A wallet whose answers that month are mostly wrong is not paid. If the pool holds less than everyone earned, every amount shrinks by the same share. The amounts, hours and holding rule may change for future months; a month already published is not changed.</li>
+      <li>After a month ends, each wallet's amount is published to the contract. Wallets claim from their own wallet and pay the network fee. Unclaimed rewards stay claimable.</li>
       <li>Wallets that break the fair use rules below are left out. Where you live, the reward may count as income: that is yours to report.</li>
     </ul>
     <h3>Fair use</h3>
@@ -224,10 +224,47 @@ const DOCS = [
         <tr><td>Time</td><td>A signed roll call every 10 minutes adds the minutes since the last one, up to 10. A gap over 15 minutes restarts the count.</td><td class="mono">1 / minute</td></tr>
         <tr><td>Tasks</td><td>Each task goes to three different wallets. The answer most of them give is kept.</td><td class="mono">5 / task</td></tr>
         <tr><td>Invites</td><td>A share of the time and task points of people you invite, from their time online only.</td><td class="mono">10%</td></tr>
-        <tr><td>Boosts</td><td>One-time achievements and holder bonuses raise time points, for example 500,000 $OXVA on its own, or together with a partner token such as <a href="/partners?c=pons" data-go>100 $PONS</a> for more.</td><td class="mono">+%</td></tr>
+        <tr><td>Boosts</td><td>One-time achievements raise time points. Holding 500,000 $OXVA adds +5%, and a partner token or a Stock Token adds +5% more, once. See <a href="#partners">Partners</a>.</td><td class="mono">+%</td></tr>
       </tbody>
     </table>
-    <p class="dx-note">Points record participation. They are not a token and have no cash value. Rewards keep being added; see Rewards in the dashboard.</p>`],
+    <p class="dx-note">Points record participation and rank the leaderboard. They are not a token and have no cash value, and they do not decide monthly USDG: that is paid by the hour, see <a href="#rewards">Rewards</a>.</p>`],
+  ["rewards", "Rewards", `
+    <p class="dx-lead">Monthly USDG on Robinhood Chain, paid by the hour your node is counted online.</p>
+    <dl class="dx-facts">
+      <div><dt>Full month</dt><dd>600 counted hours, about 20 a day</dd></div>
+      <div><dt>Fewer hours</dt><dd>The same share: 300 hours earn half</dd></div>
+      <div><dt>Starts paying</dt><dd>From 20 counted hours</dd></div>
+      <div><dt>Holding rule</dt><dd>100,000 $OXVA in the node wallet</dd></div>
+    </dl>
+    <ul class="dx-list">
+      <li><b>Hours, not points.</b> Each roll call adds up to ten minutes. Several nodes of one wallet count once at a time, so five nodes side by side still make one hour an hour.</li>
+      <li><b>Held that day.</b> Only hours on days the wallet held 100,000 $OXVA count. We read balances a few times a day and the lowest read of each day counts, so buying just before a check does not help.</li>
+      <li><b>Real work.</b> A wallet whose answers that month are mostly wrong is not paid. Points and boosts do not change USDG.</li>
+      <li><b>From the pool.</b> The full amount for the month is in the dashboard. If the pool holds less than everyone earned, every amount shrinks by the same share.</li>
+      <li><b>Claim.</b> After the month ends, each wallet's amount is published to the OxvaRewards contract, and you claim it from the dashboard with your own wallet. Unclaimed USDG stays yours.</li>
+    </ul>
+    <p class="dx-note">Your hours and what you have earned this month are in the dashboard under Rewards.</p>`],
+  ["stocks", "Stock Tokens", "sub", `
+    <p>You can take your USDG as a Stock Token: <b>NVDA</b>, <b>AAPL</b> or <b>AMZN</b> on Robinhood Chain. Holders of 500,000 $OXVA can split it into a basket of 50% NVDA, 30% AAPL and 20% AMZN.</p>
+    <ul class="dx-list">
+      <li>The swap runs from your own wallet through the LI.FI aggregator. Oxva never holds, sells or sends Stock Tokens.</li>
+      <li>Holding at least 0.05 of any one Stock Token, together with 500,000 $OXVA, adds +5% time points. It does not add up with a partner token.</li>
+      <li>Stock Tokens are not available to U.S. persons or in some regions, and the swap is refused there.</li>
+    </ul>`],
+  ["partners", "Partners", "sub", `
+    <p>Projects on Robinhood Chain run a holder boost and a community board with Oxva, free on our side.</p>
+    <dl class="dx-facts">
+      <div><dt>$OXVA alone</dt><dd>500,000 $OXVA: +5% time points</dd></div>
+      <div><dt>With a partner</dt><dd>Plus the partner's token: +5% more</dd></div>
+      <div><dt>With a Stock Token</dt><dd>Or a Stock Token: the same +5% more</dd></div>
+      <div><dt>Most at once</dt><dd>+10%. A partner token and a Stock Token count once</dd></div>
+    </dl>
+    <ul class="dx-list">
+      <li><b>Pick one partner</b> in the dashboard under Partnership. Your node time counts on its board; you can switch once a day.</li>
+      <li><b>Balances</b> are read from Robinhood Chain once a day while your node runs. Sell and the boost stops at the next read.</li>
+      <li><b>Boosts raise points only.</b> They help on the leaderboard and partner boards, not monthly USDG.</li>
+    </ul>
+    <p><a href="/partners" data-go>See live partners →</a> · Want to partner? <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or <a href="mailto:hello@oxva.cloud">hello@oxva.cloud</a>.</p>`],
   ["nodes", "What nodes do", `
     <p>Tasks are read-only requests to Robinhood Chain's public RPC: the latest block number, or the hash of an older block. Nodes cross-check each other, so a wrong answer earns nothing.</p>
     <p>Every answer is also a reading of the RPC itself, taken from real homes:</p>
@@ -249,21 +286,31 @@ const DOCS = [
   ["builders", "For builders", `
     <ul class="dx-list">
       <li><b>RPC data.</b> Read live Robinhood Chain RPC readings from <a href="/api/status" target="_blank" rel="noopener"><code>/api/status</code></a>.</li>
-      <li><b>Holder boosts.</b> Projects on Robinhood Chain can run a holder boost and a community board on <a href="/partners" data-go>Partners</a>, free on our side.</li>
-      <li><b>Next.</b> Send your own small jobs to the network and pay per task, then deploy from a CLI. No dates promised.</li>
+      <li><b>Developer API (beta).</b> Send read-only checks to the network and get every node's answer and which ones agreed. Free in beta: <a href="/developers" data-go>oxva.cloud/developers</a>.</li>
+      <li><b>Holder boosts.</b> Projects on Robinhood Chain can run a holder boost and a community board, see <a href="#partners">Partners</a>.</li>
     </ul>`],
   ["open", "Open source", `
     <p>The extension and this website are public at <a href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener">github.com/oxvanode/oxva-node</a>. Progress is logged on our <a href="https://heyresearch.xyz/project/oxva-0eefdb" target="_blank" rel="noopener">HEY Research builder page</a>.</p>
     <p>Questions: <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or <a href="mailto:hello@oxva.cloud">hello@oxva.cloud</a>.</p>`],
 ];
+/** Docs sections numbered 01, 02…; a "sub" section sits under the one before it as 04.1, 04.2. */
+function docNums() {
+  let main = 0, sub = 0;
+  return DOCS.map((d) => {
+    const isSub = d[2] === "sub", body = isSub ? d[3] : d[2];
+    if (isSub) sub++; else { main++; sub = 0; }
+    const n = String(main).padStart(2, "0") + (isSub ? `.${sub}` : "");
+    return { id: d[0], t: d[1], n, sub: isSub, body };
+  });
+}
 function docsPage(el) {
   el.innerHTML = `
   <section class="dx">
     <header class="dx-head"><p class="eyebrow">Docs</p><h1 class="h2">How Oxva works</h1><p class="lede">Everything you need to run a node, in one page.</p></header>
     <figure class="dx-cover"><img src="/assets/cover.jpg?v=1" width="1600" height="900" alt="Oxva: every idle browser is a node. Running on Robinhood Chain."></figure>
     <div class="dx-grid">
-      <nav class="dx-toc" aria-label="On this page">${DOCS.map(([id, t], i) => `<button type="button" data-jump="${id}"><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</button>`).join("")}</nav>
-      <div class="dx-body">${DOCS.map(([id, t, body], i) => `<section class="dx-sec" id="${id}"><h2><span class="mono">${String(i + 1).padStart(2, "0")}</span>${t}</h2>${body}</section>`).join("")}</div>
+      <nav class="dx-toc" aria-label="On this page">${docNums().map(({ id, t, n, sub }) => `<button type="button" class="${sub ? "sub" : ""}" data-jump="${id}"><span class="mono">${n}</span>${t}</button>`).join("")}</nav>
+      <div class="dx-body">${docNums().map(({ id, t, n, sub, body }) => `<section class="dx-sec${sub ? " sub" : ""}" id="${id}"><h2><span class="mono">${n}</span>${t}</h2>${body}</section>`).join("")}</div>
     </div>
   </section>`;
   const toc = $(".dx-toc", el), btns = [...toc.querySelectorAll("button")];
@@ -271,6 +318,8 @@ function docsPage(el) {
   const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) btns.forEach((b) => b.classList.toggle("on", b.dataset.jump === x.target.id)); }), { rootMargin: "-20% 0px -70% 0px" });
   el.querySelectorAll(".dx-sec").forEach((sec) => io.observe(sec));
   btns[0].classList.add("on");
+  const at = location.hash.slice(1);
+  if (at && document.getElementById(at)) requestAnimationFrame(() => document.getElementById(at).scrollIntoView({ block: "start" }));
   return () => io.disconnect();
 }
 
@@ -383,7 +432,7 @@ function developersPage(el) {
 // ---------------------------------------------------------------- partners
 const day = (t) => new Date(t * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const amt = (v) => Number(v).toLocaleString("en-US", { maximumFractionDigits: 4 });
-const holdRule = (p) => (p.token && p.boost ? `Hold ${amt(p.minBalance)} ${esc(p.symbol ?? "tokens")}${p.needOxva ? ` and ${amt(p.needOxva)} OXVA` : ""}: <b>+${p.boost}%</b> time points` : "Community board");
+const holdRule = (p) => (p.token && p.boost ? `Hold ${amt(p.minBalance)} ${esc(p.symbol ?? "tokens")}${p.needOxva ? ` and ${amt(p.needOxva)} OXVA` : ""}: <b>+${(p.soloBoost || 0) + p.boost}%</b> time points` : "Community board");
 
 /** Join the partner from a stored link, once signed in. Quiet when there is nothing to do. */
 async function joinStoredPartner() {
@@ -446,7 +495,7 @@ async function partnersPage(el, q) {
     <h1 class="h2">Run a campaign with Oxva.</h1>
     <p class="pp-lede">For projects on Robinhood Chain. Your holders earn more, your community gets its own board. Free on our side.</p>
     <div class="pp-how">
-      <div><span class="k">01</span><h3>Holder boost</h3><p>Wallets holding your token earn up to +${50}% more time points. We read balances on Robinhood Chain once a day; sell and the boost stops.</p></div>
+      <div><span class="k">01</span><h3>Holder boost</h3><p>Wallets holding your token (and 500,000 $OXVA) earn +5% more time points on top of the $OXVA boost. We read balances on Robinhood Chain once a day; sell and the boost stops.</p></div>
       <div><span class="k">02</span><h3>Community board</h3><p>Your own link. Everyone who joins through it lands on your board: members, nodes online, hours this month.</p></div>
       <div><span class="k">03</span><h3>Joint rewards</h3><p>Want to go further? Add your token or USDG for the top nodes in your community. All of it goes to them.</p></div>
     </div>
@@ -852,7 +901,7 @@ async function landing(el) {
     <div class="faq-h rv"><p class="eyebrow">FAQ</p><h2 class="h2">Asked often</h2></div>
     <div class="panel rv">
       <details class="q" open><summary>How are points counted?</summary><p>Each roll call adds the minutes since the last one, up to ten, at one point a minute. A gap longer than fifteen minutes restarts the clock. Right answers add five points each, invites add a tenth of your friends' points, and achievements add one-time bonuses.</p></details>
-      <details class="q"><summary>Do points pay anything?</summary><p>Monthly USDG rewards start after the Oxva launch: each month, the 50 wallets with the most points among those online at least 30 hours and holding 100,000 $OXVA get 30 USDG each, claimed on Robinhood Chain from the dashboard. Until the pool is funded, points are a record only.</p></details>
+      <details class="q"><summary>Do points pay anything?</summary><p>Monthly USDG is paid by the hour: holders of 100,000 $OXVA earn their share of a full month for every counted hour their node runs, claimed on Robinhood Chain from the dashboard. Points rank the leaderboard and do not decide USDG. See <a href="/docs#rewards" data-go>Rewards</a> in the docs.</p></details>
       <details class="q"><summary>Will this slow down my device?</summary><p>No. A roll call is one small request every ten minutes, and each task is one read-only question to Robinhood Chain, such as the latest block number. Nothing is mined; the CPU barely notices.</p></details>
       <details class="q"><summary>What can the extension see?</summary><p>Nothing of yours. It asks for storage, timers, whether you are away, and a hidden page for the optional Local AI, and may reach only this site and a public Robinhood Chain RPC. It never reads your tabs, history or passwords. Details in the <a href="/privacy" data-go>privacy policy</a>.</p></details>
       <details class="q"><summary>Why does this matter?</summary><p>Cloud computing sits in a few companies' buildings. Oxva is built from ordinary devices, and the people who lend them are the ones who earn.</p></details>
@@ -973,7 +1022,7 @@ const shortId = (id) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` 
 
 // ------------------------------------------------------- monthly USDG (Robinhood Chain)
 // Transactions go through the person's own wallet; the site never holds a key.
-const SEL = { claim: "4e71d92d", publish: "0bf51b29", transfer: "a9059cbb", withdraw: "f3fef3a3", approve: "095ea7b3", allowance: "dd62ed3e" };
+const SEL = { claim: "4e71d92d", publish: "05de6f03", transfer: "a9059cbb", withdraw: "f3fef3a3", approve: "095ea7b3", allowance: "dd62ed3e" };
 const w32 = (hex) => hex.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 const u32 = (n) => w32(BigInt(n).toString(16));
 const usd = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -1129,32 +1178,33 @@ async function dashboard(el, q, sub = "") {
   const head = (eyebrow, title, right = "") => `<header class="ph"><div><p class="eyebrow">${eyebrow}</p><h1 class="h2">${title}</h1></div>${right}</header>`;
   const stat = (k, v, s = "", cls = "") => `<div class="st ${cls}"><span class="k">${k}</span><b>${v}</b>${s ? `<span class="s">${s}</span>` : ""}</div>`;
 
-  // Monthly USDG: the race this month, and what is ready to claim
+  // Monthly USDG, paid by the hour: what this wallet has earned so far, and what is ready to claim
   function usdgCard(r) {
     if (!r) return "";
-    const R = r.rules, m = r.me ?? {}, need = R.minHours;
+    const R = r.rules, m = r.me ?? {}, full = R.fullHours;
     const left = Math.max(0, Math.ceil((r.month.ends - Date.now() / 1000) / 86400));
-    const hrsPct = Math.min(100, (100 * (m.hours ?? 0)) / need);
+    const hrs = m.hours ?? 0, pct = Math.min(100, (100 * hrs) / full);
     const H = m.hold ?? { need: R.holdMin, balance: null, low: null, ok: !R.holdMin };
-    const short = (m.hours ?? 0) < need;
-    const place = !m.qualifies
-      ? (short ? `<b>${usd(Math.max(0, need - (m.hours ?? 0)))} h</b> online to go before you can rank` : `Hold <b>${n0(H.need)} $${esc(R.holdSymbol)}</b> to rank`)
-      : m.wins ? `<b>#${m.rank}</b> of ${r.qualified} eligible · inside the top ${R.winners}`
-      : `<b>#${m.rank}</b> of ${r.qualified} eligible · ${r.cutoff != null ? `${n0(Math.max(0, r.cutoff - m.points + 1))} points to reach the top ${R.winners}` : ""}`;
-    const line = r.cutoff != null ? `The #${R.winners} spot has ${n0(r.cutoff)} points right now.` : `Fewer than ${R.winners} wallets are eligible: every eligible wallet wins.`;
-    const claim = !r.contract ? `<small>POOL</small><p>The USDG pool opens after the Oxva launch. Until then this shows where you would stand.</p>`
+    const lost = Math.max(0, Math.round(((m.hoursOnline ?? 0) - hrs) * 10) / 10);
+    const place = m.accuracyOk === false
+      ? `Most of this month's answers were wrong (${m.accuracy}% right), so no USDG this month. Check the node's connection.`
+      : hrs < R.minHours ? `<b>${usd(Math.max(0, R.minHours - hrs))} h</b> more before hours start to pay`
+      : hrs >= full ? `Full month reached: <b>${R.fullUsdg} USDG</b>.`
+      : `<b>${usd(full - hrs)} h</b> more for the full ${R.fullUsdg} USDG`;
+    const claim = !r.contract ? `<small>POOL</small><p>The USDG pool opens after the Oxva launch. Until then this shows what you would earn.</p>`
       : m.claimable > 0 ? `<small>READY TO CLAIM</small><p class="hu-amt">${usd(m.claimable)} <em>USDG</em></p><button class="hm-go" type="button" data-claim>Claim to my wallet</button><span class="hu-gas">Robinhood Chain · you pay a little gas in ETH</span>`
-      : `<small>${esc(r.last.label.toUpperCase())}</small><p>${r.last.published ? (m.wonLast ? "You won and already claimed it." : "Winners are paid. Nothing to claim for this wallet.") : r.last.winners ? `${r.last.winners} winner${r.last.winners === 1 ? "" : "s"}, being paid out at the start of the month.` : "No winners that month."}</p>`;
+      : `<small>${esc(r.last.label.toUpperCase())}</small><p>${r.last.published ? (m.wonLast ? "Paid, and already claimed." : "Paid out. Nothing to claim for this wallet.") : r.last.wallets ? `${r.last.wallets} wallet${r.last.wallets === 1 ? "" : "s"} earned USDG; paid out at the start of the month.` : "Nobody earned USDG that month."}</p>`;
     return `<section class="hm-card hm-usdg">
       <div class="hu-a"><span class="k">MONTHLY USDG · ${esc(r.month.label.toUpperCase())}</span>
-        <p class="hu-big">${R.amountUsdg} <em>USDG</em></p>
-        <p class="hu-s">${r.contract ? `for each of the top ${R.winners} wallets${R.holdMin ? ` holding ${n0(R.holdMin)} $${esc(R.holdSymbol)}` : ""} this month. ${left} day${left === 1 ? "" : "s"} left.` : `for each of the top ${R.winners} wallets${R.holdMin ? ` holding ${n0(R.holdMin)} $${esc(R.holdSymbol)}` : ""} every month, once the pool opens.`}</p>
-        <p class="hu-s hu-n">Not a fixed amount. The pool may grow from month to month.</p></div>
-      <div class="hu-b"><div class="hm-row"><h3>Your place</h3><span class="k">${usd(m.hours ?? 0)} / ${need} h</span></div>
-        <div class="hm-bar"><div class="${m.qualifies ? "" : "o"}" style="width:${hrsPct.toFixed(1)}%"></div></div>
-        <p class="hm-s">${place}</p><p class="hm-s">${line}</p>
+        <p class="hu-big">${usd(m.usdg ?? 0)} <em>USDG</em></p>
+        <p class="hu-s">earned so far, of up to ${R.fullUsdg}. Paid by the hour: ${full} counted hours make a full month, fewer hours earn the same share. ${left} day${left === 1 ? "" : "s"} left.</p>
+        <p class="hu-s hu-n">Paid from the pool. If the pool holds less than everyone earned, every amount shrinks by the same share.</p></div>
+      <div class="hu-b"><div class="hm-row"><h3>Your hours</h3><span class="k">${usd(hrs)} / ${full} h</span></div>
+        <div class="hm-bar"><div class="${m.qualifies ? "" : "o"}" style="width:${pct.toFixed(1)}%"></div></div>
+        <p class="hm-s">${place}</p>
+        <p class="hm-s">Several nodes count once at a time. ${R.holdMin ? `Only hours on days you held ${n0(R.holdMin)} $${esc(R.holdSymbol)} count.` : ""}${lost >= 0.1 ? ` ${usd(lost)} h online this month did not count.` : ""}</p>
         ${R.holdMin ? `<div class="hm-row hu-hold"><h3>$${esc(R.holdSymbol)} held</h3><span class="k ${H.ok ? "ok" : ""}">${H.balance == null ? "not checked" : n0(Math.floor(H.low ?? H.balance))} / ${n0(H.need)}${H.ok ? " ✓" : ""}</span></div>
-        <p class="hm-s">${H.ok ? "You meet the holding rule." : H.balance == null ? "We read it a few times a day. Check now if you just bought." : "The lowest balance of the last 24 hours counts."} <button class="lnk" type="button" data-oxhold>Check my $${esc(R.holdSymbol)}</button>${H.ok ? "" : ` · <a href="https://ponsfamily.com/launchpad/${esc(R.holdToken.toLowerCase())}" target="_blank" rel="noopener">Get $${esc(R.holdSymbol)}</a>`}</p>` : ""}</div>
+        <p class="hm-s">${H.ok ? "Today counts." : H.balance == null ? "We read it a few times a day. Check now if you just bought." : "The lowest balance of the day counts."} <button class="lnk" type="button" data-oxhold>Check my $${esc(R.holdSymbol)}</button>${H.ok ? "" : ` · <a href="https://ponsfamily.com/launchpad/${esc(R.holdToken.toLowerCase())}" target="_blank" rel="noopener">Get $${esc(R.holdSymbol)}</a>`}</p>` : ""}</div>
       <div class="hm-next hu-c">${claim}</div>
     </section>`;
   }
@@ -1263,30 +1313,33 @@ async function dashboard(el, q, sub = "") {
     await draw();
   }
 
-  // Owner only: set up the contract, fund the pool, publish last month's winners
+  // Owner only: set up the contract, fund the pool, publish last month's list (wallet + amount)
   function owner(r) {
-    const c = r.chain;
-    const steps = !r.contract
-      ? `<section class="hm-card ow"><h3>1 · Deploy the rewards contract</h3>
-          <p>OxvaRewards on Robinhood Chain: ${r.rules.amountUsdg} USDG for each of up to ${r.rules.winners} winners a month. Your wallet becomes its owner. Only winners can take credited USDG; you can take back only what is not owed.</p>
+    const c = r.chain, R = r.rules;
+    const deploy = (old) => `<section class="hm-card ow"><h3>${old ? "Deploy the new rewards contract" : "1 · Deploy the rewards contract"}</h3>
+          <p>OxvaRewards v2 on Robinhood Chain pays each wallet by its hours: up to ${R.fullUsdg} USDG a wallet a month, for up to ${n0(R.maxWallets)} wallets. Your wallet becomes its owner. Only listed wallets can take credited USDG; you can take back only what is not owed.</p>
+          ${old ? `<p class="hm-s">The saved contract <span class="mono">${esc(r.contract)}</span> is the old one (the same amount for each winner).${r.pool?.free ? ` It still holds ${usd(r.pool.free)} free USDG: withdraw it below first.` : ""}</p>` : ""}
           <div class="acts"><button class="b b-acc" type="button" data-deploy>Deploy from my wallet</button></div>
-          <p class="hm-s">Already deployed? <button class="lnk" type="button" data-setc>Enter its address</button></p></section>`
-      : `<section class="hm-card ow"><h3>Contract</h3><p class="mono">${esc(r.contract)}</p>
-          <p><a href="${c.explorer}/address/${esc(r.contract)}" target="_blank" rel="noopener">View on explorer →</a></p></section>
-        <section class="hm-card ow"><h3>Pool</h3>
+          <p class="hm-s">Already deployed? <button class="lnk" type="button" data-setc>Enter its address</button></p></section>`;
+    const pool = `<section class="hm-card ow"><h3>Pool</h3>
           <div class="ow-st"><div><span class="k">IN THE POOL, FREE</span><b>${r.pool?.free != null ? usd(r.pool.free) : "—"} USDG</b></div>
-            <div><span class="k">OWED TO WINNERS</span><b>${r.pool?.owed != null ? usd(r.pool.owed) : "—"} USDG</b></div></div>
-          <div class="ow-fund"><input id="fund-amt" type="number" min="1" step="1" value="${r.rules.amountUsdg * r.rules.winners}" aria-label="USDG to add"><span>USDG</span>
+            <div><span class="k">OWED TO WALLETS</span><b>${r.pool?.owed != null ? usd(r.pool.owed) : "—"} USDG</b></div></div>
+          ${r.version === 2 ? `<div class="ow-fund"><input id="fund-amt" type="number" min="1" step="1" value="${Math.max(R.fullUsdg, Math.ceil(r.earnedUsdg))}" aria-label="USDG to add"><span>USDG</span>
             <button class="b b-acc" type="button" data-fund>Add to pool</button></div>
-          <p class="hm-s">Sends USDG from your wallet to the contract. A month needs up to ${r.rules.amountUsdg * r.rules.winners} USDG.</p>
+          <p class="hm-s">Sends USDG from your wallet to the contract. Earned so far this month: ${usd(r.earnedUsdg)} USDG by ${r.paying} wallet${r.paying === 1 ? "" : "s"}.</p>` : ""}
           <div class="ow-fund ow-wd"><input id="wd-amt" type="number" min="0" step="any" value="${r.pool?.free ?? 0}" aria-label="USDG to withdraw"><span>USDG</span>
             <button class="b b-glass" type="button" data-withdraw>Withdraw</button></div>
-          <p class="hm-s">Sends free USDG back to your wallet. USDG already published for winners stays theirs.</p></section>
-        <section class="hm-card ow"><h3>${esc(r.last.label)} winners</h3>
-          <p>${r.last.winners} winner${r.last.winners === 1 ? "" : "s"} · ${usd(r.last.winners * r.rules.amountUsdg)} USDG · ${r.last.published ? "<b>published</b>" : "not published yet"}</p>
-          ${r.last.published || !r.last.winners ? "" : `<div class="acts"><button class="b b-acc" type="button" data-publish="${r.last.key}">Publish ${esc(r.last.label)} winners</button></div>
-          <p class="hm-s">Fund the pool first: publishing checks that every winner can be paid.</p>`}</section>`;
-    return `${head("Owner", "Monthly USDG", `<span class="k">${esc(r.month.label)}: ${r.qualified} eligible so far</span>`)}<div class="ow-grid">${steps}</div>`;
+          <p class="hm-s">Sends free USDG back to your wallet. USDG already published to wallets stays theirs.</p></section>`;
+    const steps = !r.contract ? deploy(false)
+      : r.version !== 2 ? deploy(true) + pool
+      : `<section class="hm-card ow"><h3>Contract</h3><p class="mono">${esc(r.contract)}</p>
+          <p><a href="${c.explorer}/address/${esc(r.contract)}" target="_blank" rel="noopener">View on explorer →</a></p></section>
+        ${pool}
+        <section class="hm-card ow"><h3>${esc(r.last.label)}</h3>
+          <p>${r.last.wallets} wallet${r.last.wallets === 1 ? "" : "s"} · ${usd(r.last.earnedUsdg)} USDG earned · ${r.last.published ? "<b>published</b>" : "not published yet"}</p>
+          ${r.last.published || !r.last.wallets ? "" : `<div class="acts"><button class="b b-acc" type="button" data-publish="${r.last.key}">Publish ${esc(r.last.label)}</button></div>
+          <p class="hm-s">Fund the pool first. If the pool holds less than was earned, every amount shrinks by the same share.</p>`}</section>`;
+    return `${head("Owner", "Monthly USDG", `<span class="k">${esc(r.month.label)}: ${r.paying} wallet${r.paying === 1 ? "" : "s"} earning, ${usd(r.earnedUsdg)} USDG so far</span>`)}<div class="ow-grid">${steps}</div>`;
   }
 
   function home(d) {
@@ -1505,7 +1558,7 @@ async function dashboard(el, q, sub = "") {
         : `<button class="b ${canSwitch ? "b-dark" : "b-glass"}" type="button" data-choose="${esc(t.slug)}"${canSwitch ? "" : " disabled"}>${canSwitch ? `Run my node with $${esc(t.symbol ?? t.name)}` : wait}</button>`;
       return `<article class="ps-card${on ? " sel" : ""}${on && !live ? " off" : ""}">${on ? `<span class="ps-tag${live ? "" : " off"}">${live ? "BOOST ON" : "PICKED"}</span>` : ""}
         <div class="ps-top">${coin(t)}<div><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></div></div>
-        <p class="ps-boost">+${t.boost}%<small>time points</small></p>
+        <p class="ps-boost">+${(m.soloBoost || 0) + t.boost}%<small>time points</small></p>
         <div class="ps-req">${need ? oxLine : ""}
           <div><i>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</i>${t.balance == null ? `<span class="mute">not checked</span>` : okMark(enough, enough ? amt(t.balance) : `${amt(t.balance)} / ${amt(t.minBalance)}`)}</div>
           <div class="ps-bar"><span style="width:${pct(t.balance, t.minBalance)}%"></span></div></div>
@@ -1519,15 +1572,23 @@ async function dashboard(el, q, sub = "") {
       <div class="ps-req">${need ? oxLine : ""}<div class="ps-bar"><span style="width:${pct(ox?.low, need)}%"></span></div></div>
       <p class="ps-meta"><span>Default when no partner is picked</span></p>
       ${soloOn ? (soloLive ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>` : `<button class="b b-glass" type="button" disabled>Picked · boost off</button>${need ? `<p class="ps-hint">Hold ${amt(need)} OXVA in this wallet, then press Check my tokens.</p>` : ""}`) : `<button class="b b-glass" type="button" data-choose="oxva"${canSwitch ? "" : " disabled"}>${canSwitch ? "Run with $OXVA only" : wait}</button>`}</article>`;
+    const st = m.stock, stLive = m.extraFrom === "stocks";
+    const stockCard = st ? `<article class="ps-card${stLive ? " sel" : ""}">${stLive ? `<span class="ps-tag">BOOST ON</span>` : ""}
+      <div class="ps-top"><span class="ps-coin ps-l">S</span><div><b>Stock Tokens</b><span class="mono">${st.symbols.map(esc).join(" · ")}</span></div></div>
+      <p class="ps-boost">+${(m.soloBoost || 0) + (m.stockBoost || 0)}%<small>time points</small></p>
+      <div class="ps-req">${need ? oxLine : ""}
+        <div><i>${st.min} of any one</i>${st.checked == null ? `<span class="mute">not checked</span>` : okMark(!!st.held, st.held ? `${esc(st.held)} held` : "none")}</div></div>
+      <p class="ps-meta"><span>No need to pick it: holding one is enough</span></p>
+      ${stLive ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>` : `<p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${st.min} of NVDA, AAPL or AMZN in this wallet${m.extraFrom && m.extraFrom !== "stocks" ? " (your partner token already gives the extra)" : ""}, then press Check my tokens.</p>`}</article>` : "";
     return `${head("Partnership", "Run your node with a partner", `<button class="b b-glass b-sm" type="button" data-hold>Check my tokens</button>`)}
     <p class="ps-lede">Pick one partner coin. Your node time counts on its board and you earn its boost.${need ? ` Every boost needs ${amt(need)} $OXVA in your node wallet.` : ""}</p>
     <section class="ps-status">
       <div><span class="k">Running with</span><b>${picked ? `${esc(picked.name)} <span class="mute">$${esc(picked.symbol ?? "")}</span>` : "$OXVA only"}</b><span class="s">${wait || "You can switch once every 24 hours"}</span></div>
-      <div><span class="k">Your boost now</span><b class="acc">+${m.boost}%</b><span class="s">${m.boost ? (m.boostFrom === "oxva" ? "From $OXVA alone" : `From ${esc(picked?.symbol ?? "partner")} + OXVA`) : need && !m.oxvaOk ? `Needs ${amt(need)} OXVA first` : "Hold the coins below"}</span></div>
+      <div><span class="k">Your boost now</span><b class="acc">+${m.boost}%</b><span class="s">${m.boost ? (m.boostFrom === "oxva" ? "From $OXVA alone" : m.boostFrom === "stocks" ? "From a Stock Token + OXVA" : `From ${esc(picked?.symbol ?? "partner")} + OXVA`) : need && !m.oxvaOk ? `Needs ${amt(need)} OXVA first` : "Hold the coins below"}</span></div>
       <div><span class="k">Your $OXVA</span><b>${ox?.balance == null ? "—" : amt(ox.balance)}</b><span class="s ${m.oxvaOk ? "ok" : ""}">${ox?.checked ? `${m.oxvaOk ? `Above ${amt(need)}` : `Below ${amt(need)}`} · checked ${ago(ox.checked)}` : "Not checked yet. Press Check my tokens."}</span></div>
     </section>
-    <div class="ps-cards">${solo}${m.tokens.map(card).join("")}</div>
-    <p class="ps-note">Balances are read from Robinhood Chain; the lowest $OXVA balance of the last 24 hours counts. One partner at a time. Holder bonuses run by Oxva, not financial advice.</p>`;
+    <div class="ps-cards">${solo}${m.tokens.map(card).join("")}${stockCard}</div>
+    <p class="ps-note">Balances are read from Robinhood Chain; the lowest $OXVA balance of the last 24 hours counts. One partner at a time. A partner token and a Stock Token do not add up: the extra +${m.stockBoost || 5}% counts once. Boosts raise points only; USDG is paid by the hour. Holder bonuses run by Oxva, not financial advice.</p>`;
   }
 
   // Owner only: add, change and end partner campaigns
@@ -1541,7 +1602,7 @@ async function dashboard(el, q, sub = "") {
           <label>Name<input name="name" required maxlength="40" placeholder="Project name"></label>
           <label class="w">Token address on Robinhood Chain<input name="token" placeholder="0x… (empty: board only, no boost)"></label>
           <label>Holder needs<input name="minBalance" placeholder="1000"></label>
-          <label>Boost %<input name="boost" type="number" min="0" max="50" value="10"></label>
+          <label>Boost %<input name="boost" type="number" min="0" max="5" value="5"></label>
           <label>Days<input name="days" type="number" min="1" max="365" value="30"></label>
           <label>X link<input name="x" placeholder="x.com/…"></label>
           <label class="w">Website<input name="site" placeholder="https://…"></label>
@@ -1632,7 +1693,7 @@ async function dashboard(el, q, sub = "") {
           flash(`Claimed. USDG is in your wallet.`); console.info(txLink(c, r));
         } else if (act.dataset.deploy !== undefined) {
           const { bytecode } = await fetch("/assets/oxva-rewards.json").then((x) => x.json());
-          const args = w32(c.usdg) + u32(BigInt(rw.rules.amountUsdg) * 10n ** BigInt(rw.rules.decimals)) + u32(rw.rules.winners);
+          const args = w32(c.usdg) + u32(BigInt(rw.rules.fullUsdg) * 10n ** BigInt(rw.rules.decimals)) + u32(rw.rules.maxWallets);
           const r = await chainTx(c, { data: bytecode + args }, "Deploying. Waiting for Robinhood Chain…");
           await api("/api/rewards/contract", { body: { address: r.contractAddress } });
           flash("Contract deployed and saved.");
@@ -1654,10 +1715,13 @@ async function dashboard(el, q, sub = "") {
           flash(`${usd(amt)} USDG sent back to your wallet.`);
         } else if (act.dataset.publish) {
           const w = await api(`/api/rewards/winners/${act.dataset.publish}`);
-          if (!w.winners.length) throw new Error("No winners that month.");
-          const data = "0x" + SEL.publish + u32(w.month) + u32(64) + u32(w.winners.length) + w.winners.map(w32).join("");
+          const n = w.winners.length;
+          if (!n) throw new Error("Nobody earned USDG that month.");
+          if (w.scale < 1 && !confirm(`The pool holds less than the ${usd(w.earnedUsdg)} USDG earned. Publish ${usd(w.needUsdg)} USDG (${Math.round(w.scale * 100)}% of each amount)? Add to the pool first for the full amounts.`)) throw new Error("Not published.");
+          const data = "0x" + SEL.publish + u32(w.month) + u32(96) + u32(96 + 32 * (1 + n))
+            + u32(n) + w.winners.map(w32).join("") + u32(n) + w.amounts.map((a) => u32(BigInt(a))).join("");
           await chainTx(c, { to: rw.contract, data });
-          flash(`${w.label}: ${w.winners.length} winners published. They can claim now.`);
+          flash(`${w.label}: ${n} wallets published, ${usd(w.needUsdg)} USDG. They can claim now.`);
         }
         await draw();
       } catch (err) {
