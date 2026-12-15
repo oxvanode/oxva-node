@@ -20,8 +20,9 @@ local model. Link a wallet on Robinhood Chain and the node earns points for upti
 
 - Creates a P-256 node key, stored in `chrome.storage`; every check-in is signed.
 - Signed check-in (roll call) every 10 minutes; each minute online earns points.
-- Tasks are read-only Robinhood Chain checks: `rpc` (a timed `eth_blockNumber` read; the median
-  across nodes counts) and `block` (the hash of an older block; the majority answer counts).
+- Tasks are read-only Robinhood Chain checks: `rpc` (a timed `eth_blockNumber` read, judged against
+  the chain head at the moment the node read it: about 5 s behind to 10 s ahead counts) and `block`
+  (the hash of an older, settled block; the majority answer counts).
   Hash-based compute tasks were dropped before the Chrome Web Store release, so the extension
   never does mining-like work. With Local AI on, a node can also take `embed` tasks.
 - Local AI (optional): runs a small model in the browser with transformers.js + onnxruntime-web
@@ -29,6 +30,34 @@ local model. Link a wallet on Robinhood Chain and the node earns points for upti
 - Wallet linking signs a text message only. No transactions, no wallet keys.
 
 It never reads your pages, tabs, history, passwords or cookies, and never mines.
+
+## Track record
+
+Every node builds a track record from its own history, shown on the dashboard's Nodes page:
+
+| Part | Weight | Full marks |
+|---|---|---|
+| Accuracy on verified tasks | 45 | matching the network average, after 50 judged answers |
+| Uptime, last 30 days | 35 | 240 hours |
+| Node age | 10 | 60 days |
+| Lifetime hours | 10 | 500 hours |
+
+Tiers: New, Building (25+), Proven (55+, 50 judged answers), Trusted (80+, 200 judged answers,
+14 days). A snapshot is saved daily, so the record is kept from day one. The track record will
+decide who gets heavier paid tasks in Stage 2. Task routing and points do not use it yet.
+
+## Developers (beta)
+
+Projects can send checks to the network and get back answers that several nodes agree on.
+
+- Docs and quickstart (curl, JavaScript, Python): https://oxva.cloud/developers
+- API keys: sign in with a wallet at oxva.cloud, Dashboard → Developers
+- `POST /v1/tasks`, `GET /v1/tasks/:id`, `GET /v1/tasks`, `GET /v1/usage`
+- Task types: `rpc_check` (Robinhood Chain RPC height and settled block hash, timed from real
+  browsers in several countries) and `embed` (text to a 384-number vector on Local AI nodes)
+- Each task runs on 3 nodes from 3 different wallets; agreement decides, and the response shows
+  every node's answer, verdict, latency and country
+- Free while in beta, with daily limits. Paid tasks arrive in Stage 2.
 
 ## Run it locally
 
