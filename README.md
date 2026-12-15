@@ -129,4 +129,13 @@ Oxva is open to working with projects on Robinhood Chain.
 
 Reach us: [x.com/oxvanode_](https://x.com/oxvanode_) · hello@oxva.cloud
 
+## Security
+
+Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). The Oxva name and logo, and partner logos, are not covered by the license. Third-party
+libraries keep their own licenses.
+
 Built for the Arbitrum Open House São Paulo Buildathon, with Robinhood Chain.
