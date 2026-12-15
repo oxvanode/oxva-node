@@ -344,7 +344,7 @@ const DEVDOCS = [
       <div><dt><code>embed</code></dt><dd>Nodes running Local AI turn up to 1,000 characters of text into a 384-number vector (all-MiniLM-L6-v2). The vector most nodes agree with is returned.<br><span class="mute">Fields: <code>text</code>. Several node operators see the text, so send nothing private.</span></dd></div>
     </dl>`],
   ["verify", "How results are checked", `
-    <p>Each check goes to <b>three nodes owned by three different wallets</b>. Their answers are compared: block hashes must match exactly, heights must be within 5 blocks of the median, vectors must point the same way. The agreed answer is returned with every node's own answer and a verdict, <b>agrees</b> or <b>differs</b>.</p>
+    <p>Each check goes to <b>three nodes owned by three different wallets</b>. Their answers are compared: block hashes must match exactly, a height must be within a few seconds of the chain head at the moment that node read it (Robinhood Chain makes about 10 blocks a second), vectors must point the same way. The agreed answer is returned with every node's own answer and a verdict, <b>agrees</b> or <b>differs</b>.</p>
     <p>A check that does not get two matching answers within 30 minutes ends as <code>no_agreement</code>. Nodes earn their normal task points for right answers.</p>`],
   ["js", "JavaScript", codeBlock("JavaScript (Node 18+ or a browser)", DEV_JS)],
   ["python", "Python", codeBlock("Python 3", DEV_PY)],
@@ -754,10 +754,10 @@ const USES = [
   ["Earn", "Lend the computer you already own. <b>Every minute your browser answers roll call earns a point</b>, and right answers earn more.",
     [["1", "point a minute"], ["5", "per right answer"], ["10%", "of invites' points"]]],
   ["Verify", "Every task goes to three different wallets. <b>The answer most of them give is kept</b>; the others earn nothing.",
-    [["3", "nodes per task"], ["2 of 3", "must agree"], ["±5", "blocks tolerance"]]],
+    [["3", "nodes per task"], ["2 of 3", "must agree"], ["≈5 s", "head window"]]],
   ["Read the chain", "Nodes read Robinhood Chain from many homes at once. <b>Together they see the chain from everywhere</b>, not one data center.",
     [["Block", "height, today"], ["Median", "kept as answer"], ["24h", "latency per node"]]],
-  ["Build", "Next: <b>send your own small jobs to the network</b> and pay per task. Checks, public-data scrapers, small models.",
+  ["Build", "Developer beta: <b>send your own read-only checks</b> through a small API at <a href=\"/developers\" data-go>/developers</a>. Paid tasks arrive in Stage 2.",
     [["Stage 2", "paid tasks"], ["Stage 3", "deploy from CLI"], ["WASM", "sandboxed"]]],
   ["Everyone", "A laptop on the kitchen table counts the same as a desk in an office. <b>One connection, one clock.</b>",
     [["5", "devices per wallet"], ["1", "clock per connection"], ["0", "for server IPs"]]],
