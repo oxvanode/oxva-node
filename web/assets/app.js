@@ -1192,6 +1192,7 @@ async function dashboard(el, q, sub = "") {
         <div class="hm-pick" aria-live="polite" hidden></div></div>
     </section>
     ${usdgCard(rw)}
+    ${d.record ? `<a class="hm-rec" href="/dashboard/nodes" data-go><span class="k">TRACK RECORD</span><span class="rec-dots" aria-hidden="true">${tierDots(d.record.tier)}</span><b>${esc(d.record.tier)}</b><span class="mono">${d.record.score}/100</span><span class="hm-rec-s">${pct(d.record.accuracy)} accuracy · ${n0(Math.round(d.record.uptime30h))} h online in 30 days</span><em>Heavier paid tasks in Stage 2 go to strong records →</em></a>` : ""}
     <div class="hm-meters">
       ${meter("Streak", `best ${st.best}`, `${st.current} day${st.current === 1 ? "" : "s"}`, st.todayDone ? "today counted" : "today in progress",
         (100 * Math.min(d.todaySec, need)) / need, st.todayDone ? "Today's hour is in." : `${hm(d.todaySec)} of the ${need % 3600 ? hm(need) : `${need / 3600}h`} needed today`, true)}
@@ -1244,13 +1245,36 @@ async function dashboard(el, q, sub = "") {
           <em>${a.done ? `Earned ${ago(a.at)}` : [a.boost ? `+${a.boost}% boost` : "", a.points ? `+${n0(a.points)} points` : ""].filter(Boolean).join(" · ")}</em></div></div>`).join("")}</div>`).join("")}</section>`;
   }
 
+  // Track record: score, tier, accuracy, uptime. Shown on Nodes (per node and for the wallet) and on Home.
+  const TIER_ORDER = ["New", "Building", "Proven", "Trusted"];
+  const tierDots = (t) => TIER_ORDER.map((x, i) => `<i class="${i <= TIER_ORDER.indexOf(t) ? "on" : ""}"></i>`).join("");
+  const pct = (v) => (v == null ? "—" : `${v.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`);
+  function recordCard(r) {
+    if (!r) return "";
+    return `<section class="card wide rec">
+      <div class="rec-a"><span class="k">Track record</span>
+        <div class="rec-t"><b>${esc(r.tier)}</b><span class="rec-dots" aria-hidden="true">${tierDots(r.tier)}</span></div>
+        <div class="rec-sc"><div class="rec-bar"><i style="width:${r.score}%"></i></div><span class="mono">${r.score}<em>/100</em></span></div>
+        <p class="s">${r.nextTier ? `Next: <b>${esc(r.nextTier)}</b> · needs ${esc(r.nextNeeds)}` : "Top tier."}${r.nodes > 1 ? ` · best of your ${r.nodes} nodes` : ""}</p></div>
+      <dl class="rec-st">
+        <div><dt>Accuracy</dt><dd>${pct(r.accuracy)}</dd><span>${n0(r.tasksOk)} right of ${n0(r.judged)} checked</span></div>
+        <div><dt>Uptime, 30 days</dt><dd>${n0(Math.round(r.uptime30h))} h</dd><span>counted online</span></div>
+        <div><dt>Running for</dt><dd>${n0(r.days)} day${r.days === 1 ? "" : "s"}</dd><span>${n0(Math.round(r.lifetimeH))} h in all</span></div>
+      </dl>
+      <p class="rec-note">Your track record will decide who gets heavier paid tasks in Stage 2. It grows with steady uptime and answers that match the network, and it counts from your node's first day.</p>
+    </section>`;
+  }
+  const nodeRec = (r) => (r ? `<div class="rec-n"><span class="rec-dots" aria-hidden="true">${tierDots(r.tier)}</span><b>${esc(r.tier)}</b><span class="mono">${r.score}/100</span><span>${pct(r.accuracy)} right · ${n0(Math.round(r.uptime30h))} h in 30 d</span></div>` : "");
+
   function nodes(d) {
     return `${head("Nodes", "Your browsers", `<a class="b b-glass" href="/#install" data-go>Add a browser</a>`)}
     <p class="lede-s">Up to ${d.maxNodes} per wallet. One node counts per internet connection, and server connections earn no time.</p>
+    ${recordCard(d.record)}
     ${d.nodes.length ? `<div class="node-grid">${d.nodes.map((n, i) => `<div class="node-sky"><canvas data-sky="day" data-sea="0.5" data-seed="${11 + i * 7}" aria-hidden="true"></canvas>
       ${widget({ label: n.name, id: shortId(n.id), status: n.online ? "Online" : n.lastCall ? "Offline" : "Waiting", on: n.online, next: n.online ? n.lastCall + d.rollCallSec : null,
         rows: [["Today", hm(n.todaySec)], ["Total", hm(n.totalSec)], ["Right", n0(n.tasksOk)], ["Wrong", n0(n.tasksBad)]],
         log: n.lastCall ? `Last roll call ${ago(n.lastCall)}${n.version ? ` · v${n.version}` : ""}` : "Waiting for the first roll call" })}
+      ${nodeRec(n.record)}
       <div class="acts2"><button class="b b-glass b-sm" type="button" data-rename="${esc(n.id)}">Rename</button><button class="b b-glass b-sm b-danger" type="button" data-retire="${esc(n.id)}">Retire</button></div></div>`).join("")}
       ${d.nodes.length < d.maxNodes ? `<a class="node-add" href="/#install" data-go><b>+</b><span>Add a browser</span><em>${d.maxNodes - d.nodes.length} place${d.maxNodes - d.nodes.length === 1 ? "" : "s"} left</em></a>` : ""}</div>`
       : `<section class="card"><p class="empty">No node yet. <a href="/#install" data-go><u>Install the extension</u></a>, then press Link to my wallet in it.</p></section>`}`;
