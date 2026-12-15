@@ -2,6 +2,7 @@
 
 # Oxva Node
 
+[![Tests](https://github.com/oxvanode/oxva-node/actions/workflows/tests.yml/badge.svg)](https://github.com/oxvanode/oxva-node/actions/workflows/tests.yml)
 [![OXVA on HEY Research Lab](https://heyresearch.xyz/api/badge/oxva-0eefdb)](https://heyresearch.xyz/project/oxva-0eefdb?utm_source=badge&utm_medium=readme)
 
 Turn an idle browser into a node on a shared computer, running on Robinhood Chain.
@@ -106,17 +107,23 @@ extension/   Oxva Node (MV3): background.js, popup, consent, welcome, local AI (
   fetch-vendor.sh  downloads transformers.js 4.3.2 and onnxruntime-web into vendor/ (not in git)
 web/         the site at oxva.cloud: landing, dashboard, privacy and terms (static, no build step)
 contracts/   OxvaRewards.sol (Foundry): USDG reward pool; the owner funds it, a poster publishes each month's wallets and amounts once (each capped), wallets claim
+tests/       extension tests
 brand/       logo and mark
 ```
 
 The node API (roll call, task routing, points) runs on our own server and is not in this repository.
 
-## Contracts
+## Tests
 
 ```sh
-cd contracts
-forge test
+node --test --test-force-exit tests/*.test.mjs   # the extension; needs Node 22+ and no packages
+cd contracts && forge test                       # the rewards contract; needs Foundry
 ```
+
+Both run on GitHub for every push. The extension tests run the real `background.js` against a fake
+browser and network. They check that nothing is sent before consent, check-ins are signed and the key
+never leaves, Pause and Turn off really stop the node, tasks for other hosts or methods are refused,
+and the store package asks for no extra permissions.
 
 ## Partnerships
 
