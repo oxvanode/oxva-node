@@ -851,7 +851,7 @@ const shortId = (id) => (id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` 
 
 // ------------------------------------------------------- monthly USDG (Robinhood Chain)
 // Transactions go through the person's own wallet; the site never holds a key.
-const SEL = { claim: "4e71d92d", publish: "0bf51b29", transfer: "a9059cbb", withdraw: "f3fef3a3" };
+const SEL = { claim: "4e71d92d", publish: "0bf51b29", transfer: "a9059cbb", withdraw: "f3fef3a3", approve: "095ea7b3", allowance: "dd62ed3e" };
 const w32 = (hex) => hex.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 const u32 = (n) => w32(BigInt(n).toString(16));
 const usd = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -971,6 +971,8 @@ async function dashboard(el, q, sub = "") {
 
   const page = $("#page", el);
   let lbPeriod = "month";
+  // Stock Tokens: what the person picked on the Rewards page
+  let stk = null, stockPick = "NVDA", stockBasket = false, stockAmt = null, stockAgree = false, stockBusy = false, quoteSeq = 0, quoteT = 0;
   let stopSky = () => {};
 
   const head = (eyebrow, title, right = "") => `<header class="ph"><div><p class="eyebrow">${eyebrow}</p><h1 class="h2">${title}</h1></div>${right}</header>`;
@@ -1004,6 +1006,110 @@ async function dashboard(el, q, sub = "") {
         <p class="hm-s">${H.ok ? "You meet the holding rule." : H.balance == null ? "We read it a few times a day. Check now if you just bought." : "The lowest balance of the last 24 hours counts."} <button class="lnk" type="button" data-oxhold>Check my $${esc(R.holdSymbol)}</button>${H.ok ? "" : ` · <a href="https://ponsfamily.com/launchpad/${esc(R.holdToken.toLowerCase())}" target="_blank" rel="noopener">Get $${esc(R.holdSymbol)}</a>`}</p>` : ""}</div>
       <div class="hm-next hu-c">${claim}</div>
     </section>`;
+  }
+
+  // Take the reward as a Stock Token: the person swaps their own USDG through LI.FI, from their own wallet.
+  const stockDefault = () => {
+    const c = rw?.me?.claimable ?? 0;
+    const v = c > 0 ? c : Math.floor((stk?.usdg ?? 0) * 100) / 100;
+    return v > 0 ? String(v) : "";
+  };
+  const legsOf = (amt) => {
+    if (!stockBasket) return [[stockPick, amt]];
+    const raw = Math.round(Number(amt) * 1e6), split = stk.basket.split;
+    let left = raw;
+    return split.map(([sym, pct], i) => { const a = i === split.length - 1 ? left : Math.floor((raw * pct) / 100); left -= a; return [sym, (a / 1e6).toFixed(6).replace(/\.?0+$/, "")]; });
+  };
+  function stockCard() {
+    if (!stk) return "";
+    if (!stk.allowed) return `<section class="card wide sk sk-off"><div class="ch"><h3>Take your reward as a Stock Token</h3></div>
+      <p class="s">Stock Tokens are not available in your region. Your monthly reward stays in USDG.</p></section>`;
+    const claimable = rw?.me?.claimable ?? 0;
+    if (stockAmt == null) stockAmt = stockDefault();
+    const name = stockBasket ? "basket" : stockPick;
+    const B = stk.basket;
+    return `<section class="card wide sk">
+      <div class="ch"><h3>Take your reward as a Stock Token</h3><span class="k">${claimable > 0 ? `${usd(claimable)} USDG ready to claim` : stk.usdg != null ? `${usd(stk.usdg)} USDG in your wallet` : "USDG in your wallet"}</span></div>
+      <p class="s sk-lede">Your monthly reward is paid in USDG. Keep it, or swap it for a Stock Token in the same step, from your own wallet.</p>
+      <div class="sk-grid">
+        <div>
+          <div class="sk-pick">${stk.tokens.map((t) => `<button type="button" class="sk-t ${!stockBasket && t.sym === stockPick ? "on" : ""}" data-spick="${esc(t.sym)}"><b>${esc(t.sym)}</b><span>${esc(t.name)}</span></button>`).join("")}</div>
+          <button type="button" class="sk-bk ${stockBasket ? "on" : ""}" data-sbasket ${B.ok ? "" : "disabled"}>
+            <span class="sk-bar">${B.split.map(([sym, pct], i) => `<i class="c${i}" style="width:${pct}%"></i>`).join("")}</span>
+            <span class="sk-bl"><b>Basket</b> ${B.split.map(([sym, pct]) => `${esc(sym)} ${pct}%`).join(" · ")}</span>
+            <em>${B.ok ? (stockBasket ? "Selected" : "Split one swap three ways") : `For wallets holding ${n0(B.need)} $OXVA`}</em></button>
+          <label class="sk-amt"><span class="k">Amount</span><input id="sk-amt" inputmode="decimal" value="${esc(stockAmt)}" placeholder="0.00" ${claimable > 0 ? "readonly" : ""}><em>USDG</em></label>
+          ${claimable > 0 ? `<p class="s">Claiming swaps the whole reward. Already claimed USDG can be swapped after.</p>` : `<p class="s">From ${stk.min} to ${n0(stk.max)} USDG at a time.</p>`}
+        </div>
+        <div class="sk-q">
+          <span class="k">You receive</span>
+          <div id="sk-q"><p class="sk-big">—</p><p class="s">Enter an amount to see the price.</p></div>
+          <label class="sk-ok"><input type="checkbox" id="sk-agree" ${stockAgree ? "checked" : ""}><span>I am not a U.S. person, and I am not in Canada, the UK, Switzerland or a sanctioned country.</span></label>
+          <div class="sk-btns">
+            <button type="button" class="b b-acc" data-sx ${stockBusy ? "disabled" : ""}>${claimable > 0 ? `Claim as ${esc(name)}` : `Swap to ${esc(name)}`}</button>
+            ${claimable > 0 ? `<button type="button" class="b b-glass" data-claim>Claim as USDG</button>` : ""}
+          </div>
+          <p class="s sk-gas">Robinhood Chain · one approval, then one swap${stockBasket ? " per token" : ""} · you pay a little gas in ETH</p>
+        </div>
+      </div>
+      ${stk.board.rows.length ? `<div class="sk-board"><span class="k">What node runners took · last 90 days</span>
+        ${stk.board.rows.map((r) => `<div><b>${esc(r.sym)}</b><span class="sk-bar1"><i style="width:${r.pct}%"></i></span><em>${r.pct}%</em></div>`).join("")}</div>` : ""}
+      <p class="sk-fine">Oxva does not issue, sell or hold Stock Tokens. Your reward is paid in USDG; if you pick a Stock Token, your wallet swaps it through the LI.FI aggregator. Stock Tokens are issued by a third party, follow a share price and give no shareholder rights. Prices move. Not investment advice.</p>
+    </section>`;
+  }
+  async function stockPreview() {
+    const box = $("#sk-q", page);
+    if (!box || !stk?.allowed) return;
+    const amt = String(stockAmt ?? "").trim(), seq = ++quoteSeq;
+    if (!(Number(amt) >= stk.min)) { box.innerHTML = `<p class="sk-big">—</p><p class="s">Enter at least ${stk.min} USDG.</p>`; return; }
+    box.innerHTML = `<p class="sk-big sk-wait">…</p><p class="s">Finding the best route…</p>`;
+    try {
+      const qs = await Promise.all(legsOf(amt).map(([sym, a]) => api(`/api/stocks/quote?token=${encodeURIComponent(sym)}&amount=${encodeURIComponent(a)}`)));
+      if (seq !== quoteSeq) return;
+      const usdIn = qs.reduce((x, q) => x + q.usdIn, 0), usdOut = qs.reduce((x, q) => x + q.usdOut, 0);
+      const imp = usdIn > 0 ? Math.max(0, (1 - usdOut / usdIn) * 100) : 0;
+      const fee = qs.reduce((x, q) => x + q.feeUsd + q.gasUsd, 0);
+      const out = (q) => q.out.toLocaleString("en-US", { maximumFractionDigits: q.out < 1 ? 4 : 3 });
+      box.innerHTML = `<p class="sk-big">${qs.length === 1 ? `≈ ${out(qs[0])}<em>${esc(qs[0].sym)}</em>` : qs.map((q) => `<span>≈ ${out(q)}<em>${esc(q.sym)}</em></span>`).join("")}</p>
+        <dl class="sk-rows"><div><dt>Worth now</dt><dd>≈ $${usd(usdOut)}</dd></div><div><dt>Price impact</dt><dd class="${imp < 1 ? "ok" : "warn"}">${imp < 0.1 ? "< 0.1" : imp.toFixed(2)}%</dd></div>
+        <div><dt>Fees and gas</dt><dd>≈ $${fee.toFixed(2)}</dd></div><div><dt>Route</dt><dd>${esc([...new Set(qs.map((q) => q.tool))].join(", "))} via LI.FI</dd></div><div><dt>Sent to</dt><dd class="mono">${esc(short(S.me))}</dd></div></dl>
+        ${imp >= 3 ? `<p class="msg err">The price is far from the market right now. Try later or a smaller amount.</p>` : ""}`;
+    } catch (e) { if (seq === quoteSeq) box.innerHTML = `<p class="sk-big">—</p><p class="msg err">${esc(e.message)}</p>`; }
+  }
+  /** Claim (when a reward is waiting), approve USDG once, then one swap per token; each swap is recorded. */
+  async function stockSwap(btn) {
+    if (!$("#sk-agree", page)?.checked) { flash("Tick the box to confirm you may hold Stock Tokens.", true); return; }
+    const c = rw?.chain ?? { id: 4663, rpc: "https://robinhood-rpc.publicnode.com", explorer: "https://robinhoodchain.blockscout.com" };
+    const claimable = rw?.me?.claimable ?? 0;
+    const amt = claimable > 0 ? String(claimable) : String(stockAmt ?? "").trim();
+    if (!(Number(amt) >= stk.min)) { flash(`Enter at least ${stk.min} USDG.`, true); return; }
+    stockBusy = true; btn.disabled = true;
+    try {
+      if (claimable > 0) {
+        await chainTx(c, { to: rw.contract, data: "0x" + SEL.claim }, "Claiming your USDG…");
+        rw.me.claimable = 0;
+      }
+      const legs = legsOf(amt);
+      const total = BigInt(Math.round(Number(amt) * 1e6));
+      const usdg = (stk.tokens && rw?.chain?.usdg) || "0x5fc5360d0400a0fd4f2af552add042d716f1d168";
+      await onRewardsChain(c);
+      const first = await api(`/api/stocks/quote?token=${encodeURIComponent(legs[0][0])}&amount=${encodeURIComponent(legs[0][1])}`);
+      const allow = await eth().request({ method: "eth_call", params: [{ to: usdg, data: "0x" + SEL.allowance + w32(S.me) + w32(first.approval) }, "latest"] }).catch(() => "0x0");
+      if (BigInt(allow || "0x0") < total) await chainTx(c, { to: usdg, data: "0x" + SEL.approve + w32(first.approval) + u32(total) }, "Approving USDG for the swap…");
+      const got = [];
+      for (let i = 0; i < legs.length; i++) {
+        const q = i === 0 ? first : await api(`/api/stocks/quote?token=${encodeURIComponent(legs[i][0])}&amount=${encodeURIComponent(legs[i][1])}`);
+        const r = await chainTx(c, { to: q.tx.to, data: q.tx.data, value: "0x0", ...(q.tx.gas ? { gas: q.tx.gas } : {}) }, `Swapping to ${q.sym}…`);
+        const lg = await api("/api/stocks/log", { body: { tx: r.transactionHash } }).catch(() => null);
+        got.push(lg?.amount ? `${lg.amount.toLocaleString("en-US", { maximumFractionDigits: 4 })} ${q.sym}` : q.sym);
+        console.info(txLink(c, r));
+      }
+      flash(`Done. ${got.join(", ")} ${got.length === 1 ? "is" : "are"} in your wallet.`);
+      stockAmt = null;
+      stk = await api("/api/stocks").catch(() => stk);
+    } catch (e) { flash(e.message, true); }
+    stockBusy = false;
+    await draw();
   }
 
   // Owner only: set up the contract, fund the pool, publish last month's winners
@@ -1113,6 +1219,7 @@ async function dashboard(el, q, sub = "") {
     const top = r.all.at(-1).min;
     const groups = [["start", "Getting started"], ["time", "Time & streaks"], ["tasks", "Answers"], ["invites", "Invites"]];
     return `${head("Rewards", "Points, ranks and badges")}
+    ${stockCard()}
     <div class="grid3">
       <section class="card sky-mini"><canvas data-sky="day" data-sea="0.55" data-seed="5" aria-hidden="true"></canvas>
         <span class="k">All-time points</span><b class="big">${n0(d.points)}</b>
@@ -1294,17 +1401,35 @@ async function dashboard(el, q, sub = "") {
       if (e.status === 401) { S.me = null; render(); return; }
       page.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return;
     }
+    if (sub === "rewards") stk = await api("/api/stocks").catch(() => stk);
     const html = sub === "rewards" ? rewards(d) : sub === "nodes" ? nodes(d) : sub === "ai" ? ai(d) : sub === "invite" ? invite(d) : sub === "partners" ? await partnersTab(d) : sub === "leaderboard" ? await board(d) : sub === "owner" && rw?.owner ? owner(rw) + await partnersAdmin() : home(d);
     stopSky();
     page.innerHTML = html;
     marks(page);
     stopSky = skies(page);
     tickWidgets(page);
+    if (sub === "rewards") stockPreview();
   }
 
+  const swapLabel = () => {
+    const b = $("[data-sx]", page); if (!b) return;
+    const nm = stockBasket ? "basket" : stockPick;
+    b.textContent = (rw?.me?.claimable ?? 0) > 0 ? `Claim as ${nm}` : `Swap to ${nm}`;
+    const g = $(".sk-gas", page); if (g) g.textContent = `Robinhood Chain · one approval, then one swap${stockBasket ? " per token" : ""} · you pay a little gas in ETH`;
+  };
+  page.addEventListener("input", (e) => {
+    if (e.target.id === "sk-amt") { stockAmt = e.target.value.replace(/[^0-9.]/g, ""); clearTimeout(quoteT); quoteT = setTimeout(stockPreview, 500); }
+  });
+  page.addEventListener("change", (e) => { if (e.target.id === "sk-agree") stockAgree = e.target.checked; });
   page.addEventListener("click", async (e) => {
     const p = e.target.closest("[data-period]");
     if (p) { lbPeriod = p.dataset.period; await draw(); return; }
+    const sp = e.target.closest("[data-spick]");
+    if (sp) { stockPick = sp.dataset.spick; stockBasket = false; page.querySelectorAll("[data-spick]").forEach((b) => b.classList.toggle("on", b === sp)); $("[data-sbasket]", page)?.classList.remove("on"); swapLabel(); stockPreview(); return; }
+    const sb = e.target.closest("[data-sbasket]");
+    if (sb) { stockBasket = !stockBasket; sb.classList.toggle("on", stockBasket); page.querySelectorAll("[data-spick]").forEach((b) => b.classList.toggle("on", !stockBasket && b.dataset.spick === stockPick)); swapLabel(); stockPreview(); return; }
+    const sx = e.target.closest("[data-sx]");
+    if (sx) { await stockSwap(sx); return; }
     const h = e.target.closest("[data-hold]");
     if (h) { h.disabled = true; try { const m = await api("/api/partners/check", { method: "POST" }); flash(m.boost ? `Partner boost on: +${m.boost}%.` : "Checked. No partner token over the minimum yet."); await draw(); } catch (err) { flash(err.message, true); h.disabled = false; } return; }
     const ch = e.target.closest("[data-choose]");
@@ -1326,6 +1451,8 @@ async function dashboard(el, q, sub = "") {
       try {
         if (act.dataset.claim !== undefined) {
           const r = await chainTx(c, { to: rw.contract, data: "0x" + SEL.claim });
+          api("/api/stocks/log", { body: { tx: r.transactionHash } }).catch(() => {});
+          stockAmt = null;
           flash(`Claimed. USDG is in your wallet.`); console.info(txLink(c, r));
         } else if (act.dataset.deploy !== undefined) {
           const { bytecode } = await fetch("/assets/oxva-rewards.json").then((x) => x.json());
