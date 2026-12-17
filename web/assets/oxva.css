@@ -1043,9 +1043,7 @@ svg[data-mark] { overflow: visible; }
 .ps-lp { border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding-top: 0; padding-bottom: 0; padding-left: 0; border-radius: 14px; }
 .ps-lp:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
 .ps-lp:focus-visible, .ps-live:focus-visible, .lpx-x:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
-.ps-live { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); cursor: pointer; position: relative; }
-.ps-live::after { content: ""; position: absolute; inset: -12px -8px; }
-.ps-live:hover, .ps-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ps-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lpx { width: min(560px, calc(100vw - 24px)); max-height: min(820px, calc(100dvh - 32px)); margin: auto; padding: 0; border: 0; border-radius: 26px; background: #fff; color: var(--ink); overflow: hidden; box-shadow: 0 40px 100px -30px rgba(20,55,95,.5); }
 .lpx[open] { display: flex; flex-direction: column; animation: lpx .32s var(--ease); }
 .lpx::backdrop { background: rgba(88,140,190,.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
@@ -1092,3 +1090,5 @@ svg[data-mark] { overflow: visible; }
   .lpx-p { padding: 14px 6px 12px; gap: 3px; } .lpx-p i { width: calc(66px * var(--s)); border-width: 3px; } .lpx-p i b { font-size: 11px; } .lpx-p span { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .lpx[open] { animation: none; } }
+.ps-card .ps-live + .b { margin-top: -4px; }
+.ps-card.sel .ps-top .mono { white-space: nowrap; margin-right: -80px; }

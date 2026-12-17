@@ -1676,7 +1676,7 @@ async function dashboard(el, q, sub = "") {
     const card = (t) => {
       const on = m.chosen === t.slug, enough = t.balance != null && t.balance >= t.minBalance, live = on && m.boostFrom === t.slug;
       const btn = on ? (live ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>`
-          : `<button class="b b-glass" type="button" disabled>Picked · boost off</button><p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${amt(t.minBalance)} ${esc(t.symbol ?? "")} in this wallet, then press Check my tokens.</p>`)
+          : `<button class="b b-dark" type="button" data-hold>Check my tokens</button><p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${amt(t.minBalance)} ${esc(t.symbol ?? "")} in this wallet to turn the boost on.</p>`)
         : `<button class="b ${canSwitch ? "b-dark" : "b-glass"}" type="button" data-choose="${esc(t.slug)}"${canSwitch ? "" : " disabled"}>${canSwitch ? `Run my node with $${esc(t.symbol ?? t.name)}` : wait}</button>`;
       return `<article class="ps-card${on ? " sel" : ""}${on && !live ? " off" : ""}">${on ? `<span class="ps-tag${live ? "" : " off"}">${live ? "BOOST ON" : "PICKED"}</span>` : ""}
         ${LP[t.slug] ? `<button class="ps-top ps-lp" type="button" data-lp="${esc(t.slug)}" aria-label="${esc(t.name)}: see live liquidity">` : `<div class="ps-top">`}${coin(t)}<span><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></span>${LP[t.slug] ? "</button>" : "</div>"}
@@ -1684,7 +1684,8 @@ async function dashboard(el, q, sub = "") {
         <div class="ps-req">${need ? oxLine : ""}
           <div><i>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</i>${t.balance == null ? `<span class="mute">not checked</span>` : okMark(enough, enough ? amt(t.balance) : `${amt(t.balance)} / ${amt(t.minBalance)}`)}</div>
           <div class="ps-bar"><span style="width:${pct(t.balance, t.minBalance)}%"></span></div></div>
-        <p class="ps-meta"><a href="/partners?c=${esc(t.slug)}" data-go>Board →</a>${LP[t.slug] ? `<button class="ps-live" type="button" data-lp="${esc(t.slug)}">Live LP →</button>` : ""}<span>Until ${day(t.ends)}</span></p>
+        <p class="ps-meta"><a href="/partners?c=${esc(t.slug)}" data-go>Board →</a><span>Until ${day(t.ends)}</span></p>
+        ${LP[t.slug] ? `<button class="b b-glass ps-live" type="button" data-lp="${esc(t.slug)}">Live LP →</button>` : ""}
         ${btn}</article>`;
     };
     const soloOn = !m.chosen, soloLive = soloOn && m.boostFrom === "oxva";
@@ -1693,7 +1694,7 @@ async function dashboard(el, q, sub = "") {
       <p class="ps-boost">+${m.soloBoost || 0}%<small>time points</small></p>
       <div class="ps-req">${need ? oxLine : ""}<div class="ps-bar"><span style="width:${pct(ox?.low, need)}%"></span></div></div>
       <p class="ps-meta"><span>Default when no partner is picked</span></p>
-      ${soloOn ? (soloLive ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>` : `<button class="b b-glass" type="button" disabled>Picked · boost off</button>${need ? `<p class="ps-hint">Hold ${amt(need)} OXVA in this wallet, then press Check my tokens.</p>` : ""}`) : `<button class="b b-glass" type="button" data-choose="oxva"${canSwitch ? "" : " disabled"}>${canSwitch ? "Run with $OXVA only" : wait}</button>`}</article>`;
+      ${soloOn ? (soloLive ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>` : `<button class="b b-dark" type="button" data-hold>Check my tokens</button>${need ? `<p class="ps-hint">Hold ${amt(need)} OXVA in this wallet to turn the boost on.</p>` : ""}`) : `<button class="b b-glass" type="button" data-choose="oxva"${canSwitch ? "" : " disabled"}>${canSwitch ? "Run with $OXVA only" : wait}</button>`}</article>`;
     const st = m.stock, stLive = m.extraFrom === "stocks";
     const stockCard = st ? `<article class="ps-card${stLive ? " sel" : ""}">${stLive ? `<span class="ps-tag">BOOST ON</span>` : ""}
       <div class="ps-top"><span class="ps-coin ps-l">S</span><div><b>Stock Tokens</b><span class="mono">${st.symbols.map(esc).join(" · ")}</span></div></div>
