@@ -72,7 +72,7 @@ Announcement: https://oxva.cloud/docs#announcement
 | Each hour | $0.05 for every counted hour, up to $30 for 600 hours (about 20 a day) |
 | Snapshot | December 24, 00:00 UTC: to be paid for December, a wallet needs a node with at least 1 counted hour and 100,000 $OXVA before then. Hours keep counting until December 31 |
 | Minimum | 20 counted hours |
-| Holding | only hours on days the wallet held 100,000 $OXVA count (lowest read of each day) |
+| Holding | hours count from the minute the wallet holds 100,000 $OXVA; hours before buying never count, and it stops when the balance drops below |
 | Several nodes | one wallet counts once per 10-minute window, however many nodes it runs |
 | Quality | a wallet whose answers that month are mostly wrong (under 60% right) is not paid |
 | Pool | if the pool holds less than everyone earned, every amount shrinks by the same share |
