@@ -137,7 +137,7 @@ function navRight() {
 }
 
 // ---------------------------------------------------------------- legal pages
-const UPDATED = "13 December 2026";
+const UPDATED = "17 December 2026";
 const LEGAL = {
   "/privacy": { title: "Privacy policy", body: () => `
     <p>Oxva is a shared computer made of ordinary browsers. This page says what the Oxva Node extension and this website collect, why, and what we do not do. It applies to the extension "Oxva Node" and to ${esc(location.host)}.</p>
@@ -174,6 +174,8 @@ const LEGAL = {
     <ul>
       <li>Monthly USDG is paid by the hour. Each calendar month (UTC), a wallet earns a share of a full month's amount (shown in the dashboard, for 600 counted hours) in proportion to its counted hours: 300 hours earn half. Fewer than 20 counted hours earn nothing, and several nodes of one wallet count once at a time. Points do not decide USDG.</li>
       <li>Monthly USDG starts after the Oxva launch. Rewards are paid from the OxvaRewards contract on Robinhood Chain, and only while it holds funds; a month is paid only if it is published. Only hours on days the wallet held at least 100,000 $OXVA on Robinhood Chain count; we read balances a few times a day and the lowest read of each day counts. A wallet whose answers that month are mostly wrong is not paid. If the pool holds less than everyone earned, every amount shrinks by the same share. The amounts, hours and holding rule may change for future months; a month already published is not changed.</li>
+      <li>December 2026: only wallets in the snapshot of December 24, 00:00 UTC are paid for December. A wallet is in if, before that time, it had a node with at least 1 counted hour and held at least 100,000 $OXVA.</li>
+      <li>From January 1, 2027 the amount is worked out per day (UTC) from the $OXVA the wallet holds and its counted hours that day, as described in the <a href="/docs#january" data-go>docs</a>. Holding tiers replace the 100,000 $OXVA rule and the 20-hour minimum. Rewards still depend on the pool and are not guaranteed.</li>
       <li>After a month ends, each wallet's amount is published to the contract. Wallets claim from their own wallet and pay the network fee. Unclaimed rewards stay claimable.</li>
       <li>Wallets that break the fair use rules below are left out. Where you live, the reward may count as income: that is yours to report.</li>
     </ul>
@@ -210,6 +212,29 @@ const DOCS = [
       <div><dt>Cost to join</dt><dd>Free. No transaction, no fee</dd></div>
       <div><dt>Nodes per wallet</dt><dd>Up to 5</dd></div>
     </dl>`],
+  ["announcement", "Announcement", `
+    <figure class="dx-shot"><img src="/assets/rewards-2027.jpg?v=1" width="1600" height="900" alt="New rewards from January 1: 10M $OXVA up to $5 a month, 20M up to $10, 50M up to $25."></figure>
+    <p class="dx-date mono">December 17, 2026</p>
+    <p class="dx-lead">Oxva rewards are changing on January 1.</p>
+    <h3>December</h3>
+    <p>Nothing changes. Hold 100,000 $OXVA and earn $0.05 in USDG for each hour online, up to $30. You need at least 20 hours.</p>
+    <p><b>Snapshot: December 24, 00:00 UTC.</b> To be paid for December, have your node online for at least 1 hour and hold 100,000 $OXVA before then. Your hours keep counting until December 31.</p>
+    <p>Start on December 17 and you can reach about $17, not $30. Join after the snapshot and you earn points, then follow the new rules from January.</p>
+    <h3>From January 1</h3>
+    <p>USDG is worked out per day, by how much $OXVA you hold:</p>
+    <dl class="dx-facts">
+      <div><dt>10M $OXVA</dt><dd>Up to $5 a month</dd></div>
+      <div><dt>20M $OXVA</dt><dd>Up to $10 a month</dd></div>
+      <div><dt>50M $OXVA</dt><dd>Up to $25 a month</dd></div>
+    </dl>
+    <ul class="dx-list">
+      <li>A full day is 20 hours online. Fewer hours earn a smaller share.</li>
+      <li>Sell below your tier and that day drops with it. Buy back and it counts from the next day.</li>
+      <li>The partner and Stock Token bonus goes up to +15% time points and needs $100 worth of the token. It stops under $80.</li>
+    </ul>
+    <h3>Why</h3>
+    <p>100,000 $OXVA could earn as much as 50 million. Now rewards follow what you hold and how long your node runs.</p>
+    <p class="dx-note">Amounts depend on the reward pool and are not guaranteed. Full rules: <a href="#rewards">December</a> and <a href="#january">from January 1</a>.</p>`],
   ["run", "Run a node", `
     <ol class="dx-steps">
       <li><b>Install the extension.</b> Add <a href="${STORE_URL}" target="_blank" rel="noopener">Oxva Node</a> from the Chrome Web Store.</li>
@@ -229,14 +254,16 @@ const DOCS = [
     </table>
     <p class="dx-note">Points record participation and rank the leaderboard. They are not a token and have no cash value, and they do not decide monthly USDG: that is paid by the hour, see <a href="#rewards">Rewards</a>.</p>`],
   ["rewards", "Rewards", `
-    <p class="dx-lead">Monthly USDG on Robinhood Chain, paid by the hour your node is counted online.</p>
+    <p class="dx-lead">Monthly USDG on Robinhood Chain, paid by the hour your node is counted online. This is the rule for December 2026. New holding tiers start <a href="#january">January 1</a>.</p>
     <dl class="dx-facts">
-      <div><dt>Full month</dt><dd>600 counted hours, about 20 a day</dd></div>
-      <div><dt>Fewer hours</dt><dd>The same share: 300 hours earn half</dd></div>
+      <div><dt>Full month</dt><dd>Up to $30 for 600 counted hours</dd></div>
+      <div><dt>Each hour</dt><dd>$0.05 in USDG</dd></div>
       <div><dt>Starts paying</dt><dd>From 20 counted hours</dd></div>
       <div><dt>Holding rule</dt><dd>100,000 $OXVA in the node wallet</dd></div>
     </dl>
     <ul class="dx-list">
+      <li><b>Snapshot: December 24, 00:00 UTC.</b> To be paid for December, have your node online for at least 1 hour and hold 100,000 $OXVA before then. Your hours keep counting until December 31. Nodes that join later earn points in December and follow the new rules from January.</li>
+      <li><b>Joined mid-month?</b> You earn for the hours you are online. A node started on December 17 can reach about $17 by the end of the month, not $30.</li>
       <li><b>Hours, not points.</b> Each roll call adds up to ten minutes. Several nodes of one wallet count once at a time, so five nodes side by side still make one hour an hour.</li>
       <li><b>Held that day.</b> Only hours on days the wallet held 100,000 $OXVA count. We read balances a few times a day and the lowest read of each day counts, so buying just before a check does not help.</li>
       <li><b>Real work.</b> A wallet whose answers that month are mostly wrong is not paid. Points and boosts do not change USDG.</li>
@@ -244,11 +271,30 @@ const DOCS = [
       <li><b>Claim.</b> After the month ends, each wallet's amount is published to the OxvaRewards contract, and you claim it from the dashboard with your own wallet. Unclaimed USDG stays yours.</li>
     </ul>
     <p class="dx-note">Your hours and what you have earned this month are in the dashboard under Rewards.</p>`],
+  ["january", "From January 1", "sub", `
+    <p>USDG is worked out per day (UTC), by how much $OXVA your wallet holds and how long your node runs.</p>
+    <table class="dx-t">
+      <thead><tr><th>You hold</th><th>Full day</th><th>Full month</th></tr></thead>
+      <tbody>
+        <tr><td>10,000,000 $OXVA</td><td class="mono">$0.17 a day</td><td class="mono">up to $5 a month</td></tr>
+        <tr><td>20,000,000 $OXVA</td><td class="mono">$0.33 a day</td><td class="mono">up to $10 a month</td></tr>
+        <tr><td>50,000,000 $OXVA</td><td class="mono">$0.83 a day</td><td class="mono">up to $25 a month</td></tr>
+      </tbody>
+    </table>
+    <ul class="dx-list">
+      <li><b>A full day is 20 counted hours.</b> Fewer hours earn the same share: 10 hours earn half a day.</li>
+      <li><b>Join any day.</b> Each day stands on its own, so joining mid-month costs you nothing on the days that follow.</li>
+      <li><b>Sell and it stops.</b> The lowest balance of the day sets that day's tier. Sell below a tier and you drop to the one you still hold, or to none. Buy back and it counts again from the next day.</li>
+      <li><b>Under 10,000,000 $OXVA</b> a node still earns points, but no USDG.</li>
+      <li><b>Partner and Stock Token bonus.</b> Hold $100 worth of your partner's token or of one Stock Token, plus 500,000 $OXVA, for +15% time points. It stops when the value falls under $80, or when you sell below $100. It raises points, not USDG.</li>
+      <li><b>From the pool.</b> Amounts are not guaranteed. If the pool holds less than everyone earned, every amount shrinks by the same share.</li>
+    </ul>
+    <p class="dx-note">Why the change: 100,000 $OXVA could earn as much as 50,000,000. Now rewards follow what you hold and how long your node runs.</p>`],
   ["stocks", "Stock Tokens", "sub", `
     <p>You can take your USDG as a Stock Token: <b>NVDA</b>, <b>AAPL</b> or <b>AMZN</b> on Robinhood Chain. Holders of 500,000 $OXVA can split it into a basket of 50% NVDA, 30% AAPL and 20% AMZN.</p>
     <ul class="dx-list">
       <li>The swap runs from your own wallet through the LI.FI aggregator. Oxva never holds, sells or sends Stock Tokens.</li>
-      <li>Holding at least 0.05 of any one Stock Token, together with 500,000 $OXVA, adds +5% time points. It does not add up with a partner token.</li>
+      <li>Holding at least 0.05 of any one Stock Token, together with 500,000 $OXVA, adds +5% time points. It does not add up with a partner token. From January 1 the bonus is +15% and takes $100 worth of one Stock Token.</li>
       <li>Stock Tokens are not available to U.S. persons or in some regions, and the swap is refused there.</li>
     </ul>`],
   ["partners", "Partners", "sub", `
@@ -262,6 +308,7 @@ const DOCS = [
     <ul class="dx-list">
       <li><b>Pick one partner</b> in the dashboard under Partnership. Your node time counts on its board; you can switch once a day.</li>
       <li><b>Balances</b> are read from Robinhood Chain once a day while your node runs. Sell and the boost stops at the next read.</li>
+      <li><b>From January 1</b> the partner bonus is +15% and takes $100 worth of the partner's token. It stops under $80, or when you sell below $100.</li>
       <li><b>Boosts raise points only.</b> They help on the leaderboard and partner boards, not monthly USDG.</li>
     </ul>
     <p><a href="/partners" data-go>See live partners →</a> · Want to partner? <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or <a href="mailto:hello@oxva.cloud">hello@oxva.cloud</a>.</p>`],
@@ -303,10 +350,13 @@ function docNums() {
     return { id: d[0], t: d[1], n, sub: isSub, body };
   });
 }
+/** The three Docs pages, as tabs on top of each of them. */
+const DOC_TABS = [["/docs", "Docs"], ["/partners", "Partners"], ["/developers", "Developers"]];
+const docTabs = (at) => `<nav class="doc-tabs" aria-label="Docs pages">${DOC_TABS.map(([h, t]) => `<a href="${h}" data-go${h === at ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 function docsPage(el) {
   el.innerHTML = `
   <section class="dx">
-    <header class="dx-head"><p class="eyebrow">Docs</p><h1 class="h2">How Oxva works</h1><p class="lede">Everything you need to run a node, in one page.</p></header>
+    <header class="dx-head">${docTabs("/docs")}<h1 class="h2">How Oxva works</h1><p class="lede">Everything you need to run a node, in one page.</p></header>
     <figure class="dx-cover"><img src="/assets/cover.jpg?v=1" width="1600" height="900" alt="Oxva: every idle browser is a node. Running on Robinhood Chain."></figure>
     <div class="dx-grid">
       <nav class="dx-toc" aria-label="On this page">${docNums().map(({ id, t, n, sub }) => `<button type="button" class="${sub ? "sub" : ""}" data-jump="${id}"><span class="mono">${n}</span>${t}</button>`).join("")}</nav>
@@ -413,7 +463,7 @@ const DEVDOCS = [
 function developersPage(el) {
   el.innerHTML = `
   <section class="dx dv">
-    <header class="dx-head"><p class="eyebrow">Developers</p><h1 class="h2">Checks you can verify.</h1>
+    <header class="dx-head">${docTabs("/developers")}<h1 class="h2">Checks you can verify.</h1>
       <p class="lede">A small REST API. Real browsers run your read-only checks on Robinhood Chain, and you see which nodes agreed.</p>
       <div class="acts"><a class="b b-solid" href="/dashboard/developers" data-go>Get an API key</a><button class="b b-glass" type="button" data-jump="start">Quickstart</button></div></header>
     <div class="dx-grid">
@@ -491,7 +541,7 @@ async function partnersPage(el, q) {
   if (slug) return communityPage(el, slug);
   const list = (await api("/api/partners").catch(() => ({ data: [] }))).data;
   el.innerHTML = `<section class="legal pp">
-    <p class="eyebrow">Partners</p>
+    ${docTabs("/partners")}
     <h1 class="h2">Run a campaign with Oxva.</h1>
     <p class="pp-lede">For projects on Robinhood Chain. Your holders earn more, your community gets its own board. Free on our side.</p>
     <div class="pp-how">
@@ -570,6 +620,13 @@ async function render() {
   const path = location.pathname.replace(/\/+$/, "") || "/";
   navRight();
   document.querySelectorAll(".links a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === path));
+  const docs = document.querySelector(".sub-w"); // the Docs menu: lit on all three of its pages, closed after a choice
+  if (docs) {
+    docs.firstElementChild.classList.toggle("on", DOC_TABS.some(([h]) => h === path));
+    if (docs.contains(document.activeElement)) document.activeElement.blur();
+    docs.classList.add("shut"); docs.onpointerleave = docs.onfocusin = () => docs.classList.remove("shut");
+    if (!docs.matches(":hover")) docs.classList.remove("shut");
+  }
   const root = $("#root");
   if (path === "/dashboard" || path.startsWith("/dashboard/")) {
     const sub = path.slice("/dashboard/".length);
@@ -901,7 +958,7 @@ async function landing(el) {
     <div class="faq-h rv"><p class="eyebrow">FAQ</p><h2 class="h2">Asked often</h2></div>
     <div class="panel rv">
       <details class="q" open><summary>How are points counted?</summary><p>Each roll call adds the minutes since the last one, up to ten, at one point a minute. A gap longer than fifteen minutes restarts the clock. Right answers add five points each, invites add a tenth of your friends' points, and achievements add one-time bonuses.</p></details>
-      <details class="q"><summary>Do points pay anything?</summary><p>Monthly USDG is paid by the hour: holders of 100,000 $OXVA earn their share of a full month for every counted hour their node runs, claimed on Robinhood Chain from the dashboard. Points rank the leaderboard and do not decide USDG. See <a href="/docs#rewards" data-go>Rewards</a> in the docs.</p></details>
+      <details class="q"><summary>Do points pay anything?</summary><p>Monthly USDG is paid by the hour: holders of 100,000 $OXVA earn their share of a full month for every counted hour their node runs, claimed on Robinhood Chain from the dashboard. Holding tiers replace that rule on January 1. Points rank the leaderboard and do not decide USDG. See <a href="/docs#rewards" data-go>Rewards</a> in the docs.</p></details>
       <details class="q"><summary>Will this slow down my device?</summary><p>No. A roll call is one small request every ten minutes, and each task is one read-only question to Robinhood Chain, such as the latest block number. Nothing is mined; the CPU barely notices.</p></details>
       <details class="q"><summary>What can the extension see?</summary><p>Nothing of yours. It asks for storage, timers, whether you are away, and a hidden page for the optional Local AI, and may reach only this site and a public Robinhood Chain RPC. It never reads your tabs, history or passwords. Details in the <a href="/privacy" data-go>privacy policy</a>.</p></details>
       <details class="q"><summary>Why does this matter?</summary><p>Cloud computing sits in a few companies' buildings. Oxva is built from ordinary devices, and the people who lend them are the ones who earn.</p></details>

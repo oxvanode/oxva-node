@@ -846,6 +846,10 @@ svg[data-mark] { overflow: visible; }
 .dx-steps li { counter-increment: s; position: relative; padding: 0 0 18px 44px; color: var(--ink2); line-height: 1.65; }
 .dx-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line2); display: grid; place-items: center; font: 500 12px var(--mono); color: var(--ink); }
 .dx-steps li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 32px; bottom: 4px; width: 1px; background: var(--line2); }
+.dx-shot { margin: 0 0 22px; }
+.dx-shot img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.dx-sec .dx-date { margin: 0 0 8px; font-size: 13px; color: var(--mute); }
+.dx-sec h3 { margin: 26px 0 8px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
 .dx-note { padding-left: 14px; border-left: 2px solid var(--acc); font-size: 14.5px; }
 .dx-t { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 15px; }
 .dx-t th { text-align: left; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); padding: 0 16px 10px 0; border-bottom: 1px solid var(--line2); }
@@ -1010,4 +1014,20 @@ svg[data-mark] { overflow: visible; }
 .dv-st::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--mute); vertical-align: 1px; }
 .dv-done::before { background: #2fa36b; } .dv-running::before { background: var(--acc); } .dv-failed::before { background: #c0392b; }
 .dv-code-h .copy { background: transparent; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; padding: 3px 10px; box-shadow: none; }
-@media (max-width: 1100px) { .links a[href="/developers"] { display: none; } }
+
+/* Docs menu: Partners and Developers live under it; on phones the same three are tabs on those pages */
+.sub-w { position: relative; display: flex; }
+.sub-w > a { display: inline-flex; align-items: center; gap: 7px; }
+.sub-w > a svg { width: 9px; height: 6px; transition: transform .2s var(--ease); }
+.sub-m { position: absolute; top: calc(100% + 4px); left: 50%; min-width: 190px; padding: 6px; display: grid; gap: 2px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 22px 50px -16px rgba(20,55,95,.35); opacity: 0; visibility: hidden; transform: translate(-50%, -6px); transition: opacity .16s, transform .2s var(--ease), visibility 0s .2s; }
+.sub-m::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+.links .sub-m a { padding: 10px 14px; border-radius: 12px; }
+.links .sub-m a:hover, .links .sub-m a.on { background: rgba(13,11,14,.05); }
+.sub-w:hover .sub-m, .sub-w:focus-within .sub-m { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+.sub-w:hover > a svg, .sub-w:focus-within > a svg { transform: rotate(180deg); }
+.sub-w.shut .sub-m { opacity: 0; visibility: hidden; }
+.doc-tabs { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 26px; padding: 4px; border-radius: 999px; background: rgba(13,11,14,.05); }
+.doc-tabs a { padding: 9px 16px; border-radius: 999px; font-size: 14px; color: var(--ink2); text-decoration: none; white-space: nowrap; }
+.doc-tabs a.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(20,40,60,.14); }
+@media (max-width: 960px) { .sub-w { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sub-m, .sub-w > a svg { transition: none; } }

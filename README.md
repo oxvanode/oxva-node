@@ -49,25 +49,46 @@ decide who gets heavier paid tasks in Stage 2. Task routing and points do not us
 
 ## Rewards
 
-Monthly USDG on Robinhood Chain, paid by the hour a node is counted online:
+USDG on Robinhood Chain for running a node. The rule changes on January 1, 2027.
+Announcement: https://oxva.cloud/docs#announcement
+
+![New rewards from January 1: 10M $OXVA up to $5 a month, 20M up to $10, 50M up to $25](web/assets/rewards-2027.jpg)
+
+### December 2026
 
 | Rule | |
 |---|---|
-| Full month | 600 counted hours (about 20 a day) earn the full monthly amount |
-| Fewer hours | the same share: 300 hours earn half |
+| Each hour | $0.05 for every counted hour, up to $30 for 600 hours (about 20 a day) |
+| Snapshot | December 24, 00:00 UTC: to be paid for December, a wallet needs a node with at least 1 counted hour and 100,000 $OXVA before then. Hours keep counting until December 31 |
 | Minimum | 20 counted hours |
 | Holding | only hours on days the wallet held 100,000 $OXVA count (lowest read of each day) |
 | Several nodes | one wallet counts once per 10-minute window, however many nodes it runs |
 | Quality | a wallet whose answers that month are mostly wrong (under 60% right) is not paid |
 | Pool | if the pool holds less than everyone earned, every amount shrinks by the same share |
 
-Points do not decide USDG; they rank the leaderboard. After a month ends, each wallet's amount is
+### From January 1, 2027
+
+USDG is worked out per day (UTC), by the $OXVA a wallet holds and its counted hours that day:
+
+| You hold | Full day | Full month |
+|---|---|---|
+| 10,000,000 $OXVA | $0.17 | up to $5 |
+| 20,000,000 $OXVA | $0.33 | up to $10 |
+| 50,000,000 $OXVA | $0.83 | up to $25 |
+
+- A full day is 20 counted hours; fewer hours earn the same share. There is no monthly minimum.
+- The lowest balance of the day sets that day's tier. Sell and that day drops with it; buy back and
+  it counts from the next day.
+- The one-count-per-window, quality and pool rules stay the same.
+
+Amounts depend on the reward pool and are not guaranteed. Points do not decide USDG; they rank the leaderboard. After a month ends, each wallet's amount is
 published to the `OxvaRewards` contract and the wallet claims it from the dashboard.
 
 - **Stock Tokens:** a reward can be swapped from your own wallet into NVDA, AAPL or AMZN Stock
   Tokens through LI.FI (not for U.S. persons or some regions). Oxva never holds Stock Tokens.
 - **Holder boosts (points only):** 500,000 $OXVA adds +5% time points; a partner token or a Stock
-  Token (0.05 of NVDA, AAPL or AMZN) adds +5% more, counted once. At most +10%.
+  Token (0.05 of NVDA, AAPL or AMZN) adds +5% more, counted once. At most +10%. From January 1 the partner or Stock Token part is +15%
+  and needs $100 worth of the token; it stops when the value falls under $80, or when you sell below $100.
 
 ## Developers
 
@@ -105,7 +126,8 @@ The store build fixes the server origin, removes the Server field and narrows ho
 ```
 extension/   Oxva Node (MV3): background.js, popup, consent, welcome, local AI (ai.html/ai.js)
   fetch-vendor.sh  downloads transformers.js 4.3.2 and onnxruntime-web into vendor/ (not in git)
-web/         the site at oxva.cloud: landing, dashboard, privacy and terms (static, no build step)
+web/         the site at oxva.cloud: landing, dashboard, docs, privacy and terms (static, no build step)
+  checks/          pages that show public on-chain transactions next to the answers nodes gave
 contracts/   OxvaRewards.sol (Foundry): USDG reward pool; the owner funds it, a poster publishes each month's wallets and amounts once (each capped), wallets claim
 tests/       extension tests
 brand/       logo and mark
