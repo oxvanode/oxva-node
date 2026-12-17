@@ -84,6 +84,21 @@ USDG is worked out per day (UTC), by the $OXVA a wallet holds and its counted ho
 Amounts depend on the reward pool and are not guaranteed. Points do not decide USDG; they rank the leaderboard. After a month ends, each wallet's amount is
 published to the `OxvaRewards` contract and the wallet claims it from the dashboard.
 
+### Partner pools
+
+A partner project can add its own reward pool, on top of Oxva rewards. A node runner picks that partner
+and holds both tokens (US dollar values):
+
+| $OXVA | Partner's token | From the partner pool |
+|---|---|---|
+| $50 | $100 | up to $5 a month |
+| $100 | $100 | up to $10 a month |
+| $150 | $100 | up to $25 a month |
+
+Not open yet: it starts when a first partner funds a pool, January 1, 2027 at the earliest. It is worked
+out per day like the tiers above, shrinks by the same share for everyone if the pool is too small, and
+is claimed after the pool ends. What is left goes back to the partner.
+
 - **Stock Tokens:** a reward can be swapped from your own wallet into NVDA, AAPL or AMZN Stock
   Tokens through LI.FI (not for U.S. persons or some regions). Oxva never holds Stock Tokens.
 - **Holder boosts (points only):** 500,000 $OXVA adds +5% time points; a partner token or a Stock

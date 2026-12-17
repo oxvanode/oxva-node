@@ -232,9 +232,18 @@ const DOCS = [
       <li>Sell below your tier and that day drops with it. Buy back and it counts from the next day.</li>
       <li>The partner and Stock Token bonus goes up to +15% time points and needs $100 worth of the token. It stops under $80.</li>
     </ul>
+    <h3>Partner pools</h3>
+    <p>A partner project can add its own reward pool, on top of Oxva rewards. Pick that partner and hold both tokens:</p>
+    <dl class="dx-facts">
+      <div><dt>$50 of $OXVA</dt><dd>Up to $5 a month</dd></div>
+      <div><dt>$100 of $OXVA</dt><dd>Up to $10 a month</dd></div>
+      <div><dt>$150 of $OXVA</dt><dd>Up to $25 a month</dd></div>
+      <div><dt>Every tier</dt><dd>Plus $100 of the partner's token</dd></div>
+    </dl>
+    <p>Not open yet. It starts when a first partner funds a pool, January 1 at the earliest. <a href="#partner-pools">How it works</a>.</p>
     <h3>Why</h3>
     <p>100,000 $OXVA could earn as much as 50 million. Now rewards follow what you hold and how long your node runs.</p>
-    <p class="dx-note">Amounts depend on the reward pool and are not guaranteed. Full rules: <a href="#rewards">December</a> and <a href="#january">from January 1</a>.</p>`],
+    <p class="dx-note">Amounts depend on the reward pool and are not guaranteed. Full rules: <a href="#rewards">December</a>, <a href="#january">from January 1</a> and <a href="#partner-pools">partner pools</a>.</p>`],
   ["run", "Run a node", `
     <ol class="dx-steps">
       <li><b>Install the extension.</b> Add <a href="${STORE_URL}" target="_blank" rel="noopener">Oxva Node</a> from the Chrome Web Store.</li>
@@ -312,6 +321,25 @@ const DOCS = [
       <li><b>Boosts raise points only.</b> They help on the leaderboard and partner boards, not monthly USDG.</li>
     </ul>
     <p><a href="/partners" data-go>See live partners →</a> · Want to partner? <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or <a href="mailto:hello@oxva.cloud">hello@oxva.cloud</a>.</p>`],
+  ["partner-pools", "Partner pools", "sub", `
+    <p class="dx-lead">A partner can add its own reward pool. You earn from it on top of your Oxva rewards.</p>
+    <p class="dx-note">Not open yet. It starts when a first partner funds a pool, January 1, 2027 at the earliest. Live pools will show in the dashboard under Partnership.</p>
+    <table class="dx-t">
+      <thead><tr><th>You hold</th><th>And</th><th>From the partner pool</th></tr></thead>
+      <tbody>
+        <tr><td>$50 of $OXVA</td><td>$100 of the partner's token</td><td class="mono">up to $5 a month</td></tr>
+        <tr><td>$100 of $OXVA</td><td>$100 of the partner's token</td><td class="mono">up to $10 a month</td></tr>
+        <tr><td>$150 of $OXVA</td><td>$100 of the partner's token</td><td class="mono">up to $25 a month</td></tr>
+      </tbody>
+    </table>
+    <ul class="dx-list">
+      <li><b>Hold both.</b> $OXVA alone or the partner's token alone does not count. The values are in US dollars, so the number of tokens changes with the price.</li>
+      <li><b>Run with that partner.</b> Pick it in the dashboard under Partnership. One partner at a time.</li>
+      <li><b>Paid by the day.</b> A full day is 20 counted hours, and fewer hours earn the same share. Sell below a tier and that day drops with it.</li>
+      <li><b>On top, not instead.</b> Your Oxva rewards stay the same. The partner pays for its own pool, in USDG or its own token.</li>
+      <li><b>From the pool.</b> Amounts are not guaranteed. If the pool is smaller than what everyone earned, every amount shrinks by the same share. What is left goes back to the partner.</li>
+      <li><b>Claim after it ends.</b> Oxva works out the list from node hours and publishes it on chain. You claim with your own wallet.</li>
+    </ul>`],
   ["nodes", "What nodes do", `
     <p>Tasks are read-only requests to Robinhood Chain's public RPC: the latest block number, or the hash of an older block. Nodes cross-check each other, so a wrong answer earns nothing.</p>
     <p>Every answer is also a reading of the RPC itself, taken from real homes:</p>
