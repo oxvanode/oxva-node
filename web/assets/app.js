@@ -130,6 +130,40 @@ const walletError = (e) => (e?.code === 4001 || /reject|denied/i.test(e?.message
   : e?.code === -32002 || /already pending/i.test(e?.message ?? "") ? "Your wallet is already asking. Click the wallet icon in the browser toolbar and approve it there."
   : e?.message ?? String(e));
 
+// Partners whose live liquidity we can show: opened from the partner card and the partner page
+const LP = { ibex: { name: "IBEX", logo: "/assets/partners/ibex.png", page: "/checks/ibex" } };
+const lpNum = (v) => v == null ? "" : Number(v).toLocaleString("en-US", v >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 4 });
+function openLp(slug) {
+  const P = LP[slug]; if (!P || $("dialog.lpx")) return;
+  const d = document.createElement("dialog"), tx = (h) => `https://robinhoodchain.blockscout.com/tx/${esc(h)}`;
+  d.className = "lpx"; d.setAttribute("aria-label", `${P.name} liquidity, live`);
+  d.innerHTML = `<div class="lpx-h"><img src="${P.logo}" alt=""><div><h2>${P.name} liquidity, live</h2><p>Adds to the pools ${P.name} lists on Robinhood Chain</p></div>
+      <button type="button" class="lpx-x" data-x aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+    <div class="lpx-b" tabindex="-1"><p class="lpx-e">Reading the pools…</p></div>
+    <div class="lpx-f"><a class="b b-dark" href="${P.page}">See all →</a></div>`;
+  const meter = (n) => { const q = n?.status === "agreed" ? 3 : Math.min(3, n?.answered ?? 0);
+    return `<span class="lpx-m${n?.status === "agreed" ? " ok" : n?.status === "different" ? " no" : ""}"><i></i><i></i><i></i>`.replace(/<i>/g, (() => { let k = 0; return () => (k++ < q ? '<i class="on">' : "<i>"); })()) + `<em>${!n ? "not checked" : n.status === "agreed" ? "3 of 3 agree" : n.status === "different" ? "nodes differ" : `${q} of 3`}</em></span>`; };
+  const draw = async () => {
+    const [a, b] = await Promise.all([api(`/api/checks/${slug}/pools`).catch(() => null), api(`/api/checks/${slug}`).catch(() => null)]);
+    const box = $(".lpx-b", d); if (!d.open) return;
+    if (!a?.pools && !b?.txs) { if ($(".lpx-e", box)) box.innerHTML = `<p class="lpx-e">Could not read the pools right now. Trying again in a few seconds.</p>`; return; }
+    const by = new Map((a?.pools ?? []).map((p) => [p.id, p])), top = (a?.pools ?? []).slice(0, 5), big = Math.max(1, ...top.map((p) => p.adds));
+    const seen = (b?.txs ?? []).filter((t) => t.nodes?.status === "agreed").slice(0, 4);
+    box.innerHTML = `${a?.pools ? `<div class="lpx-n"><div><b>${n0(a.adds)}</b><span>adds in ${a.hours} hours</span></div>${a.people == null ? "" : `<div><b>${n0(a.people)}</b><span>${a.people === 1 ? "person" : "people"}</span></div>`}<div><b>${n0(a.pools.length)}</b><span>pools</span></div></div>
+      <div class="lpx-p">${top.map((p) => `<div><i style="--s:${Math.max(.5, Math.sqrt(p.adds / big)).toFixed(2)}"><b>${n0(p.adds)}</b></i><span>${esc(p.s0)}<br>${esc(p.s1)}</span></div>`).join("")}</div>` : ""}
+      ${seen.length ? `<h3>Checked by Oxva nodes <small>${n0(b.confirmed)} of ${n0(b.total)} ${P.name} vault transactions</small></h3>
+      <ul>${seen.map((t) => `<li><a href="${tx(t.hash)}" target="_blank" rel="noopener"><b>${esc(t.action)}</b><span>${P.name} vault · ${ago(t.time)}</span></a>${meter(t.nodes)}</li>`).join("")}</ul>` : ""}
+      ${a?.recent?.length ? `<h3>Newest adds <small>nodes check some of them</small></h3>
+      <ul>${a.recent.filter((x) => by.has(x.pool)).slice(0, 6).map((x) => { const q = by.get(x.pool); return `<li><a href="${tx(x.tx)}" target="_blank" rel="noopener"><b>${esc(q.s0)} / ${esc(q.s1)}</b><span>${[x.a0 ? `${lpNum(x.a0)} ${esc(q.s0)}` : "", x.a1 ? `${lpNum(x.a1)} ${esc(q.s1)}` : ""].filter(Boolean).join(" + ")} · ${ago(x.time)}</span></a>${meter(x.nodes)}</li>`; }).join("")}</ul>` : ""}`;
+  };
+  const t = setInterval(() => !document.hidden && draw(), 15_000), shut = () => d.close();
+  d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-x]")) shut(); });
+  d.addEventListener("close", () => { clearInterval(t); removeEventListener("popstate", shut); d.remove(); });
+  addEventListener("popstate", shut);
+  document.body.append(d); d.showModal(); $(".lpx-b", d).focus({ preventScroll: true }); draw();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-lp]"); if (b) openLp(b.dataset.lp); });
+
 function navRight() {
   $("#nav-r").innerHTML = S.me
     ? `<a class="b b-glass b-sm" href="/dashboard" data-go>Dashboard <span class="mono mute">${esc(short(S.me))}</span></a>`
@@ -621,7 +655,7 @@ async function communityPage(el, slug) {
       </div>
       <div class="pp-rule"><p>${holdRule(p)}${p.token ? ` · <a class="mono" href="https://robinhoodchain.blockscout.com/token/${esc(p.token)}" target="_blank" rel="noopener">${esc(short(p.token))}</a>` : ""}</p>
         ${tok ? `<p class="k">${tok.balance == null ? `Not checked yet. Press Check, or it runs once a day while your node is online.` : `You hold ${amt(tok.balance)} ${esc(tok.symbol ?? "")}${tok.ok ? " · boost on" : p.me?.needOxva && !p.me.oxvaOk && tok.balance >= tok.minBalance ? ` · also hold ${amt(p.me.needOxva)} OXVA in this wallet` : ` · ${amt(tok.minBalance)} needed`}`}</p>` : ""}
-        <div class="acts">${join}<a class="b b-glass" href="/#install" data-go>Get the extension</a></div>
+        <div class="acts">${join}${LP[p.slug] ? `<button class="b b-glass" type="button" data-lp="${esc(p.slug)}">Live LP →</button>` : ""}<a class="b b-glass" href="/#install" data-go>Get the extension</a></div>
         <span class="cmd"><code>${esc(p.link)}</code><button class="copy" type="button" data-copy="${esc(p.link)}">Copy link</button></span></div>
     </div>
     <div class="panel"><div class="ch"><h3>${p.kind === "holder" ? `${sym} holders running nodes` : "Community board"}</h3><span class="k">since ${day(p.boardFrom)}</span></div>
@@ -1645,12 +1679,12 @@ async function dashboard(el, q, sub = "") {
           : `<button class="b b-glass" type="button" disabled>Picked · boost off</button><p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${amt(t.minBalance)} ${esc(t.symbol ?? "")} in this wallet, then press Check my tokens.</p>`)
         : `<button class="b ${canSwitch ? "b-dark" : "b-glass"}" type="button" data-choose="${esc(t.slug)}"${canSwitch ? "" : " disabled"}>${canSwitch ? `Run my node with $${esc(t.symbol ?? t.name)}` : wait}</button>`;
       return `<article class="ps-card${on ? " sel" : ""}${on && !live ? " off" : ""}">${on ? `<span class="ps-tag${live ? "" : " off"}">${live ? "BOOST ON" : "PICKED"}</span>` : ""}
-        <div class="ps-top">${coin(t)}<div><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></div></div>
+        ${LP[t.slug] ? `<button class="ps-top ps-lp" type="button" data-lp="${esc(t.slug)}" aria-label="${esc(t.name)}: see live liquidity">` : `<div class="ps-top">`}${coin(t)}<span><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></span>${LP[t.slug] ? "</button>" : "</div>"}
         <p class="ps-boost">+${(m.soloBoost || 0) + t.boost}%<small>time points</small></p>
         <div class="ps-req">${need ? oxLine : ""}
           <div><i>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</i>${t.balance == null ? `<span class="mute">not checked</span>` : okMark(enough, enough ? amt(t.balance) : `${amt(t.balance)} / ${amt(t.minBalance)}`)}</div>
           <div class="ps-bar"><span style="width:${pct(t.balance, t.minBalance)}%"></span></div></div>
-        <p class="ps-meta"><a href="/partners?c=${esc(t.slug)}" data-go>Board →</a><span>Until ${day(t.ends)}</span></p>
+        <p class="ps-meta"><a href="/partners?c=${esc(t.slug)}" data-go>Board →</a>${LP[t.slug] ? `<button class="ps-live" type="button" data-lp="${esc(t.slug)}">Live LP →</button>` : ""}<span>Until ${day(t.ends)}</span></p>
         ${btn}</article>`;
     };
     const soloOn = !m.chosen, soloLive = soloOn && m.boostFrom === "oxva";
