@@ -1457,7 +1457,7 @@ async function dashboard(el, q, sub = "") {
     const url = `${ORIGIN}/dashboard?ref=${d.refCode}`;
     const stops = [
       { ok: d.nodes.length > 0, t: "Run a node", done: `${d.nodes.length} browser${d.nodes.length === 1 ? "" : "s"} linked`, todo: "Install Oxva Node",
-        next: `<p>Install Oxva Node, keep Chrome open and press <b>Link to my wallet</b> in it.</p><a class="hm-go" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome</a>` },
+        next: `<p>Install Oxva Node, keep Chrome open and press <b>Link to my wallet</b> in it.</p><p>Already online? Its node is on another wallet. <button class="lnk on-dark" type="button" data-signin>Use another wallet</button></p><a class="hm-go" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome</a>` },
       { ok: !!first?.done, t: "First roll call", done: first?.at ? `Counted ${ago(first.at)}` : "Counted", todo: `Ten minutes online, +${n0(first?.points ?? 50)}`,
         next: `<p>Keep Chrome open for ten minutes. Your first counted roll call adds ${n0(first?.points ?? 50)} points.</p><a class="hm-go" href="/dashboard/nodes" data-go>See your nodes</a>` },
       { ok: d.invites.length > 0, t: "Invite a friend", done: `${d.invites.length} friend${d.invites.length === 1 ? "" : "s"} joined`, todo: `You earn ${Math.round(d.referralShare * 100)}% of their points`,
@@ -1566,7 +1566,10 @@ async function dashboard(el, q, sub = "") {
       ${nodeRec(n.record)}
       <div class="acts2"><button class="b b-glass b-sm" type="button" data-rename="${esc(n.id)}">Rename</button><button class="b b-glass b-sm b-danger" type="button" data-retire="${esc(n.id)}">Retire</button></div></div>`).join("")}
       ${d.nodes.length < d.maxNodes ? `<a class="node-add" href="/#install" data-go><b>+</b><span>Add a browser</span><em>${d.maxNodes - d.nodes.length} place${d.maxNodes - d.nodes.length === 1 ? "" : "s"} left</em></a>` : ""}</div>`
-      : `<section class="card"><p class="empty">No node yet. <a href="/#install" data-go><u>Install the extension</u></a>, then press Link to my wallet in it.</p></section>`}`;
+      : `<section class="card nonode"><h3>No node on <span class="mono">${esc(short(S.me))}</span></h3>
+        <p><b>Extension already online?</b> Its node belongs to another wallet. Sign in with the wallet you linked it to.</p>
+        <button class="b b-dark" type="button" data-signin>Use another wallet</button>
+        <p>New here? <a href="/#install" data-go><u>Install the extension</u></a>, then press Link to my wallet in it.</p></section>`}`;
   }
 
   function ai(d) {
