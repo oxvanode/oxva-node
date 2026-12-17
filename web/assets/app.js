@@ -1383,6 +1383,7 @@ async function dashboard(el, q, sub = "") {
     if (!r) return "";
     const R = r.rules, m = r.me ?? {}, full = R.fullHours;
     const left = Math.max(0, Math.ceil((r.month.ends - Date.now() / 1000) / 86400));
+    const byTier = !!r.tiers && !r.tiers.preview;
     const hrs = m.hours ?? 0, pct = Math.min(100, (100 * hrs) / full);
     const H = m.hold ?? { need: R.holdMin, balance: null, low: null, ok: !R.holdMin };
     const lost = Math.max(0, Math.round(((m.hoursOnline ?? 0) - hrs) * 10) / 10);
@@ -1397,16 +1398,56 @@ async function dashboard(el, q, sub = "") {
     return `<section class="hm-card hm-usdg">
       <div class="hu-a"><span class="k">MONTHLY USDG · ${esc(r.month.label.toUpperCase())}</span>
         <p class="hu-big">${usd(m.usdg ?? 0)} <em>USDG</em></p>
-        <p class="hu-s">earned so far, of up to ${R.fullUsdg}. Paid by the hour: ${full} counted hours make a full month, fewer hours earn the same share. ${left} day${left === 1 ? "" : "s"} left.</p>
+        <p class="hu-s">earned so far${byTier ? ". Worked out per day, by the $OXVA you hold and your hours that day." : `, of up to ${R.fullUsdg}. Paid by the hour: ${full} counted hours make a full month, fewer hours earn the same share.`} ${left} day${left === 1 ? "" : "s"} left.</p>
         <p class="hu-s hu-n">Paid from the pool. If the pool holds less than everyone earned, every amount shrinks by the same share.</p></div>
-      <div class="hu-b"><div class="hm-row"><h3>Your hours</h3><span class="k">${usd(hrs)} / ${full} h</span></div>
+      ${byTier ? `<div class="hu-b"><div class="hm-row"><h3>Your hours this month</h3><span class="k">${usd(m.hoursOnline ?? hrs)} h</span></div>
+        <p class="hm-s">${m.accuracyOk === false ? place : `${r.tiers.dayHours} hours make a full day. Several nodes count once at a time. Your tier for today is below.`}</p></div>` : `<div class="hu-b"><div class="hm-row"><h3>Your hours</h3><span class="k">${usd(hrs)} / ${full} h</span></div>
         <div class="hm-bar"><div class="${m.qualifies ? "" : "o"}" style="width:${pct.toFixed(1)}%"></div></div>
         <p class="hm-s">${place}</p>
         <p class="hm-s">Several nodes count once at a time. ${R.holdMin ? `Hours count while you hold ${n0(R.holdMin)} $${esc(R.holdSymbol)}, from the minute you buy.` : ""}${lost >= 0.1 ? ` ${usd(lost)} h online this month did not count.` : ""}</p>
         ${R.holdMin ? `<div class="hm-row hu-hold"><h3>$${esc(R.holdSymbol)} held</h3><span class="k ${H.ok ? "ok" : ""}">${H.balance == null ? "not checked" : n0(Math.floor(H.low ?? H.balance))} / ${n0(H.need)}${H.ok ? " ✓" : ""}</span></div>
-        <p class="hm-s">${H.ok ? "Your hours count now." : H.balance == null ? "We read it every few minutes while a node runs. Check now if you just bought." : "Hours start to count the minute you hold enough."} <button class="lnk" type="button" data-oxhold>Check my $${esc(R.holdSymbol)}</button>${H.ok ? "" : ` · <a href="https://ponsfamily.com/launchpad/${esc(R.holdToken.toLowerCase())}" target="_blank" rel="noopener">Get $${esc(R.holdSymbol)}</a>`}</p>` : ""}</div>
+        <p class="hm-s">${H.ok ? "Your hours count now." : H.balance == null ? "We read it every few minutes while a node runs. Check now if you just bought." : "Hours start to count the minute you hold enough."} <button class="lnk" type="button" data-oxhold>Check my $${esc(R.holdSymbol)}</button>${H.ok ? "" : ` · <a href="https://ponsfamily.com/launchpad/${esc(R.holdToken.toLowerCase())}" target="_blank" rel="noopener">Get $${esc(R.holdSymbol)}</a>`}</p>` : ""}${snapLine(r)}</div>`}
       <div class="hm-next hu-c">${claim}</div>
     </section>`;
+  }
+
+  // From January: the holding tier, read live. A sale shows here within seconds, with what still counts today.
+  const mil = (v) => `${Number(v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })}M`;
+  const utcIn = (t) => { const h = Math.max(0, (t - Date.now() / 1000) / 3600); return h >= 1 ? `in ${Math.ceil(h)} h` : `in ${Math.max(1, Math.ceil(h * 60))} min`; };
+  function tierCard(r) {
+    const T = r?.me?.tier; if (!T) return "";
+    const L = T.tiers, of = (name) => L.find((t) => t.name === name) ?? null;
+    const cur = of(T.tier), held = of(T.tierNow), dr = T.dropped;
+    const sold = !!dr && dr.why.startsWith("sold"), first = L[0], rate = (t) => `up to $${t.usd} a month`;
+    // the scale runs evenly from step to step, so every tier is easy to see
+    const steps = [0, ...L.map((t) => t.min)], bal = T.balance ?? 0;
+    const pos = (v) => { const i = steps.findIndex((x, k) => k && v < x); if (i < 0) return 100; return ((i - 1 + (v - steps[i - 1]) / (steps[i] - steps[i - 1])) / (steps.length - 1)) * 100; };
+    const next = L.find((t) => bal < t.min);
+    const alert = !dr ? "" : sold
+      ? `<div class="tr-al out" role="status"><b>${T.preview ? "January rule: " : ""}${cur ? `${T.preview ? "you would drop" : "Dropped"} to the ${mil(cur.min)} tier` : T.preview ? "you would be out today" : "Out of the rewards today"}</b><p>$OXVA left this wallet today. ${cur ? `Today ${T.preview ? "would pay" : "pays"} at the lowest balance of the day, ${rate(cur)}.` : `Today ${T.preview ? "would earn" : "earns"} no USDG.`} ${dr.countsFrom ? `What you hold now counts from the next day, ${utcIn(dr.countsFrom)}.` : `Hold ${n0(first.min)} $OXVA again and it counts from the next day (00:00 UTC).`}</p></div>`
+      : `<div class="tr-al" role="status"><b>${held ? `${mil(held.min)} tier starts ${utcIn(dr.countsFrom)}` : "Counts from tomorrow"}</b><p>You added $OXVA today. The lowest balance of the day sets today's tier, so the higher one counts from 00:00 UTC.</p></div>`;
+    const fact = (k, v, n) => `<div><dt>${k}</dt><dd>${v}<small>${n}</small></dd></div>`;
+    return `<section class="hm-card tr" id="tier" data-state="${dr ? (sold ? "sold" : "bought") : "ok"}:${T.tier ?? ""}">
+      <div class="hm-row"><h3>Your holding tier${T.preview ? ` <span class="tr-pre">Preview</span>` : ""}</h3><span class="k">${T.watched ? `<i class="tr-live" aria-hidden="true"></i>Watching · checked ${ago(T.watched)}` : T.checked ? `Checked ${ago(T.checked)}` : "Not checked yet"}</span></div>
+      ${alert}
+      <p class="tr-now">${cur ? `${mil(cur.min)} $OXVA <em>${rate(cur)}</em>` : `No tier today <em>${bal >= first.min ? "" : `${n0(Math.ceil(first.min - bal))} $OXVA more to start`}</em>`}</p>
+      <div class="tr-sc" role="img" aria-label="${n0(Math.floor(bal))} $OXVA held. Tiers start at ${L.map((t) => n0(t.min)).join(", ")}."><div class="tr-bar"><span style="width:${pos(bal).toFixed(1)}%"></span></div>
+        ${L.map((t, i) => `<div class="tr-st${cur && cur.min >= t.min ? " on" : ""}" style="left:${((i + 1) / L.length) * 100}%"><i></i><b>${mil(t.min)}</b><span>$${t.usd}</span></div>`).join("")}</div>
+      <dl class="tr-f">
+        ${fact("You hold now", n0(Math.floor(bal)), "$OXVA")}
+        ${fact("Lowest today", T.lowToday == null ? "—" : n0(Math.floor(T.lowToday)), "sets today's tier")}
+        ${fact("Online today", `${usd(T.hoursToday)} h`, `${T.dayHours} h make a full day`)}
+        ${fact(T.preview ? "Today would pay" : "Earned today", `$${Number(T.usdToday).toFixed(2)}`, T.preview ? "under the January rule" : `$${Number(T.usdMonth).toFixed(2)} this month`)}
+      </dl>
+      <p class="hm-s">${T.preview ? "This rule starts paying on January 1, 2027. December's USDG does not change. " : ""}${next && cur ? `${n0(Math.ceil(next.min - bal))} $OXVA more for the ${mil(next.min)} tier. ` : ""}Amounts depend on the reward pool. <a href="/docs#january" data-go>How it works</a></p>
+    </section>`;
+  }
+  /** Whether this wallet is in the December snapshot, or what is still missing. */
+  function snapLine(r) {
+    const s = r.snapshot, m = r.me?.snapshot; if (!s || !m) return "";
+    const when = new Date(s.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    const miss = (m.missing ?? []).map((x) => x === "hours" ? `${s.minHours} hour online` : `${n0(r.rules.holdMin)} $${esc(r.rules.holdSymbol)}`);
+    return `<p class="hm-s tr-sn ${m.in ? "ok" : "no"}"><b>${m.taken ? (m.in ? "In the December snapshot." : "Not in the December snapshot.") : m.in ? "Ready for the snapshot." : `Still needed: ${miss.join(" and ")}.`}</b> ${m.taken ? (m.in ? "Your hours count until December 31." : "Points still count. USDG starts with the January tiers.") : `It is taken on ${when}, 00:00 UTC.${m.in ? " Keep holding until then." : ""}`}</p>`;
   }
 
   // Take the reward as a Stock Token: the person swaps their own USDG through LI.FI, from their own wallet.
@@ -1595,6 +1636,7 @@ async function dashboard(el, q, sub = "") {
         <div class="hm-pick" aria-live="polite" hidden></div></div>
     </section>
     ${usdgCard(rw)}
+    ${tierCard(rw)}
     ${d.record ? `<a class="hm-rec" href="/dashboard/nodes" data-go><span class="k">TRACK RECORD</span><span class="rec-dots" aria-hidden="true">${tierDots(d.record.tier)}</span><b>${esc(d.record.tier)}</b><span class="mono">${d.record.score}/100</span><span class="hm-rec-s">${pct(d.record.accuracy)} accuracy · ${n0(Math.round(d.record.uptime30h))} h online in 30 days</span><em>Heavier paid tasks in Stage 2 go to strong records →</em></a>` : ""}
     <div class="hm-meters">
       ${meter("Streak", `best ${st.best}`, `${st.current} day${st.current === 1 ? "" : "s"}`, st.todayDone ? "today counted" : "today in progress",
@@ -1623,7 +1665,7 @@ async function dashboard(el, q, sub = "") {
     const top = r.all.at(-1).min;
     const groups = [["start", "Getting started"], ["time", "Time & streaks"], ["tasks", "Answers"], ["invites", "Invites"]];
     return `${head("Rewards", "USDG, points and badges")}
-    <div class="rw-top">${usdgCard(rw)}</div>
+    <div class="rw-top">${usdgCard(rw)}${tierCard(rw)}</div>
     <div class="grid3">
       <section class="card sky-mini"><canvas data-sky="day" data-sea="0.55" data-seed="5" aria-hidden="true"></canvas>
         <span class="k">All-time points</span><b class="big">${n0(d.points)}</b>
@@ -1759,17 +1801,19 @@ async function dashboard(el, q, sub = "") {
     const okMark = (good, txt) => `<span class="${good ? "ok" : "acc"}">${good ? "✓ " : ""}${txt}</span>`;
     const oxLine = `<div><i>${amt(need)} OXVA</i>${ox?.low == null ? `<span class="mute">not checked</span>` : okMark(m.oxvaOk, amt(ox.low))}</div>`;
     const coin = (t) => t.logo ? `<span class="ps-coin"><img src="${esc(t.logo)}" alt="" loading="lazy"></span>` : `<span class="ps-coin ps-l">${esc((t.symbol ?? t.name).slice(0, 1))}</span>`;
+    const J = m.bonus && !m.bonus.preview ? m.bonus : null, jNeed = J ? `$${J.need} of ` : "";
+    const jLine = (sym, mine) => `<div><i>${jNeed}${sym}</i>${J.value == null || !mine ? `<span class="mute">${J.value == null ? "not checked" : "not counted"}</span>` : okMark(J.on, `$${usd(J.value)}`)}</div>`;
     const card = (t) => {
       const on = m.chosen === t.slug, enough = t.balance != null && t.balance >= t.minBalance, live = on && m.boostFrom === t.slug;
       const btn = on ? (live ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>`
-          : `<button class="b b-dark" type="button" data-hold>Check my tokens</button><p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${amt(t.minBalance)} ${esc(t.symbol ?? "")} in this wallet to turn the boost on.</p>`)
+          : `<button class="b b-dark" type="button" data-hold>Check my tokens</button><p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${J ? jNeed : `${amt(t.minBalance)} `}${esc(t.symbol ?? "")} in this wallet to turn the boost on.</p>`)
         : `<button class="b ${canSwitch ? "b-dark" : "b-glass"}" type="button" data-choose="${esc(t.slug)}"${canSwitch ? "" : " disabled"}>${canSwitch ? `Run my node with $${esc(t.symbol ?? t.name)}` : wait}</button>`;
       return `<article class="ps-card${on ? " sel" : ""}${on && !live ? " off" : ""}">${on ? `<span class="ps-tag${live ? "" : " off"}">${live ? "BOOST ON" : "PICKED"}</span>` : ""}
         ${lpFor(t) ? `<button class="ps-top ps-lp" type="button" data-lp="${esc(t.slug)}" aria-label="${esc(t.name)}: see live liquidity">` : `<div class="ps-top">`}${coin(t)}<span><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></span>${LP[t.slug] ? "</button>" : "</div>"}
-        <p class="ps-boost">+${(m.soloBoost || 0) + t.boost}%<small>time points</small></p>
+        <p class="ps-boost">+${(m.soloBoost || 0) + (J ? J.boost : t.boost)}%<small>time points</small></p>
         <div class="ps-req">${need ? oxLine : ""}
-          <div><i>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</i>${t.balance == null ? `<span class="mute">not checked</span>` : okMark(enough, enough ? amt(t.balance) : `${amt(t.balance)} / ${amt(t.minBalance)}`)}</div>
-          <div class="ps-bar"><span style="width:${pct(t.balance, t.minBalance)}%"></span></div></div>
+          ${J ? jLine(esc(t.symbol ?? ""), J.src === t.slug) : `<div><i>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</i>${t.balance == null ? `<span class="mute">not checked</span>` : okMark(enough, enough ? amt(t.balance) : `${amt(t.balance)} / ${amt(t.minBalance)}`)}</div>`}
+          <div class="ps-bar"><span style="width:${J ? (J.src === t.slug ? pct(J.value, J.need) : 0) : pct(t.balance, t.minBalance)}%"></span></div></div>
         <p class="ps-meta"><a href="/partners?c=${esc(t.slug)}" data-go>Board →</a><span>Until ${day(t.ends)}</span></p>
         ${LP[t.slug] ? `<button class="b b-glass ps-live" type="button" data-lp="${esc(t.slug)}">Live LP →</button>` : ""}
         ${btn}</article>`;
@@ -1784,11 +1828,16 @@ async function dashboard(el, q, sub = "") {
     const st = m.stock, stLive = m.extraFrom === "stocks";
     const stockCard = st ? `<article class="ps-card${stLive ? " sel" : ""}">${stLive ? `<span class="ps-tag">BOOST ON</span>` : ""}
       <div class="ps-top"><span class="ps-coin ps-l">S</span><div><b>Stock Tokens</b><span class="mono">${st.symbols.map(esc).join(" · ")}</span></div></div>
-      <p class="ps-boost">+${(m.soloBoost || 0) + (m.stockBoost || 0)}%<small>time points</small></p>
+      <p class="ps-boost">+${(m.soloBoost || 0) + (J ? J.boost : m.stockBoost || 0)}%<small>time points</small></p>
       <div class="ps-req">${need ? oxLine : ""}
-        <div><i>${st.min} of any one</i>${st.checked == null ? `<span class="mute">not checked</span>` : okMark(!!st.held, st.held ? `${esc(st.held)} held` : "none")}</div></div>
+        ${J ? jLine("any one", st.symbols.includes(J.src)) : `<div><i>${st.min} of any one</i>${st.checked == null ? `<span class="mute">not checked</span>` : okMark(!!st.held, st.held ? `${esc(st.held)} held` : "none")}</div>`}</div>
       <p class="ps-meta"><span>No need to pick it: holding one is enough</span></p>
-      ${stLive ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>` : `<p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${st.min} of NVDA, AAPL or AMZN in this wallet${m.extraFrom && m.extraFrom !== "stocks" ? " (your partner token already gives the extra)" : ""}, then press Check my tokens.</p>`}</article>` : "";
+      ${stLive ? `<button class="b b-glass" type="button" disabled>Boost on ✓</button>` : `<p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${J ? jNeed : `${st.min} of `}NVDA, AAPL or AMZN in this wallet${m.extraFrom && m.extraFrom !== "stocks" ? " (your partner token already gives the extra)" : ""}, then press Check my tokens.</p>`}</article>` : "";
+    const B = m.bonus, bn = !B ? "" : `<p class="ps-jan${B.on && m.oxvaOk ? " on" : ""}"><b>${B.preview ? "From January 1" : B.on && m.oxvaOk ? "Bonus on" : "Bonus off"}</b> ${B.preview
+      ? `The extra bonus needs $${B.need} worth of your partner's token or of one Stock Token.`
+      : B.on && !m.oxvaOk ? `You hold enough, but the bonus also needs ${amt(need)} $OXVA in this wallet.`
+      : B.on ? `You hold $${usd(B.value)} of ${esc(m.tokens.find((t) => t.slug === B.src)?.symbol ?? B.src)}: +${B.boost}% time points on top of $OXVA. It stops under $${B.dropUnder}, or if you sell below $${B.need}.`
+      : `${B.why ? `${esc(B.why[0].toUpperCase() + B.why.slice(1))}. ` : ""}Hold $${B.need} worth of your partner's token or of one Stock Token.`}${B.value != null && !(B.on && !B.preview) ? ` You hold about $${usd(B.value)} now.` : ""}</p>`;
     return `${head("Partnership", "Run your node with a partner", `<button class="b b-glass b-sm" type="button" data-hold>Check my tokens</button>`)}
     <p class="ps-lede">Pick one partner coin. Your node time counts on its board and you earn its boost.${need ? ` Every boost needs ${amt(need)} $OXVA in your node wallet.` : ""}</p>
     <section class="ps-status">
@@ -1796,8 +1845,9 @@ async function dashboard(el, q, sub = "") {
       <div><span class="k">Your boost now</span><b class="acc">+${m.boost}%</b><span class="s">${m.boost ? (m.boostFrom === "oxva" ? "From $OXVA alone" : m.boostFrom === "stocks" ? "From a Stock Token + OXVA" : `From ${esc(picked?.symbol ?? "partner")} + OXVA`) : need && !m.oxvaOk ? `Needs ${amt(need)} OXVA first` : "Hold the coins below"}</span></div>
       <div><span class="k">Your $OXVA</span><b>${ox?.balance == null ? "—" : amt(ox.balance)}</b><span class="s ${m.oxvaOk ? "ok" : ""}">${ox?.checked ? `${m.oxvaOk ? `Above ${amt(need)}` : `Below ${amt(need)}`} · checked ${ago(ox.checked)}` : "Not checked yet. Press Check my tokens."}</span></div>
     </section>
+    ${bn}
     <div class="ps-cards">${solo}${m.tokens.map(card).join("")}${stockCard}</div>
-    <p class="ps-note">Balances are read from Robinhood Chain; the lowest $OXVA balance of the last 24 hours counts. One partner at a time. A partner token and a Stock Token do not add up: the extra +${m.stockBoost || 5}% counts once. Boosts raise points only; USDG is paid by the hour. Holder bonuses run by Oxva, not financial advice.</p>`;
+    <p class="ps-note">Balances are read from Robinhood Chain; the lowest $OXVA balance of the last 24 hours counts. One partner at a time. A partner token and a Stock Token do not add up: the extra +${J ? J.boost : m.stockBoost || 5}% counts once. Boosts raise points only; USDG is paid by the hour. Holder bonuses run by Oxva, not financial advice.</p>`;
   }
 
   // Owner only: add, change and end partner campaigns
@@ -1986,7 +2036,16 @@ async function dashboard(el, q, sub = "") {
   await draw();
   const t1 = setInterval(() => tickWidgets(page), 1000);
   const t2 = setInterval(() => !document.hidden && !page.querySelector("form:focus-within") && draw(), 30_000);
-  return () => { clearInterval(t1); clearInterval(t2); window.removeEventListener("oxva:newkey", onKey); stopSky(); stopBack(); document.body.classList.remove("in-app"); };
+  // the holding tier is read live: swap only its card, and say it once when a sale drops the wallet
+  const t3 = setInterval(async () => {
+    const old = $("#tier", page); if (document.hidden || !old) return;
+    const nw = await api("/api/rewards").catch(() => null);
+    if (!nw?.me?.tier || !old.isConnected) return;
+    const was = old.dataset.state; rw = nw; old.outerHTML = tierCard(nw);
+    const is = $("#tier", page)?.dataset.state;
+    if (is !== was && is?.startsWith("sold") && !nw.me.tier.preview) flash("$OXVA left your wallet. Your tier dropped.", true);
+  }, 20_000);
+  return () => { clearInterval(t1); clearInterval(t2); clearInterval(t3); window.removeEventListener("oxva:newkey", onKey); stopSky(); stopBack(); document.body.classList.remove("in-app"); };
 }
 
 // ------------------------------------------------------------------ start
