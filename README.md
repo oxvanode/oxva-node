@@ -99,6 +99,18 @@ Not open yet: it starts when a first partner funds a pool, January 1, 2027 at th
 out per day like the tiers above, shrinks by the same share for everyone if the pool is too small, and
 is claimed after the pool ends. What is left goes back to the partner.
 
+The contract is [`OxvaPartnerPools.sol`](contracts/src/OxvaPartnerPools.sol). It is tested and **not deployed yet**;
+it has not had an outside audit.
+
+1. Oxva opens a pool with fixed terms: partner wallet, token, length, and the most one wallet can get.
+2. The partner funds it once. It starts at the next UTC midnight; until then the partner can cancel.
+3. While it runs, nobody can take tokens out.
+4. After it ends, the list of wallets and amounts is published once, and those wallets claim. Claims have no deadline.
+5. What was not earned goes back to the partner. If no list comes within 14 days, the partner can take the whole pool back.
+
+No function sends a partner's tokens to Oxva. The list itself is worked out by Oxva from node hours, so partners and
+node runners rely on Oxva for who is on it. It is public on chain.
+
 - **Stock Tokens:** a reward can be swapped from your own wallet into NVDA, AAPL or AMZN Stock
   Tokens through LI.FI (not for U.S. persons or some regions). Oxva never holds Stock Tokens.
 - **Holder boosts (points only):** 500,000 $OXVA adds +5% time points; a partner token or a Stock
@@ -144,6 +156,7 @@ extension/   Oxva Node (MV3): background.js, popup, consent, welcome, local AI (
 web/         the site at oxva.cloud: landing, dashboard, docs, privacy and terms (static, no build step)
   checks/          pages that show public on-chain transactions next to the answers nodes gave
 contracts/   OxvaRewards.sol (Foundry): USDG reward pool; the owner funds it, a poster publishes each month's wallets and amounts once (each capped), wallets claim
+             OxvaPartnerPools.sol: a partner's own reward pool (not deployed yet)
 tests/       extension tests
 brand/       logo and mark
 ```
@@ -154,7 +167,7 @@ The node API (roll call, task routing, points) runs on our own server and is not
 
 ```sh
 node --test --test-force-exit tests/*.test.mjs   # the extension; needs Node 22+ and no packages
-cd contracts && forge test                       # the rewards contract; needs Foundry
+cd contracts && forge test                       # both contracts; needs Foundry
 ```
 
 Both run on GitHub for every push. The extension tests run the real `background.js` against a fake
