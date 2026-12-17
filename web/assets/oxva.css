@@ -1092,3 +1092,9 @@ svg[data-mark] { overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .lpx[open] { animation: none; } }
 .ps-card .ps-live + .b { margin-top: -4px; }
 .ps-card.sel .ps-top .mono { white-space: nowrap; margin-right: -80px; }
+
+/* the node in this browser (0.4.0) */
+.nodebox { margin: 0 0 18px; padding: 18px 22px; background: #fff; box-shadow: 0 0 0 1.5px var(--acc); }
+.nodebox h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; letter-spacing: -.015em; } .nodebox h3 .mono { font-size: 16px; }
+.nodebox p { max-width: 68ch; margin: 0; color: var(--ink2); } .nodebox p .mono { color: var(--ink); } .nodebox .acts { margin-top: 14px; }
+.acts2.this { flex-wrap: wrap; align-items: center; } .nd-here { margin-right: auto; font-size: 13px; font-weight: 500; }

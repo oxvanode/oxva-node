@@ -30,6 +30,13 @@ async function log(text, kind = "") {
 }
 
 // ---------------------------------------------------------------- identity
+async function makeKey() {
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const spki = await crypto.subtle.exportKey("spki", kp.publicKey);
+  const priv = await crypto.subtle.exportKey("jwk", kp.privateKey);
+  return { priv, pubkey: b64u(spki), nodeId: "oxv-" + hex(await crypto.subtle.digest("SHA-256", spki)).slice(0, 12) };
+}
+
 async function identity() {
   const s = await get(["priv", "pubkey", "nodeId"]);
   if (s.priv && s.pubkey && s.nodeId) {
@@ -38,14 +45,10 @@ async function identity() {
     if (s.nodeId.startsWith("cmn-")) { s.nodeId = "oxv-" + s.nodeId.slice(4); await set({ nodeId: s.nodeId }); }
     return s;
   }
-  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  const spki = await crypto.subtle.exportKey("spki", kp.publicKey);
-  const priv = await crypto.subtle.exportKey("jwk", kp.privateKey);
-  const pubkey = b64u(spki);
-  const nodeId = "oxv-" + hex(await crypto.subtle.digest("SHA-256", spki)).slice(0, 12);
-  await set({ priv, pubkey, nodeId });
-  await log(`Node key made: ${nodeId}`);
-  return { priv, pubkey, nodeId };
+  const k = await makeKey();
+  await set(k);
+  await log(`Node key made: ${k.nodeId}`);
+  return k;
 }
 
 async function sign(body) {
@@ -58,6 +61,26 @@ async function origin() {
   if (!DEV) return DEFAULT_ORIGIN;
   const { origin } = await get("origin");
   return origin || DEFAULT_ORIGIN;
+}
+
+// A signed message other than the roll call: "results", "summary" or "unlink". The purpose is inside the signature.
+async function signedPost(act, extra = {}) {
+  const { nodeId } = await identity();
+  const body = JSON.stringify({ node: nodeId, ts: nowS(), act, ...extra });
+  const r = await fetch(`${await origin()}/node/v1/${act}`, { method: "POST", headers: { "content-type": "application/json", "x-oxva-sig": await sign(body) }, body, signal: AbortSignal.timeout(15_000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error ?? `HTTP ${r.status}`), { status: r.status });
+  return j;
+}
+
+// what the popup shows about the wallet this node works for
+async function refreshSummary() {
+  try {
+    const { nodeId } = await identity();
+    const summary = await signedPost("summary");
+    if ((await identity()).nodeId !== nodeId) return; // the node changed wallet meanwhile
+    await set({ summary: { ...summary, nodeId }, wallet: summary.node.wallet });
+  } catch { /* the last one stays, with its time */ }
 }
 
 // nothing is sent to Oxva until the person has read what is shared and pressed "Agree and start"
@@ -177,15 +200,29 @@ async function runTasks(tasks) {
       if (result === null) continue;
       const ms = Math.round(performance.now() - t0);
       done.push({ task: t.id, result, latencyMs: ms });
-      await log(`Task #${t.id} ${t.kind} done in ${ms} ms`, "ok");
+      await log(`${t.kind === "rpc" ? "Read the latest block" : `Read block ${parseInt(t.height, 16).toLocaleString("en-US")}`} in ${ms} ms`, "ok");
     } catch (e) {
-      await log(`Task #${t.id} ${t.kind} failed: ${e.message}`, "err");
+      await log(`Could not read ${t.kind === "rpc" ? "the latest block" : "a block"}: ${e.message}`, "err");
     }
   }
   const { pending = [], tasksRun = 0, tasksDay } = await get(["pending", "tasksRun", "tasksDay"]);
   const day = new Date().toDateString();
   const n = (tasksDay?.day === day ? tasksDay.n : 0) + done.length;
   await set({ pending: [...pending, ...done].slice(-12), working: false, tasksRun: tasksRun + done.length, tasksDay: { day, n } });
+  await sendAnswers();
+}
+
+// Send answers right away, so a check is confirmed in minutes. What cannot be sent waits for the next roll call.
+async function sendAnswers() {
+  const { pending = [] } = await get("pending");
+  if (!pending.length) return;
+  try {
+    const results = pending.slice(0, 10);
+    const r = await signedPost("results", { results });
+    const sent = new Set(results.map((x) => x.task));
+    const { pending: left = [], stats } = await get(["pending", "stats"]);
+    await set({ pending: left.filter((x) => !sent.has(x.task)), ...(stats ? { stats: { ...stats, points: r.points } } : {}) });
+  } catch { /* next roll call */ }
 }
 
 // --------------------------------------------------------------- roll call
@@ -195,8 +232,8 @@ async function rollCall(reason = "alarm") {
   busy = true;
   try {
     const { nodeId } = await identity();
-    const { pending = [], paused, consent } = await get(["pending", "paused", "consent"]);
-    if (paused || !consent) return;
+    const { pending = [], paused, consent, loggedOut } = await get(["pending", "paused", "consent", "loggedOut"]);
+    if (paused || !consent || loggedOut) return;
     const ai = await aiOffer();
     const body = JSON.stringify({ node: nodeId, ts: nowS(), version: VERSION, agent: navigator.userAgent.slice(0, 120), results: pending, ...(ai ? { ai } : {}) });
     const sig = await sign(body);
@@ -206,12 +243,13 @@ async function rollCall(reason = "alarm") {
       j = await r.json().catch(() => ({}));
     } catch {
       await set({ status: "offline" });
-      await log("Oxva could not be reached; trying again at the next roll call", "err");
+      await log("Oxva could not be reached; trying again in a minute", "err");
+      chrome.alarms.create("retry", { delayInMinutes: 1 });
       return;
     }
     if (r.status === 403) {
-      await set({ status: "unlinked", stats: null });
-      await log(j.error ?? "Not linked yet", "err");
+      await set({ status: "unlinked", stats: null, summary: null, wallet: null });
+      await log(/retired/.test(j.error ?? "") ? "This node was logged out from the dashboard" : "Not linked to a wallet yet", "err");
       chrome.alarms.create("link", { periodInMinutes: LINK_POLL_MIN });
       return;
     }
@@ -227,6 +265,7 @@ async function rollCall(reason = "alarm") {
     await log(j.credited ? `Roll call: +${mins} min counted` : j.note === "shared-ip" ? "Roll call: another node on this connection already counted" :
       j.note === "datacenter" ? "Roll call: server connections earn no time" : `Roll call: clock started (${reason})`, j.credited ? "ok" : "");
     await runTasks(j.tasks);
+    await refreshSummary();
   } finally {
     busy = false;
   }
@@ -234,17 +273,62 @@ async function rollCall(reason = "alarm") {
 
 async function checkLinked() {
   if (!(await agreed())) return;
+  if ((await get("unlinkDue")).unlinkDue) return logOut(); // logged out while Oxva was out of reach: say so now
   const { nodeId } = await identity();
   try {
     const s = await (await fetch(`${await origin()}/node/v1/status/${nodeId}`)).json();
     if (s.linked) {
+      await set({ wallet: s.wallet, loggedOut: false });
       await log(`Linked to ${s.wallet}`, "ok");
       chrome.alarms.clear("link");
       await rollCall("linked");
-    } else await set({ status: "unlinked" });
+    } else await set({ status: "unlinked", wallet: null });
   } catch {
     await set({ status: "offline" });
   }
+}
+
+// ------------------------------------------------------------- log out, switch wallet
+// Log out: the node leaves its wallet and stops. Hours and points already counted stay with that wallet.
+// The key is kept, so logging in again with the same wallet continues the same node.
+// a check-in under way signs with the current key: let it finish before the key or the wallet changes
+async function idle(ms = 20_000) { for (const t = Date.now(); busy && Date.now() - t < ms;) await new Promise((r) => setTimeout(r, 150)); }
+
+async function logOut() {
+  await idle();
+  await chrome.alarms.clear("link");
+  await chrome.alarms.clear("retry");
+  let told = true;
+  try { await signedPost("unlink"); } catch (e) { told = e.status === 403; }
+  await set({ loggedOut: true, unlinkDue: !told, status: "unlinked", stats: null, summary: null, wallet: null, pending: [], next: null });
+  await log(told ? "Logged out: no check-ins, no tasks" : "Logged out here; Oxva will be told when it can be reached", told ? "" : "err");
+}
+
+// Switch wallet: a node's hours belong to one wallet, so the new wallet gets a new node key. The new key waits in
+// `next` until the site has linked it; only then does the old node log out. If linking fails, nothing changes.
+async function nextKey() {
+  let { next } = await get("next");
+  if (!next) { next = await makeKey(); await set({ next }); }
+  return next;
+}
+async function takeNext() {
+  const { next, wallet } = await get(["next", "wallet"]);
+  if (!next) return false;
+  const s = await (await fetch(`${await origin()}/node/v1/status/${next.nodeId}`)).json();
+  if (!s.linked) return false;
+  await idle();
+  try { await signedPost("unlink"); } catch (e) { if (e.status !== 403) throw new Error("Oxva could not be reached. Try again."); }
+  await set({ ...next, next: null, stats: null, summary: null, pending: [], wallet: s.wallet, loggedOut: false, unlinkDue: false, status: "unknown" });
+  await log(wallet ? `Switched from ${wallet} to ${s.wallet}` : `Linked to ${s.wallet}`, "ok");
+  chrome.alarms.clear("link");
+  return true;
+}
+
+async function siteUrl(page, more = {}) {
+  const { pubkey } = await identity();
+  const info = await chrome.runtime.getPlatformInfo().catch(() => null);
+  const os = { mac: "macOS", win: "Windows", linux: "Linux", cros: "ChromeOS" }[info?.os];
+  return `${await origin()}${page}?${new URLSearchParams({ link: pubkey, name: os ? `Chrome on ${os}` : "Chrome", ext: chrome.runtime.id, ...more })}`;
 }
 
 // Turn off: forget the consent, stop every alarm, close Local AI. Nothing is sent until "Agree and start" again.
@@ -253,16 +337,22 @@ async function turnOff() {
   await set({ status: "consent", working: false, stats: null });
   await chrome.alarms.clear("rollcall");
   await chrome.alarms.clear("link");
+  await chrome.alarms.clear("retry");
   await closeAi();
   await offBadge();
   await log("Turned off: no check-ins, no tasks, no AI");
 }
 // the toolbar icon says OFF while the node is off, so it is visible without opening the popup
 async function offBadge() {
-  const off = !(await agreed());
-  await chrome.action.setBadgeText({ text: off ? "OFF" : "" });
-  if (off) await chrome.action.setBadgeBackgroundColor({ color: "#6b6b6b" });
+  const { consent, paused, status } = await get(["consent", "paused", "status"]);
+  const off = !consent, bad = !off && !paused && ["offline", "error", "unlinked"].includes(status);
+  await chrome.action.setBadgeText({ text: off ? "OFF" : bad ? "!" : "" });
+  if (off || bad) await chrome.action.setBadgeBackgroundColor({ color: off ? "#6b6b6b" : "#e2571a" });
+  if (bad) await chrome.action.setBadgeTextColor({ color: "#ffffff" });
+  await chrome.action.setTitle({ title: bad ? `Oxva Node: ${status === "unlinked" ? "not linked to a wallet" : "offline"}` : "Oxva Node" });
 }
+// "!" while the node needs the person: offline or not linked
+chrome.storage.onChanged.addListener((c) => { if (c.status || c.paused || c.consent) offBadge(); });
 
 function schedule() {
   chrome.alarms.create("rollcall", { periodInMinutes: ROLL_MIN, delayInMinutes: ROLL_MIN });
@@ -284,9 +374,36 @@ chrome.runtime.onStartup.addListener(async () => {
   await rollCall("browser started");
 });
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === "rollcall") rollCall();
+  if (a.name === "rollcall") get("unlinkDue").then(({ unlinkDue }) => (unlinkDue ? logOut() : rollCall()));
+  if (a.name === "retry") rollCall("retry");
   if (a.name === "link") checkLinked();
 });
+
+// The dashboard on the Oxva site (and no other page) may see this node and manage it. It never gets the key.
+chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
+  (async () => {
+    if (new URL(sender.origin ?? sender.url).origin !== await origin()) return { ok: false, error: "not allowed" };
+    const on = await agreed();
+    const view = async () => {
+      const s = await get(["nodeId", "pubkey", "status", "paused", "wallet", "loggedOut"]);
+      return { ok: true, version: VERSION, consent: on, ...(on ? { nodeId: s.nodeId, pubkey: s.pubkey, status: s.paused ? "paused" : s.status ?? "unknown", wallet: s.wallet ?? null, loggedOut: !!s.loggedOut } : {}) };
+    };
+    if (msg?.type === "status") return view();
+    if (!on) return { ok: false, error: "Open Oxva Node and press Agree and start first." };
+    if (msg.type === "next") { const k = await nextKey(); return { ok: true, pubkey: k.pubkey, nodeId: k.nodeId }; }
+    if (msg.type === "linked") { if (await takeNext()) rollCall("linked"); else await checkLinked(); return view(); }
+    if (msg.type === "logout") { await logOut(); return view(); }
+    if (msg.type === "pause") { await setPaused(!!msg.paused); return view(); }
+    return { ok: false, error: "unknown request" };
+  })().then(reply, (e) => reply({ ok: false, error: e.message }));
+  return true;
+});
+
+async function setPaused(paused) {
+  await set({ paused, status: paused ? "paused" : "unknown" });
+  await log(paused ? "Paused: no roll calls, no tasks" : "Resumed");
+  if (!paused) await rollCall("resumed");
+}
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.target === "ai") return; // meant for the offscreen page
@@ -308,29 +425,28 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     }
     if (!(await agreed())) return { ok: false, error: "consent first" };
     if (msg.type === "link") {
-      const { pubkey } = await identity();
-      const name = msg.name || "Chrome";
-      await chrome.tabs.create({ url: `${await origin()}/dashboard?link=${encodeURIComponent(pubkey)}&name=${encodeURIComponent(name)}` });
-      chrome.alarms.create("link", { periodInMinutes: LINK_POLL_MIN });
+      // switching opens the same page and asks which wallet; the node keeps working until the new one is linked
+      await chrome.tabs.create({ url: await siteUrl("/dashboard", msg.switch ? { switch: "1" } : {}) });
+      if (!msg.switch) chrome.alarms.create("link", { periodInMinutes: LINK_POLL_MIN });
       return { ok: true };
     }
+    if (msg.type === "logout") { await logOut(); return { ok: true }; }
     if (msg.type === "check") {
       // the popup just opened: if it still says "not linked", ask the server now instead of waiting for the next poll
       const { status } = await chrome.storage.local.get("status");
       if (status !== "online" && status !== "paused") await checkLinked();
+      else await refreshSummary();
       return { ok: true };
     }
     if (msg.type === "origin" && DEV) {
       const u = new URL(msg.origin);
-      await set({ origin: u.origin, stats: null, status: "unknown" });
+      await set({ origin: u.origin, stats: null, summary: null, wallet: null, status: "unknown" });
       await log(`Server set to ${u.origin}`);
       await rollCall("server changed");
       return { ok: true };
     }
     if (msg.type === "pause") {
-      await set({ paused: !!msg.paused, status: msg.paused ? "paused" : "unknown" });
-      await log(msg.paused ? "Paused: no roll calls, no tasks" : "Resumed");
-      if (!msg.paused) await rollCall("resumed");
+      await setPaused(!!msg.paused);
       return { ok: true };
     }
     if (msg.type === "ai") {

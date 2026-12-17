@@ -15,6 +15,7 @@ if [ "$1" = "store" ]; then
   node -e '
     const fs = require("fs"); const m = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
     m.host_permissions = [process.argv[1] + "/*", "https://robinhood.drpc.org/*"];
+    m.externally_connectable = { matches: [process.argv[1] + "/*"] };
     fs.writeFileSync(process.argv[2] + "/manifest.json", JSON.stringify(m, null, 2));
     console.log("version " + m.version);' "$ORIGIN" "$B" > "$B/.v"
   V=$(sed 's/version //' "$B/.v"); rm "$B/.v"

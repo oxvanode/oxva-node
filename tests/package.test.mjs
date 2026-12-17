@@ -30,6 +30,7 @@ test("the store package is locked to oxva.cloud and the chain's RPC", () => {
     const read = (f) => execFileSync("unzip", ["-p", path.join(dir, "dist", `oxva-node-store-${manifest.version}.zip`), f], { encoding: "utf8" });
     const m = JSON.parse(read("manifest.json")), config = read("config.js");
     assert.deepEqual(m.host_permissions, ["https://oxva.cloud/*", "https://robinhood.drpc.org/*"]);
+    assert.deepEqual(m.externally_connectable, { matches: ["https://oxva.cloud/*"] }, "only our own site may talk to the node");
     assert.equal(m.version, manifest.version);
     assert.match(config, /ORIGIN = "https:\/\/oxva\.cloud"/);
     assert.match(config, /DEV = false/);

@@ -144,12 +144,14 @@ const withTasks = async (tasks, rpc) => {
   return n;
 };
 
-test("rpc and block tasks are run and reported at the next check-in", async () => {
+test("rpc and block tasks are run and answered right away", async () => {
   const n = await withTasks([{ id: 1, kind: "rpc", url: RPC, method: "eth_blockNumber" }, { id: 2, kind: "block", url: RPC, height: "0x10" }],
     (m, p) => (m === "eth_blockNumber" ? "0x8488f0c" : m === "eth_getBlockByNumber" && p[0] === "0x10" && p[1] === false ? { hash: "0xfeed" } : null));
   assert.equal(n.store.tasksDay.n, 2);
-  await n.tick();
-  const sent = JSON.parse(n.rolls().at(-1).body).results;
+  assert.equal(n.rolls().length, 1, "without waiting for the next check-in");
+  const { act, results: sent } = JSON.parse(n.posts("results")[0].body);
+  assert.equal(act, "results");
+  assert.deepEqual(n.store.pending, []);
   assert.deepEqual(sent.map((r) => [r.task, r.result]), [[1, "0x8488f0c"], [2, "0xfeed"]]);
   assert.ok(sent.every((r) => Number.isInteger(r.latencyMs)));
 });
@@ -174,7 +176,7 @@ test("tasks for other hosts, plain http, other methods or odd heights are refuse
 
 test("one failing task does not stop the others", async () => {
   const n = await withTasks([{ id: 1, kind: "block", url: RPC, height: "0x10" }, { id: 2, kind: "rpc", url: RPC, method: "eth_blockNumber" }], (m) => (m === "eth_blockNumber" ? "0x2" : null));
-  assert.deepEqual(n.store.pending.map((p) => p.task), [2]);
+  assert.deepEqual(JSON.parse(n.posts("results")[0].body).results.map((p) => p.task), [2]);
   assert.equal(n.store.status, "online");
 });
 
@@ -202,8 +204,8 @@ test("Local AI is off by default and only offered while the person is away", asy
 
 test("an embed task returns a packed 384-number vector and closes the model page", async () => {
   const n = await withTasks([{ id: 5, kind: "embed", model: MODEL, text: "hello" }, { id: 6, kind: "embed", model: "other/model", text: "hello" }]);
-  assert.deepEqual(n.store.pending.map((p) => p.task), [5]);
-  const bytes = Buffer.from(n.store.pending[0].result, "base64");
+  assert.deepEqual(JSON.parse(n.posts("results")[0].body).results.map((p) => p.task), [5]);
+  const bytes = Buffer.from(JSON.parse(n.posts("results")[0].body).results[0].result, "base64");
   assert.equal(bytes.length, 384 * 2);
   assert.equal(bytes.readInt16LE(0), Math.round(0.5 * 32767));
   assert.equal(n.ai.open, false);
@@ -218,4 +220,79 @@ test("the store build ignores a request to change the server; the dev build allo
   const dev = await boot({ store: agreed, dev: true });
   await dev.send(other);
   assert.equal(dev.rolls()[0].url, "https://other.example/node/v1/rollcall");
+});
+
+// ---------------------------------------------------------------- the dashboard, log out, switch wallet
+const linked = { ...agreed, wallet: "0xaaaa…aaaa" };
+
+test("only oxva.cloud can talk to the node, and it never gets the key", async () => {
+  const n = await boot({ store: linked });
+  await n.startup(); await n.settle();
+  for (const origin of ["https://evil.example", "http://oxva.cloud", "https://oxva.cloud.evil.example"])
+    for (const type of ["status", "logout", "next", "pause"]) assert.deepEqual(await n.page({ type, paused: true }, origin), { ok: false, error: "not allowed" }, `${origin} ${type}`);
+  assert.equal(n.store.loggedOut ?? false, false);
+  const s = await n.page({ type: "status" });
+  assert.deepEqual(Object.keys(s).sort(), ["consent", "loggedOut", "nodeId", "ok", "pubkey", "status", "version", "wallet"]);
+  assert.ok(!JSON.stringify(s).includes(n.store.priv.d));
+});
+
+test("before Agree and start the page learns only that the node is off", async () => {
+  const n = await boot();
+  await n.install();
+  assert.deepEqual(Object.keys(await n.page({ type: "status" })).sort(), ["consent", "ok", "version"]);
+  assert.equal((await n.page({ type: "next" })).ok, false);
+  assert.equal(n.calls.length, 0);
+});
+
+test("Log out tells Oxva with a signed message, then nothing more is sent", async () => {
+  const n = await boot({ store: linked });
+  await n.startup(); await n.settle();
+  const id = n.store.nodeId;
+  await n.send({ type: "logout" });
+  assert.equal(JSON.parse(n.posts("unlink")[0].body).act, "unlink");
+  assert.ok(n.posts("unlink")[0].headers["x-oxva-sig"]);
+  assert.equal(n.store.loggedOut, true);
+  assert.equal(n.store.nodeId, id, "the same node comes back on the same wallet");
+  const before = n.calls.length;
+  n.fireAlarm("rollcall"); await n.settle();
+  assert.equal(n.calls.length, before);
+});
+
+test("logging out without a connection is finished later", async () => {
+  let up = false;
+  const n = await boot({ store: linked, unlink: () => { if (!up) throw new Error("down"); return { ok: true }; } });
+  await n.startup(); await n.settle();
+  await n.send({ type: "logout" });
+  assert.equal(n.store.loggedOut, true);
+  assert.equal(n.store.unlinkDue, true);
+  up = true;
+  n.fireAlarm("rollcall"); await n.settle();
+  assert.equal(n.store.unlinkDue, false);
+});
+
+test("Switch wallet: a new key takes over only after the site has linked it", async () => {
+  const n = await boot({ store: linked });
+  await n.startup(); await n.settle();
+  const old = n.store.nodeId, k = await n.page({ type: "next" });
+  assert.notEqual(k.nodeId, old);
+  assert.equal((await n.page({ type: "next" })).nodeId, k.nodeId, "asking twice gives the same key");
+  await n.page({ type: "linked" });
+  assert.equal(n.store.nodeId, old, "not linked yet: the old node keeps working");
+  assert.equal(n.posts("unlink").length, 0);
+  n.state.status = { linked: true, wallet: "0xbbbb…bbbb" };
+  await n.page({ type: "linked" }); await n.settle();
+  assert.equal(n.store.nodeId, k.nodeId);
+  assert.equal(JSON.parse(n.posts("unlink")[0].body).node, old);
+  assert.equal(JSON.parse(n.rolls().at(-1).body).node, k.nodeId);
+});
+
+test("the badge warns while the node is offline and clears when it is back", async () => {
+  const n = await boot({ store: agreed, server: () => { throw new Error("down"); } });
+  await n.startup(); await n.settle();
+  assert.equal(n.state.badge, "!");
+  assert.equal(n.alarms.get("retry").delayInMinutes, 1);
+  n.state.server = () => ({ credited: 600, tasks: [] });
+  await n.tick("retry");
+  assert.equal(n.state.badge, "");
+  assert.equal(n.alarms.has("retry"), false);
 });

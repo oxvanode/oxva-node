@@ -8,7 +8,8 @@ export function consentHtml() {
   <h2>Before the node starts</h2>
   <p>While Chrome is open, Oxva Node will:</p>
   <ul>
-    <li>Every 10 minutes, send a signed check-in to <b>${host}</b>: this node's id, the extension version, your browser name, and the answers to its tasks.</li>
+    <li>Every 10 minutes, send a signed check-in to <b>${host}</b>: this node's id, the extension version and your browser name. The answers to its tasks follow as soon as they are ready.</li>
+    <li>Show your reward progress here, and let the <b>${host}</b> page see this node's id, status and version, so your dashboard can manage it.</li>
     <li>Run small read-only requests to Robinhood Chain (latest block number, the hash of one past block) through <b>robinhood.drpc.org</b>. A few kilobytes, almost no CPU.</li>
     <li>Only if you turn on <b>Local AI</b>: download a 23 MB open model from <b>${host}</b> once, and while you are away, turn public text sent by Oxva into numbers (embeddings) on this computer.</li>
     <li>Let Oxva see your IP address at each check-in. Only a salted hash of it is kept, to count one node per connection.</li>

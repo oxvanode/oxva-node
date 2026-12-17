@@ -8,59 +8,63 @@
 <body>
 <main class="card" id="card">
   <header class="top">
-    <svg class="mark" id="mark" viewBox="0 0 100 100" aria-hidden="true"></svg>
-    <div class="who"><span>Oxva Node</span><b id="nid">—</b></div>
+    <div class="who"><span>Oxva Node</span>
+      <button class="wal" id="wal" aria-haspopup="true" aria-expanded="false" aria-controls="walmenu" hidden><b id="wname">—</b></button></div>
     <span class="pill" id="st"><i></i><b>…</b></span>
   </header>
+
+  <div class="walmenu" id="walmenu" hidden>
+    <button type="button" id="switch">Switch wallet<span>Move this node to another wallet</span></button>
+    <button type="button" id="logout">Log out<span>Stop and leave this wallet</span></button>
+  </div>
+  <section class="ask" id="ask" hidden>
+    <b>Log out of <span id="askw"></span>?</b>
+    <p>The node stops. Hours and points already counted stay with this wallet.</p>
+    <div class="act"><button class="b solid" id="askyes">Log out</button><button class="b line" id="askno">Cancel</button></div>
+  </section>
 
   <section class="consent" id="consent" hidden></section>
 
   <div id="app">
-    <section class="body">
-      <div class="ring" id="ring">
-        <svg viewBox="0 0 140 140" aria-hidden="true">
-          <circle class="trk" cx="70" cy="70" r="62"/>
-          <circle class="spin" cx="70" cy="70" r="62"/>
-          <circle class="arc" id="arc" cx="70" cy="70" r="62"/>
-          <circle class="head" id="head" cx="70" cy="8" r="3.4"/>
-        </svg>
-        <div class="ring-in"><span class="k" id="ringk">Next roll call</span><span class="big" id="next">—</span></div>
-      </div>
-      <dl class="rows">
-        <div><dt>Today</dt><dd id="today">—</dd></div>
-        <div><dt>Total</dt><dd id="total">—</dd></div>
-        <div class="pts"><dt>Points</dt><dd id="pts">—</dd><em id="gain" aria-hidden="true"></em></div>
-        <div><dt>Tasks today</dt><dd id="tasks">—</dd></div>
-      </dl>
+    <section class="alert" id="alert" hidden><b id="alt"></b><p id="alp"></p><button class="b acc" id="alb" hidden></button></section>
+
+    <section class="hero">
+      <div class="dial"><svg id="mark" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
+      <div class="earn"><span class="k" id="ek">This month so far</span><span class="big" id="usd">—</span>
+        <span class="hrs" id="hrs">—</span><span class="k" id="next">—</span></div>
     </section>
 
-    <section class="act">
+    <ul class="rules" id="rules" hidden></ul>
+
+    <section class="checks"><h2>Just checked</h2><ol id="recent"><li class="none">Nothing yet.</li></ol></section>
+
+    <dl class="rows">
+      <div><dt>Today</dt><dd id="today">—</dd></div>
+      <div><dt>Checks today</dt><dd id="tasks">—</dd></div>
+      <div class="pts"><dt>Points</dt><dd id="pts">—</dd><em id="gain" aria-hidden="true"></em></div>
+    </dl>
+
+    <section class="act main">
       <button class="b solid" id="link" hidden>Link to my wallet</button>
       <a class="b solid" id="dash" target="_blank" hidden>Open dashboard</a>
       <button class="b line" id="pause">Pause</button>
     </section>
 
+    <details class="log" id="logbox">
+      <summary>Local AI and activity</summary>
     <section class="ai" id="aibox">
-      <div class="ai-h">
-        <span class="ai-t"><i class="ai-dot" id="aidot"></i>Local AI</span>
-        <label class="sw" title="Local AI"><input type="checkbox" id="aion"><i></i></label>
-      </div>
-      <p class="note" id="aitxt">Off. Runs a 23 MB open model on this computer while you're away. It never opens AI accounts or pages.</p>
+      <div class="ai-h"><span class="ai-t">Local AI</span>
+        <label class="sw" title="Local AI"><input type="checkbox" id="aion" aria-label="Local AI"><i></i></label></div>
+      <p class="note" id="aitxt"></p>
       <div class="bar" id="aibar" hidden><i></i></div>
       <label class="chk" id="aiwhen" hidden><input type="checkbox" id="aiany"> Also while I'm using the computer</label>
     </section>
-
-    <details class="log" id="logbox">
-      <summary><span class="last" id="last">Nothing yet.</span><span class="more">All</span></summary>
+      <p class="nid mono" id="nid">—</p>
       <ol id="log"></ol>
-    </details>
-
-    <details class="srv" id="srvbox" hidden>
-      <summary>Server</summary>
-      <form id="srv"><input id="origin" type="url" required spellcheck="false"><button class="b line" type="submit">Save</button></form>
-    </details>
-
+      <form id="srv" hidden><input id="origin" type="url" required spellcheck="false" aria-label="Test server"><button class="b line" type="submit">Save</button></form>
     <footer class="foot"><span>Reads no pages or passwords.</span><a id="privacy" target="_blank">Privacy</a><button class="lnk" id="revoke">Turn off</button></footer>
+    </details>
+
   </div>
 </main>
 <script src="popup.js" type="module"></script>

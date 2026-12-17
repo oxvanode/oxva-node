@@ -131,30 +131,40 @@ const walletError = (e) => (e?.code === 4001 || /reject|denied/i.test(e?.message
   : e?.message ?? String(e));
 
 // Partners whose live liquidity we can show: opened from the partner card and the partner page
-const LP = { ibex: { name: "IBEX", logo: "/assets/partners/ibex.png", page: "/checks/ibex" } };
+// (IBEX has its own pages; any other partner with a token gets the same panel from /api/checks/partner/<slug>)
+const LP = { ibex: { name: "IBEX", logo: "/assets/partners/ibex.png", page: "/checks/ibex", pools: "/api/checks/ibex/pools", vault: "/api/checks/ibex", note: "Adds to the pools IBEX lists on Robinhood Chain" } };
+function lpFor(p) {
+  if (!p?.token || (p.status && p.status !== "live")) return null;
+  return LP[p.slug] ??= { name: p.name, logo: p.logo, page: `/partners?c=${encodeURIComponent(p.slug)}`, pools: `/api/checks/partner/${encodeURIComponent(p.slug)}`, note: `Adds to pools with $${p.symbol ?? p.name} on Robinhood Chain` };
+}
 const lpNum = (v) => v == null ? "" : Number(v).toLocaleString("en-US", v >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 4 });
 function openLp(slug) {
   const P = LP[slug]; if (!P || $("dialog.lpx")) return;
   const d = document.createElement("dialog"), tx = (h) => `https://robinhoodchain.blockscout.com/tx/${esc(h)}`;
   d.className = "lpx"; d.setAttribute("aria-label", `${P.name} liquidity, live`);
-  d.innerHTML = `<div class="lpx-h"><img src="${P.logo}" alt=""><div><h2>${P.name} liquidity, live</h2><p>Adds to the pools ${P.name} lists on Robinhood Chain</p></div>
+  const here = location.pathname + location.search === P.page;
+  d.innerHTML = `<div class="lpx-h">${P.logo ? `<img src="${esc(P.logo)}" alt="">` : ""}<div><h2>${esc(P.name)} liquidity, live</h2><p>${esc(P.note)}</p></div>
       <button type="button" class="lpx-x" data-x aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
     <div class="lpx-b" tabindex="-1"><p class="lpx-e">Reading the pools…</p></div>
-    <div class="lpx-f"><a class="b b-dark" href="${P.page}">See all →</a></div>`;
+    ${here ? "" : `<div class="lpx-f"><a class="b b-dark" href="${esc(P.page)}">${P.vault ? "See all →" : "Board →"}</a></div>`}`;
   const meter = (n) => { const q = n?.status === "agreed" ? 3 : Math.min(3, n?.answered ?? 0);
     return `<span class="lpx-m${n?.status === "agreed" ? " ok" : n?.status === "different" ? " no" : ""}"><i></i><i></i><i></i>`.replace(/<i>/g, (() => { let k = 0; return () => (k++ < q ? '<i class="on">' : "<i>"); })()) + `<em>${!n ? "not checked" : n.status === "agreed" ? "3 of 3 agree" : n.status === "different" ? "nodes differ" : `${q} of 3`}</em></span>`; };
   const draw = async () => {
-    const [a, b] = await Promise.all([api(`/api/checks/${slug}/pools`).catch(() => null), api(`/api/checks/${slug}`).catch(() => null)]);
+    const [a, b] = await Promise.all([api(P.pools).catch(() => null), P.vault ? api(P.vault).catch(() => null) : null]);
     const box = $(".lpx-b", d); if (!d.open) return;
     if (!a?.pools && !b?.txs) { if ($(".lpx-e", box)) box.innerHTML = `<p class="lpx-e">Could not read the pools right now. Trying again in a few seconds.</p>`; return; }
     const by = new Map((a?.pools ?? []).map((p) => [p.id, p])), top = (a?.pools ?? []).slice(0, 5), big = Math.max(1, ...top.map((p) => p.adds));
+    const addRow = (x) => { const q = by.get(x.pool) ?? { s0: P.name, s1: "pool" };
+      return `<li><a href="${tx(x.tx)}" target="_blank" rel="noopener"><b>${q.s0 && q.s0 !== "?" && q.s1 !== "?" ? `${esc(q.s0)} / ${esc(q.s1)}` : `${esc(P.name)} pool`}</b><span>${[x.a0 ? `${lpNum(x.a0)} ${esc(q.s0)}` : "", x.a1 ? `${lpNum(x.a1)} ${esc(q.s1)}` : ""].filter(Boolean).join(" + ") || "Liquidity added"} · ${ago(x.time)}</span></a>${meter(x.nodes)}</li>`; };
     const seen = (b?.txs ?? []).filter((t) => t.nodes?.status === "agreed").slice(0, 4);
     box.innerHTML = `${a?.pools ? `<div class="lpx-n"><div><b>${n0(a.adds)}</b><span>adds in ${a.hours} hours</span></div>${a.people == null ? "" : `<div><b>${n0(a.people)}</b><span>${a.people === 1 ? "person" : "people"}</span></div>`}<div><b>${n0(a.pools.length)}</b><span>pools</span></div></div>
       <div class="lpx-p">${top.map((p) => `<div><i style="--s:${Math.max(.5, Math.sqrt(p.adds / big)).toFixed(2)}"><b>${n0(p.adds)}</b></i><span>${esc(p.s0)}<br>${esc(p.s1)}</span></div>`).join("")}</div>` : ""}
-      ${seen.length ? `<h3>Checked by Oxva nodes <small>${n0(b.confirmed)} of ${n0(b.total)} ${P.name} vault transactions</small></h3>
-      <ul>${seen.map((t) => `<li><a href="${tx(t.hash)}" target="_blank" rel="noopener"><b>${esc(t.action)}</b><span>${P.name} vault · ${ago(t.time)}</span></a>${meter(t.nodes)}</li>`).join("")}</ul>` : ""}
+      ${seen.length ? `<h3>Checked by Oxva nodes <small>${n0(b.confirmed)} of ${n0(b.total)} ${esc(P.name)} vault transactions</small></h3>
+      <ul>${seen.map((t) => `<li><a href="${tx(t.hash)}" target="_blank" rel="noopener"><b>${esc(t.action)}</b><span>${esc(P.name)} vault · ${ago(t.time)}</span></a>${meter(t.nodes)}</li>`).join("")}</ul>` : ""}
+      ${a?.proof?.length ? `<h3>Checked by Oxva nodes <small>${n0(a.checked)} in ${a.hours} hours</small></h3>
+      <ul>${a.proof.map(addRow).join("")}</ul>` : ""}
       ${a?.recent?.length ? `<h3>Newest adds <small>nodes check some of them</small></h3>
-      <ul>${a.recent.filter((x) => by.has(x.pool)).slice(0, 6).map((x) => { const q = by.get(x.pool); return `<li><a href="${tx(x.tx)}" target="_blank" rel="noopener"><b>${esc(q.s0)} / ${esc(q.s1)}</b><span>${[x.a0 ? `${lpNum(x.a0)} ${esc(q.s0)}` : "", x.a1 ? `${lpNum(x.a1)} ${esc(q.s1)}` : ""].filter(Boolean).join(" + ")} · ${ago(x.time)}</span></a>${meter(x.nodes)}</li>`; }).join("")}</ul>` : ""}`;
+      <ul>${a.recent.filter((x) => by.has(x.pool)).slice(0, 6).map(addRow).join("")}</ul>` : a?.pools ? `<p class="lpx-e">No one added liquidity in the last ${a.hours} hours.</p>` : ""}`;
   };
   const t = setInterval(() => !document.hidden && draw(), 15_000), shut = () => d.close();
   d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-x]")) shut(); });
@@ -171,14 +181,15 @@ function navRight() {
 }
 
 // ---------------------------------------------------------------- legal pages
-const UPDATED = "17 December 2026";
+const UPDATED = "18 December 2026";
 const LEGAL = {
   "/privacy": { title: "Privacy policy", body: () => `
     <p>Oxva is a shared computer made of ordinary browsers. This page says what the Oxva Node extension and this website collect, why, and what we do not do. It applies to the extension "Oxva Node" and to ${esc(location.host)}.</p>
     <h3>What the extension sends</h3>
     <ul>
       <li><b>A node key.</b> On install the extension makes its own key pair. The private key stays in the extension's storage; the public key and a node id made from it are sent to Oxva.</li>
-      <li><b>Roll call, every 10 minutes while Chrome is open:</b> the node id, the extension version, your browser's user-agent text, a timestamp, a signature, and the answers to its tasks.</li>
+      <li><b>Roll call, every 10 minutes while Chrome is open:</b> the node id, the extension version, your browser's user-agent text, a timestamp and a signature. The answers to its tasks are sent as soon as they are ready.</li>
+      <li><b>For its own window:</b> a signed request for your reward progress, the $OXVA rule, your partner and the node's latest checks.</li>
       <li><b>Your IP address</b> reaches our server with each request, as with any website. We keep only a salted hash of it, to count one node per internet connection and to leave server hosting out of rewards. We do not keep the address itself.</li>
       <li><b>Your country,</b> as a two-letter code that our network provider (Cloudflare) adds to each request. We keep it next to task answers to show, on the public chain status, how fast Robinhood Chain answers from each country. Nothing more precise than the country is kept.</li>
     </ul>
@@ -192,12 +203,12 @@ const LEGAL = {
       <li>A session cookie that keeps you signed in, nodes you link and the names you give them, minutes counted, points, invites and achievements.</li>
     </ul>
     <h3>What we never collect</h3>
-    <p>The extension does not read web pages, tabs, browsing history, cookies, passwords, form data, files, location, or anything you type. It requests only the "storage", "alarms", "idle" (to know whether you are away, never what you do) and "offscreen" (to run Local AI) permissions, and may connect only to this site and the Robinhood Chain RPC.</p>
+    <p>This website, and no other, can ask the extension for its node id, shortened wallet, status and version, and tell it to pause, log out or move to the wallet you are signed in with, so your dashboard can manage the node. Nothing from that is stored. The extension does not read web pages, tabs, browsing history, cookies, passwords, form data, files, location, or anything you type. It requests only the "storage", "alarms", "idle" (to know whether you are away, never what you do) and "offscreen" (to run Local AI) permissions, and may connect only to this site and the Robinhood Chain RPC.</p>
     <h3>How data is used and shared</h3>
     <p>We use this data only to run the network: to count time online, check answers, award points and show your dashboard. The public leaderboard shows shortened wallet addresses and points. We do not sell data, do not use it for advertising, do not use it to decide credit, and do not share it with anyone except where the law requires.</p>
     <p>The use of information received from the Oxva Node extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
     <h3>Keeping and removing data</h3>
-    <p>Press "Turn off" in the extension to stop all requests at once, or remove the extension. Retiring a node on the dashboard stops it counting. To delete your wallet's records, contact us from the address below and sign a message to prove the wallet is yours.</p>
+    <p>Press "Turn off" in the extension to stop all requests at once, or remove the extension. Logging a node out, in the extension or on the dashboard, stops it counting. To delete your wallet's records, contact us from the address below and sign a message to prove the wallet is yours.</p>
     <h3>Changes and contact</h3>
     <p>If what we collect changes, the extension will ask you again before sending anything new. Questions: <a href="mailto:privacy@${esc(location.hostname)}">privacy@${esc(location.hostname)}</a>.</p>` },
   "/terms": { title: "Terms", body: () => `
@@ -217,7 +228,7 @@ const LEGAL = {
     <ul>
       <li>One account per person; up to five nodes per wallet; one counted node per internet connection.</li>
       <li>Nodes on server hosting earn no time.</li>
-      <li>Faking roll calls or answers, automating many browsers, or abusing invites ends in points removed and nodes retired.</li>
+      <li>Faking roll calls or answers, automating many browsers, or abusing invites ends in points removed and nodes removed.</li>
       <li>Invite points come from friends' time online, never from installs alone.</li>
     </ul>
     <h3>Your device</h3>
@@ -655,7 +666,7 @@ async function communityPage(el, slug) {
       </div>
       <div class="pp-rule"><p>${holdRule(p)}${p.token ? ` · <a class="mono" href="https://robinhoodchain.blockscout.com/token/${esc(p.token)}" target="_blank" rel="noopener">${esc(short(p.token))}</a>` : ""}</p>
         ${tok ? `<p class="k">${tok.balance == null ? `Not checked yet. Press Check, or it runs once a day while your node is online.` : `You hold ${amt(tok.balance)} ${esc(tok.symbol ?? "")}${tok.ok ? " · boost on" : p.me?.needOxva && !p.me.oxvaOk && tok.balance >= tok.minBalance ? ` · also hold ${amt(p.me.needOxva)} OXVA in this wallet` : ` · ${amt(tok.minBalance)} needed`}`}</p>` : ""}
-        <div class="acts">${join}${LP[p.slug] ? `<button class="b b-glass" type="button" data-lp="${esc(p.slug)}">Live LP →</button>` : ""}<a class="b b-glass" href="/#install" data-go>Get the extension</a></div>
+        <div class="acts">${join}${lpFor(p) ? `<button class="b b-glass" type="button" data-lp="${esc(p.slug)}">Live LP →</button>` : ""}<a class="b b-glass" href="/#install" data-go>Get the extension</a></div>
         <span class="cmd"><code>${esc(p.link)}</code><button class="copy" type="button" data-copy="${esc(p.link)}">Copy link</button></span></div>
     </div>
     <div class="panel"><div class="ch"><h3>${p.kind === "holder" ? `${sym} holders running nodes` : "Community board"}</h3><span class="k">since ${day(p.boardFrom)}</span></div>
@@ -1199,11 +1210,35 @@ function badgeFace(a) {
   return `<svg class="bf ${a.done ? "on" : ""}" viewBox="0 0 64 64" aria-hidden="true">${dots}<text x="32" y="37" text-anchor="middle">${a.boost ? `+${a.boost}%` : `+${a.points}`}</text></svg>`;
 }
 
+// ---------------------------------------------------------------- the extension in this browser (0.4.0 and later)
+// The page can ask Oxva Node for its id and status, and tell it to pause, log out or move. It never sees the key.
+const EXT_STORE = "hfggckmdgiopmhhcminpeplloijbcinb", EXT_KEY = "oxva_ext";
+let EXT = null;
+function askExt(id, msg, ms) {
+  return new Promise((done) => {
+    const t = setTimeout(() => done(null), ms);
+    const end = (v) => { clearTimeout(t); done(v); };
+    try { chrome.runtime.sendMessage(id, msg, (a) => { void chrome.runtime.lastError; end(a ?? null); }); } catch { end(null); }
+  });
+}
+async function ext(msg, ms = 45_000) {
+  if (!window.chrome?.runtime?.sendMessage) return null;
+  if (!EXT) {
+    for (const id of new Set([localStorage.getItem(EXT_KEY), EXT_STORE])) {
+      if (id && /^[a-p]{32}$/.test(id) && (await askExt(id, { type: "status" }, 1500))?.ok) { EXT = id; break; }
+    }
+    if (!EXT) return null;
+  }
+  return askExt(EXT, msg, ms);
+}
+const sameWallet = (shortened, w) => !!shortened && !!w && shortened.toLowerCase() === short(w).toLowerCase();
+
 const ACT_KIND = { time: "Time", task: "Answer", bonus: "Badge", ai: "AI" };
 
 async function dashboard(el, q, sub = "") {
   if (q.get("ref")) localStorage.setItem(REF_KEY, q.get("ref").slice(0, 12));
-  const link = q.get("link");
+  if (/^[a-p]{32}$/.test(q.get("ext") ?? "")) { localStorage.setItem(EXT_KEY, q.get("ext")); EXT = null; }
+  const link = q.get("link"), switching = q.get("switch") === "1";
   const linkName = (q.get("name") ?? "Chrome").slice(0, 40);
   const linkId = link ? await nodeIdOf(link).catch(() => null) : null;
 
@@ -1212,7 +1247,7 @@ async function dashboard(el, q, sub = "") {
     el.innerHTML = `<section class="hero gate go"><canvas data-sky="day" data-sea="0.45" data-par aria-hidden="true"></canvas><div class="hero-grid"><div class="hero-in">
       <p class="eyebrow">Dashboard</p>
       <h1 class="display"><span class="ln"><span>Connect</span></span><span class="ln"><span>your wallet.</span></span></h1>
-      <p class="lede">${link ? `To link <span class="mono">${esc(linkId ?? "this node")}</span>, sign in with the wallet it should earn for.` : "One signature, no gas. Your nodes and points live under that wallet."}</p>
+      <p class="lede">${switching ? "Sign in with the wallet your node should move to." : link ? `To link <span class="mono">${esc(linkId ?? "this node")}</span>, sign in with the wallet it should earn for.` : "One signature, no gas. Your nodes and points live under that wallet."}</p>
       <div class="acts"><button class="b b-solid b-lg" type="button" data-signin>Connect wallet</button><a class="b b-glass b-lg" href="/#install" data-go>Get the extension</a></div>
       ${hasWallet() ? "" : `<p class="msg err">No wallet found in this browser. Install MetaMask or Rabby, then reload.</p>`}</div></div></section>`;
     return skies(el);
@@ -1239,8 +1274,54 @@ async function dashboard(el, q, sub = "") {
   marks(el);
   const stopBack = skies(el.querySelector(".app"));
 
-  if (link) {
-    const box = $("#linkbox", el);
+  // The node in this browser: link it, move it here, or leave it. Runs on every dashboard tab.
+  let X = null; // what the extension says, or null when it is missing or older than 0.4.0
+  const nodeBox = $("#linkbox", el), clean = () => { if (location.search) history.replaceState(null, "", location.pathname); };
+  let asked = !!link || switching, boxKey = "";
+  function nodeBanner(d) {
+    if (!X) { if (asked && link && !boxKey) { boxKey = "old"; oldLink(); } return; }
+    const here = X.nodeId && d.nodes.some((n) => n.id === X.nodeId), me = `<span class="mono">${esc(short(S.me))}</span>`;
+    const snap = rw?.snapshot && !rw.snapshot.taken && rw.me?.snapshot?.missing?.includes("hours") ? ` To be in the December 24 snapshot, ${me} also needs an hour of its own before then.` : "";
+    let h = "";
+    if (!X.consent) h = asked ? `<h3>Turn the node on first</h3><p>Open Oxva Node in the toolbar and press Agree and start, then come back here.</p>` : "";
+    else if (here && switching && asked) h = `<h3>This node works for ${me}</h3><p>Pick the wallet it should move to. It keeps running until you confirm.</p>
+      <div class="acts"><button class="b b-acc" type="button" data-signin>Choose another wallet</button><button class="b b-glass" type="button" data-nodeno>Keep this one</button></div>`;
+    else if (!here && X.wallet && !sameWallet(X.wallet, S.me) && (asked || !sessionStorage.getItem("oxva_stay"))) h = `<h3>Your node earns for another wallet</h3>
+      <p>It works for <span class="mono">${esc(X.wallet)}</span>. Move it to ${me}? Hours and points already counted stay with the old wallet.${snap}</p>
+      <div class="acts"><button class="b b-acc" type="button" data-nodemove>Move it to ${esc(short(S.me))}</button><button class="b b-glass" type="button" data-nodeno>Leave it</button></div>`;
+    else if (!here && !X.wallet && (asked || !X.loggedOut || !sessionStorage.getItem("oxva_stay"))) h = `<h3>The node in this browser isn't linked</h3>
+      <p>Link it to ${me} and it starts earning. Nothing is signed and no funds move.</p>
+      <div class="acts"><button class="b b-acc" type="button" data-nodemove>Link it to ${esc(short(S.me))}</button><button class="b b-glass" type="button" data-nodeno>Not now</button></div>`;
+    else if (here && asked) { asked = false; clean(); }
+    if (h === boxKey) return;
+    boxKey = h;
+    nodeBox.innerHTML = h ? `<div class="linkbox nodebox">${h}</div>` : "";
+  }
+  async function moveHere(btn) {
+    btn.disabled = true; const was = btn.textContent; btn.textContent = "Linking…";
+    try {
+      const st = await ext({ type: "status" }, 4000);
+      if (!st?.ok || !st.consent) throw new Error("Open Oxva Node in the toolbar, check it is on, and try again.");
+      const name = (q.get("name") ?? "Chrome").slice(0, 40), ref = localStorage.getItem(REF_KEY) ?? undefined;
+      const tie = (pubkey) => api("/api/nodes/link", { body: { pubkey, name, ref } });
+      // a node's hours belong to one wallet, so a node that worked for another wallet continues here under a new id
+      const fresh = async () => { const k = await ext({ type: "next" }); if (!k?.ok) throw new Error(k?.error ?? "Oxva Node did not answer. Try again."); await tie(k.pubkey); };
+      if (st.wallet && !sameWallet(st.wallet, S.me)) await fresh();
+      else try { await tie(st.pubkey); } catch (e) { if (e.status === 409 && /another wallet/.test(e.message)) await fresh(); else throw e; }
+      const done = await ext({ type: "linked" });
+      if (!done?.ok) throw new Error(done?.error ?? "Linked. Open Oxva Node once so it can pick it up.");
+      localStorage.removeItem(REF_KEY); sessionStorage.removeItem("oxva_stay");
+      asked = false; clean();
+      flash(`Your node now earns for ${short(S.me)}.`);
+      await draw();
+    } catch (err) { flash(err.message, true); btn.disabled = false; btn.textContent = was; }
+  }
+  nodeBox.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-nodemove]"); if (m) return void moveHere(m);
+    if (e.target.closest("[data-nodeno]")) { sessionStorage.setItem("oxva_stay", "1"); asked = false; clean(); boxKey = ""; nodeBox.innerHTML = ""; }
+  });
+  function oldLink() {
+    const box = nodeBox;
     if (!linkId) box.innerHTML = `<div class="linkbox glass"><p class="msg err">This link has no valid node key. Press Link to my wallet in the extension again.</p></div>`;
     else {
       box.innerHTML = `<div class="linkbox glass"><p>Link <b>${esc(linkName)}</b> <span class="mono">${esc(linkId)}</span> to <span class="mono">${esc(short(S.me))}</span>? Its points go to this wallet. Nothing is signed and no funds move.</p>
@@ -1598,12 +1679,17 @@ async function dashboard(el, q, sub = "") {
         rows: [["Today", hm(n.todaySec)], ["Total", hm(n.totalSec)], ["Right", n0(n.tasksOk)], ["Wrong", n0(n.tasksBad)]],
         log: n.lastCall ? `Last roll call ${ago(n.lastCall)}${n.version ? ` · v${n.version}` : ""}` : "Waiting for the first roll call" })}
       ${nodeRec(n.record)}
-      <div class="acts2"><button class="b b-glass b-sm" type="button" data-rename="${esc(n.id)}">Rename</button><button class="b b-glass b-sm b-danger" type="button" data-retire="${esc(n.id)}">Retire</button></div></div>`).join("")}
+      ${X?.nodeId === n.id ? `<div class="acts2 this"><span class="nd-here">This browser</span>
+        <button class="b b-glass b-sm" type="button" data-npause="${X.status === "paused" ? "0" : "1"}">${X.status === "paused" ? "Resume" : "Pause"}</button>
+        <button class="b b-glass b-sm" type="button" data-rename="${esc(n.id)}">Rename</button>
+        <button class="b b-glass b-sm" type="button" data-nswitch>Switch wallet</button>
+        <button class="b b-glass b-sm b-danger" type="button" data-nlogout>Log out</button></div></div>`
+      : `<div class="acts2"><button class="b b-glass b-sm" type="button" data-rename="${esc(n.id)}">Rename</button><button class="b b-glass b-sm b-danger" type="button" data-retire="${esc(n.id)}">Log out</button></div></div>`}`).join("")}
       ${d.nodes.length < d.maxNodes ? `<a class="node-add" href="/#install" data-go><b>+</b><span>Add a browser</span><em>${d.maxNodes - d.nodes.length} place${d.maxNodes - d.nodes.length === 1 ? "" : "s"} left</em></a>` : ""}</div>`
       : `<section class="card nonode"><h3>No node on <span class="mono">${esc(short(S.me))}</span></h3>
-        <p><b>Extension already online?</b> Its node belongs to another wallet. Sign in with the wallet you linked it to.</p>
-        <button class="b b-dark" type="button" data-signin>Use another wallet</button>
-        <p>New here? <a href="/#install" data-go><u>Install the extension</u></a>, then press Link to my wallet in it.</p></section>`}`;
+        ${X ? (X.consent ? `<p>Oxva Node is installed in this browser.</p><button class="b b-acc" type="button" data-nodemove>Use it with this wallet</button>` : `<p>Oxva Node is installed but off. Open it in the toolbar and press Agree and start.</p>`) : `<p><b>Extension already online?</b> Its node works for another wallet. Open Oxva Node, press the wallet at the top, then Switch wallet.</p>
+        <button class="b b-dark" type="button" data-signin>Use another wallet</button>`}
+        ${X ? "" : `<p>New here? <a href="/#install" data-go><u>Install the extension</u></a>, then press Link to my wallet in it.</p>`}</section>`}`;
   }
 
   function ai(d) {
@@ -1679,7 +1765,7 @@ async function dashboard(el, q, sub = "") {
           : `<button class="b b-dark" type="button" data-hold>Check my tokens</button><p class="ps-hint">Hold ${need ? `${amt(need)} OXVA + ` : ""}${amt(t.minBalance)} ${esc(t.symbol ?? "")} in this wallet to turn the boost on.</p>`)
         : `<button class="b ${canSwitch ? "b-dark" : "b-glass"}" type="button" data-choose="${esc(t.slug)}"${canSwitch ? "" : " disabled"}>${canSwitch ? `Run my node with $${esc(t.symbol ?? t.name)}` : wait}</button>`;
       return `<article class="ps-card${on ? " sel" : ""}${on && !live ? " off" : ""}">${on ? `<span class="ps-tag${live ? "" : " off"}">${live ? "BOOST ON" : "PICKED"}</span>` : ""}
-        ${LP[t.slug] ? `<button class="ps-top ps-lp" type="button" data-lp="${esc(t.slug)}" aria-label="${esc(t.name)}: see live liquidity">` : `<div class="ps-top">`}${coin(t)}<span><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></span>${LP[t.slug] ? "</button>" : "</div>"}
+        ${lpFor(t) ? `<button class="ps-top ps-lp" type="button" data-lp="${esc(t.slug)}" aria-label="${esc(t.name)}: see live liquidity">` : `<div class="ps-top">`}${coin(t)}<span><b>${esc(t.name)}</b><span class="mono">$${esc(t.symbol ?? "")} · ${esc(short(t.token))}</span></span>${LP[t.slug] ? "</button>" : "</div>"}
         <p class="ps-boost">+${(m.soloBoost || 0) + t.boost}%<small>time points</small></p>
         <div class="ps-req">${need ? oxLine : ""}
           <div><i>${amt(t.minBalance)} ${esc(t.symbol ?? "")}</i>${t.balance == null ? `<span class="mute">not checked</span>` : okMark(enough, enough ? amt(t.balance) : `${amt(t.balance)} / ${amt(t.minBalance)}`)}</div>
@@ -1760,6 +1846,9 @@ async function dashboard(el, q, sub = "") {
       if (e.status === 401) { S.me = null; render(); return; }
       page.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return;
     }
+    X = await ext({ type: "status" }, 1500);
+    if (!X?.ok) X = null;
+    nodeBanner(d);
     if (sub === "rewards") stk = await api("/api/stocks").catch(() => stk);
     if (sub === "developers") dv = await api("/api/dev").catch(() => null);
     const html = sub === "rewards" ? rewards(d) : sub === "nodes" ? nodes(d) : sub === "ai" ? ai(d) : sub === "invite" ? invite(d) : sub === "partners" ? await partnersTab(d) : sub === "leaderboard" ? await board(d) : sub === "developers" ? devTab(dv) : sub === "owner" && rw?.owner ? owner(rw) + await partnersAdmin() : home(d);
@@ -1798,9 +1887,21 @@ async function dashboard(el, q, sub = "") {
     if (pe) { if (!confirm(`End the ${pe.dataset.pend} campaign now? Its boost stops; members and history stay.`)) return; await api(`/api/partners/${pe.dataset.pend}/end`, { method: "POST" }).then(draw, (err) => flash(err.message, true)); return; }
     const pc = e.target.closest("[data-pcopy]");
     if (pc) { navigator.clipboard.writeText(pc.dataset.pcopy).then(() => flash("Partner link copied"), () => flash(pc.dataset.pcopy)); return; }
+    const mv = e.target.closest("[data-nodemove]");
+    if (mv) { await moveHere(mv); return; }
+    const np = e.target.closest("[data-npause]");
+    if (np) { np.disabled = true; const a = await ext({ type: "pause", paused: np.dataset.npause === "1" }); flash(a?.ok ? (a.status === "paused" ? "Node paused. No hours count until you resume." : "Node resumed.") : a?.error ?? "Oxva Node did not answer. Try again.", !a?.ok); await draw(); return; }
+    if (e.target.closest("[data-nswitch]")) { history.replaceState(null, "", `${location.pathname}?switch=1`); render(); return; }
+    const nl = e.target.closest("[data-nlogout]");
+    if (nl) {
+      if (!confirm("Log out the node in this browser? It stops earning. Hours and points already counted stay with this wallet.")) return;
+      nl.disabled = true; const a = await ext({ type: "logout" });
+      if (a?.ok) sessionStorage.setItem("oxva_stay", "1");
+      flash(a?.ok ? "Node logged out." : a?.error ?? "Oxva Node did not answer. Try again.", !a?.ok); await draw(); return;
+    }
     const r = e.target.closest("[data-retire]");
     if (r) {
-      if (!confirm(`Retire ${r.dataset.retire}? It stops earning and frees a place. Its points stay yours.`)) return;
+      if (!confirm(`Log out ${r.dataset.retire}? It stops earning and frees a place. Its hours and points stay with this wallet.`)) return;
       await api(`/api/nodes/${r.dataset.retire}/retire`, { method: "POST" }).then(draw, (err) => flash(err.message, true));
       return;
     }

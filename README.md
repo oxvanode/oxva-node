@@ -20,7 +20,14 @@ local model. Link a wallet on Robinhood Chain and the node earns points for upti
 ## What the extension does
 
 - Creates a P-256 node key, stored in `chrome.storage`; every check-in is signed.
-- Signed check-in (roll call) every 10 minutes; each minute online earns points.
+- Signed check-in (roll call) every 10 minutes; each minute online earns points. Answers to tasks
+  are sent as soon as they are ready.
+- Shows the linked wallet, counted hours, estimated USDG, the $OXVA rule and the node's latest checks
+  ("PONS liquidity add, 3 of 3 agree"). These are estimates until the month's list is published.
+- Switch wallet or log out from the popup or the dashboard. Hours and points already counted stay with
+  the old wallet; the new wallet gets a new node key.
+- Lets `https://oxva.cloud`, and no other site, see the node's id, shortened wallet, status and version,
+  and pause it, log it out or move it to another wallet (`externally_connectable`). The site never gets the key.
 - Tasks are read-only Robinhood Chain checks: `rpc` (a timed `eth_blockNumber` read, judged against
   the chain head at the moment the node read it: about 5 s behind to 10 s ahead counts) and `block`
   (the hash of an older, settled block; the majority answer counts).
@@ -28,9 +35,13 @@ local model. Link a wallet on Robinhood Chain and the node earns points for upti
   never does mining-like work. With Local AI on, a node can also take `embed` tasks.
 - Local AI (optional): runs a small model in the browser with transformers.js + onnxruntime-web
   (`vendor/`), WebGPU when available.
+- `block` tasks include liquidity added to partner pools, with partners taking turns. Only part of those
+  adds is checked; https://oxva.cloud/partners shows which.
 - Wallet linking signs a text message only. No transactions, no wallet keys.
 
 It never reads your pages, tabs, history, passwords or cookies, and never mines.
+
+This is version 0.4.0. The Chrome Web Store may still serve an earlier one while Google reviews it.
 
 ## Track record
 
@@ -173,6 +184,7 @@ cd contracts && forge test                       # both contracts; needs Foundry
 Both run on GitHub for every push. The extension tests run the real `background.js` against a fake
 browser and network. They check that nothing is sent before consent, check-ins are signed and the key
 never leaves, Pause and Turn off really stop the node, tasks for other hosts or methods are refused,
+only oxva.cloud can talk to the node, logging out and switching wallet do what they say,
 and the store package asks for no extra permissions.
 
 ## Partnerships
