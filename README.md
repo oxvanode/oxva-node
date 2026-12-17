@@ -83,9 +83,9 @@ USDG is worked out per day (UTC), by the $OXVA a wallet holds and its counted ho
 
 | You hold | Full day | Full month |
 |---|---|---|
-| 10,000,000 $OXVA | $0.17 | up to $5 |
-| 20,000,000 $OXVA | $0.33 | up to $10 |
-| 50,000,000 $OXVA | $0.83 | up to $25 |
+| 10,000,000 $OXVA | about $0.17 | up to $5 |
+| 20,000,000 $OXVA | about $0.33 | up to $10 |
+| 50,000,000 $OXVA | about $0.83 | up to $25 |
 
 - A full day is 20 counted hours; fewer hours earn the same share. There is no monthly minimum.
 - The lowest balance of the day sets that day's tier. Sell and that day drops with it; buy back and
@@ -125,8 +125,9 @@ node runners rely on Oxva for who is on it. It is public on chain.
 - **Stock Tokens:** a reward can be swapped from your own wallet into NVDA, AAPL or AMZN Stock
   Tokens through LI.FI (not for U.S. persons or some regions). Oxva never holds Stock Tokens.
 - **Holder boosts (points only):** 500,000 $OXVA adds +5% time points; a partner token or a Stock
-  Token (0.05 of NVDA, AAPL or AMZN) adds +5% more, counted once. At most +10%. From January 1 the partner or Stock Token part is +15%
+  Token (0.05 of NVDA, AAPL or AMZN) adds +5% more, counted once. At most +10%. From January 1 the partner or Stock Token part is +15% (at most +20%)
   and needs $100 worth of the token; it stops when the value falls under $80, or when you sell below $100.
+  Balances are read once a day while a node runs; from January 1 this bonus follows every transfer within seconds.
 
 ## Developers
 
@@ -191,7 +192,7 @@ and the store package asks for no extra permissions.
 
 Oxva is open to working with projects on Robinhood Chain.
 
-- **Holder boost:** holders of your token (and 500,000 $OXVA) earn +5% more time points on Oxva (balance read on Robinhood Chain daily)
+- **Holder boost:** holders of your token (and 500,000 $OXVA) earn +5% more time points on Oxva (balance read on Robinhood Chain daily; from January 1 the $100 bonus follows transfers within seconds)
 - **Community board:** your own partner link and a leaderboard for your users, at oxva.cloud/partners
 - **Joint rewards:** add your token or USDG for the top nodes from your community
 - **Compute:** small AI and data tasks for your agents and apps

@@ -330,9 +330,9 @@ const DOCS = [
     <table class="dx-t">
       <thead><tr><th>You hold</th><th>Full day</th><th>Full month</th></tr></thead>
       <tbody>
-        <tr><td>10,000,000 $OXVA</td><td class="mono">$0.17 a day</td><td class="mono">up to $5 a month</td></tr>
-        <tr><td>20,000,000 $OXVA</td><td class="mono">$0.33 a day</td><td class="mono">up to $10 a month</td></tr>
-        <tr><td>50,000,000 $OXVA</td><td class="mono">$0.83 a day</td><td class="mono">up to $25 a month</td></tr>
+        <tr><td>10,000,000 $OXVA</td><td class="mono">about $0.17 a day</td><td class="mono">up to $5 a month</td></tr>
+        <tr><td>20,000,000 $OXVA</td><td class="mono">about $0.33 a day</td><td class="mono">up to $10 a month</td></tr>
+        <tr><td>50,000,000 $OXVA</td><td class="mono">about $0.83 a day</td><td class="mono">up to $25 a month</td></tr>
       </tbody>
     </table>
     <ul class="dx-list">
@@ -357,11 +357,11 @@ const DOCS = [
       <div><dt>$OXVA alone</dt><dd>500,000 $OXVA: +5% time points</dd></div>
       <div><dt>With a partner</dt><dd>Plus the partner's token: +5% more</dd></div>
       <div><dt>With a Stock Token</dt><dd>Or a Stock Token: the same +5% more</dd></div>
-      <div><dt>Most at once</dt><dd>+10%. A partner token and a Stock Token count once</dd></div>
+      <div><dt>Most at once</dt><dd>+10%, and +20% from January 1. A partner token and a Stock Token count once</dd></div>
     </dl>
     <ul class="dx-list">
       <li><b>Pick one partner</b> in the dashboard under Partnership. Your node time counts on its board; you can switch once a day.</li>
-      <li><b>Balances</b> are read from Robinhood Chain once a day while your node runs. Sell and the boost stops at the next read.</li>
+      <li><b>Balances</b> are read from Robinhood Chain once a day while your node runs. From January 1 the partner bonus follows every transfer within seconds: sell below $100 and it stops at once.</li>
       <li><b>From January 1</b> the partner bonus is +15% and takes $100 worth of the partner's token. It stops under $80, or when you sell below $100.</li>
       <li><b>Boosts raise points only.</b> They help on the leaderboard and partner boards, not monthly USDG.</li>
     </ul>
