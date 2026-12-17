@@ -286,7 +286,7 @@ const DOCS = [
   ["builders", "For builders", `
     <ul class="dx-list">
       <li><b>RPC data.</b> Read live Robinhood Chain RPC readings from <a href="/api/status" target="_blank" rel="noopener"><code>/api/status</code></a>.</li>
-      <li><b>Developer API (beta).</b> Send read-only checks to the network and get every node's answer and which ones agreed. Free in beta: <a href="/developers" data-go>oxva.cloud/developers</a>.</li>
+      <li><b>Developer API.</b> Send read-only checks to the network and get every node's answer and which ones agreed. Free, with daily limits: <a href="/developers" data-go>oxva.cloud/developers</a>.</li>
       <li><b>Holder boosts.</b> Projects on Robinhood Chain can run a holder boost and a community board, see <a href="#partners">Partners</a>.</li>
     </ul>`],
   ["open", "Open source", `
@@ -408,12 +408,12 @@ const DEVDOCS = [
       <div><dt>Unfinished</dt><dd>20 per key</dd></div>
     </dl>
     <p>Quotas reset at 00:00 UTC. Request bodies are capped at 2 KB. Each target host gets at most 30 checks every 10 minutes from the whole network, so Oxva can never flood an endpoint. Endpoints must be <b>https</b> on a public host name; IP addresses, private and local hosts are refused.</p>
-    <p class="dv-beta"><b>Developer beta.</b> Free while in beta. Paid tasks arrive in Stage 2.</p>`],
+    <p class="dv-beta"><b>Free to use</b> within the limits above. Paid tasks for heavier work arrive in Stage 2.</p>`],
 ];
 function developersPage(el) {
   el.innerHTML = `
   <section class="dx dv">
-    <header class="dx-head"><p class="eyebrow">Developers · beta</p><h1 class="h2">Checks you can verify.</h1>
+    <header class="dx-head"><p class="eyebrow">Developers</p><h1 class="h2">Checks you can verify.</h1>
       <p class="lede">A small REST API. Real browsers run your read-only checks on Robinhood Chain, and you see which nodes agreed.</p>
       <div class="acts"><a class="b b-solid" href="/dashboard/developers" data-go>Get an API key</a><button class="b b-glass" type="button" data-jump="start">Quickstart</button></div></header>
     <div class="dx-grid">
@@ -806,7 +806,7 @@ const USES = [
     [["3", "nodes per task"], ["2 of 3", "must agree"], ["≈5 s", "head window"]]],
   ["Read the chain", "Nodes read Robinhood Chain from many homes at once. <b>Together they see the chain from everywhere</b>, not one data center.",
     [["Block", "height, today"], ["Median", "kept as answer"], ["24h", "latency per node"]]],
-  ["Build", "Developer beta: <b>send your own read-only checks</b> through a small API at <a href=\"/developers\" data-go>/developers</a>. Paid tasks arrive in Stage 2.",
+  ["Build", "Developer API: <b>send your own read-only checks</b> through a small API at <a href=\"/developers\" data-go>/developers</a>. Paid tasks arrive in Stage 2.",
     [["Stage 2", "paid tasks"], ["Stage 3", "deploy from CLI"], ["WASM", "sandboxed"]]],
   ["Everyone", "A laptop on the kitchen table counts the same as a desk in an office. <b>One connection, one clock.</b>",
     [["5", "devices per wallet"], ["1", "clock per connection"], ["0", "for server IPs"]]],
@@ -1151,8 +1151,8 @@ async function dashboard(el, q, sub = "") {
     if (!v) return `${head("Developers", "API keys")}<p class="empty">Could not load your keys. Try again.</p>`;
     const live = v.keys.filter((k) => !k.revoked);
     const st = { done: "Done", failed: "No agreement", running: "Running", queued: "Queued" };
-    return `${head("Developers · beta", "API keys", `<a class="b b-glass" href="/developers" data-go>Read the docs</a>`)}
-    <p class="lede-s">Send read-only checks to Oxva nodes and verify what they return. Free in beta: ${n0(v.limits.perDay)} tasks a day per key. Paid tasks arrive in Stage 2.</p>
+    return `${head("Developers", "API keys", `<a class="b b-glass" href="/developers" data-go>Read the docs</a>`)}
+    <p class="lede-s">Send read-only checks to Oxva nodes and verify what they return. Free: ${n0(v.limits.perDay)} tasks a day per key. Paid tasks arrive in Stage 2.</p>
     ${newKey ? `<section class="card wide dv-new"><span class="k">Your new key · copy it now, it is not shown again</span>
       <div class="dv-key"><code>${esc(newKey)}</code><button class="b b-acc b-sm" type="button" data-copy="${esc(newKey)}">Copy</button></div>
       <p class="s">Keep it secret: anyone with it can use your quota. Revoke it here if it leaks.</p></section>` : ""}

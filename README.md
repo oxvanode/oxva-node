@@ -69,7 +69,7 @@ published to the `OxvaRewards` contract and the wallet claims it from the dashbo
 - **Holder boosts (points only):** 500,000 $OXVA adds +5% time points; a partner token or a Stock
   Token (0.05 of NVDA, AAPL or AMZN) adds +5% more, counted once. At most +10%.
 
-## Developers (beta)
+## Developers
 
 Projects can send checks to the network and get back answers that several nodes agree on.
 
@@ -80,7 +80,7 @@ Projects can send checks to the network and get back answers that several nodes 
   browsers in several countries) and `embed` (text to a 384-number vector on Local AI nodes)
 - Each task runs on 3 nodes from 3 different wallets; agreement decides, and the response shows
   every node's answer, verdict, latency and country
-- Free while in beta, with daily limits. Paid tasks arrive in Stage 2.
+- Free to use, with daily limits. Paid tasks for heavier work arrive in Stage 2.
 
 ## Run it locally
 
