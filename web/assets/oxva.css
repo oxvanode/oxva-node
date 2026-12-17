@@ -1034,3 +1034,6 @@ svg[data-mark] { overflow: visible; }
 /* no node on the signed-in wallet */
 .nonode h3 { margin: 0; font-size: 20px; font-weight: 600; } .nonode h3 .mono { font-size: 18px; } .nonode p { margin: 10px 0 0; color: var(--ink2); font-size: 15px; max-width: 60ch; } .nonode p b { color: var(--ink); } .nonode .b { margin-top: 18px; } .nonode .b + p { margin-top: 18px; font-size: 14px; }
 .lnk.on-dark, .lnk.on-dark:hover { color: #fff; }
+/* Rewards: USDG first, the optional swap last */
+.rw-top { display: grid; gap: 16px; margin-bottom: 16px; }
+.rw-top .hm-usdg, .rw-top .tr { margin-top: 0; }

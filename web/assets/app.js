@@ -1308,15 +1308,15 @@ async function dashboard(el, q, sub = "") {
   };
   function stockCard() {
     if (!stk) return "";
-    if (!stk.allowed) return `<section class="card wide sk sk-off"><div class="ch"><h3>Take your reward as a Stock Token</h3></div>
+    if (!stk.allowed) return `<section class="card wide sk sk-off"><div class="ch"><h3>Optional: swap your USDG</h3></div>
       <p class="s">Stock Tokens are not available in your region. Your monthly reward stays in USDG.</p></section>`;
     const claimable = rw?.me?.claimable ?? 0;
     if (stockAmt == null) stockAmt = stockDefault();
     const name = stockBasket ? "basket" : stockPick;
     const B = stk.basket;
     return `<section class="card wide sk">
-      <div class="ch"><h3>Take your reward as a Stock Token</h3><span class="k">${claimable > 0 ? `${usd(claimable)} USDG ready to claim` : stk.usdg != null ? `${usd(stk.usdg)} USDG in your wallet` : "USDG in your wallet"}</span></div>
-      <p class="s sk-lede">Your monthly reward is paid in USDG. Keep it, or swap it for a Stock Token in the same step, from your own wallet.</p>
+      <div class="ch"><h3>Optional: swap your USDG</h3><span class="k">${claimable > 0 ? `${usd(claimable)} USDG ready to claim` : stk.usdg != null ? `${usd(stk.usdg)} USDG in your wallet` : "USDG in your wallet"}</span></div>
+      <p class="s sk-lede">Your reward is USDG, and you can simply keep it. If you want, swap it for a Stock Token here, from your own wallet.</p>
       <div class="sk-grid">
         <div>
           <div class="sk-pick">${stk.tokens.map((t) => `<button type="button" class="sk-t ${!stockBasket && t.sym === stockPick ? "on" : ""}" data-spick="${esc(t.sym)}"><b>${esc(t.sym)}</b><span>${esc(t.name)}</span></button>`).join("")}</div>
@@ -1333,7 +1333,6 @@ async function dashboard(el, q, sub = "") {
           <label class="sk-ok"><input type="checkbox" id="sk-agree" ${stockAgree ? "checked" : ""}><span>I am not a U.S. person, and I am not in Canada, the UK, Switzerland or a sanctioned country.</span></label>
           <div class="sk-btns">
             <button type="button" class="b b-acc" data-sx ${stockBusy ? "disabled" : ""}>${claimable > 0 ? `Claim as ${esc(name)}` : `Swap to ${esc(name)}`}</button>
-            ${claimable > 0 ? `<button type="button" class="b b-glass" data-claim>Claim as USDG</button>` : ""}
           </div>
           <p class="s sk-gas">Robinhood Chain · one approval, then one swap${stockBasket ? " per token" : ""} · you pay a little gas in ETH</p>
         </div>
@@ -1508,8 +1507,8 @@ async function dashboard(el, q, sub = "") {
     const pct = nx ? Math.min(100, ((d.pointsMonth - r.min) / (nx.min - r.min)) * 100) : 100;
     const top = r.all.at(-1).min;
     const groups = [["start", "Getting started"], ["time", "Time & streaks"], ["tasks", "Answers"], ["invites", "Invites"]];
-    return `${head("Rewards", "Points, ranks and badges")}
-    ${stockCard()}
+    return `${head("Rewards", "USDG, points and badges")}
+    <div class="rw-top">${usdgCard(rw)}</div>
     <div class="grid3">
       <section class="card sky-mini"><canvas data-sky="day" data-sea="0.55" data-seed="5" aria-hidden="true"></canvas>
         <span class="k">All-time points</span><b class="big">${n0(d.points)}</b>
@@ -1531,7 +1530,8 @@ async function dashboard(el, q, sub = "") {
     <section class="card wide"><div class="ch"><h3>Badges</h3><span class="k">${d.achievements.filter((a) => a.done).length} of ${d.achievements.length} · given automatically</span></div>
       ${groups.map(([g, t]) => `<h4 class="bg-h">${t}</h4><div class="badges">${d.achievements.filter((a) => a.group === g).map((a) => `
         <div class="badge ${a.done ? "done" : ""}">${badgeFace(a)}<div><b>${esc(a.name)}</b><span>${esc(a.note)}</span>
-          <em>${a.done ? `Earned ${ago(a.at)}` : [a.boost ? `+${a.boost}% boost` : "", a.points ? `+${n0(a.points)} points` : ""].filter(Boolean).join(" · ")}</em></div></div>`).join("")}</div>`).join("")}</section>`;
+          <em>${a.done ? `Earned ${ago(a.at)}` : [a.boost ? `+${a.boost}% boost` : "", a.points ? `+${n0(a.points)} points` : ""].filter(Boolean).join(" · ")}</em></div></div>`).join("")}</div>`).join("")}</section>
+    ${stockCard()}`;
   }
 
   // Track record: score, tier, accuracy, uptime. Shown on Nodes (per node and for the wallet) and on Home.
