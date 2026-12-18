@@ -16,6 +16,7 @@ local model. Link a wallet on Robinhood Chain and the node earns points for upti
 - X: https://x.com/oxvanode_
 - Contact: hello@oxva.cloud
 - Builder page: [HEY Research Lab](https://heyresearch.xyz/project/oxva-0eefdb)
+- HEY records, checked by nodes: https://oxva.cloud/checks/hey (every deploy and verified-source record HEY publishes on Robinhood Chain, read back from the chain, then confirmed by three nodes)
 
 ## What the extension does
 

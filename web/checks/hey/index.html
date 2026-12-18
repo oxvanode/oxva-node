@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HEY Research records, checked · Oxva</title>
+<meta name="description" content="Contract deployments HEY Research publishes for Robinhood Chain projects, re-checked on chain by Oxva and by three Oxva nodes.">
+<meta name="theme-color" content="#f6f7f8">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxva">
+<meta property="og:title" content="HEY Research records, checked · Oxva">
+<meta property="og:description" content="Contract deployments HEY Research publishes for Robinhood Chain projects, re-checked on chain by Oxva and by three Oxva nodes.">
+<meta property="og:image" content="https://oxva.cloud/assets/og.png?v=2">
+<meta property="og:url" content="https://oxva.cloud/checks/hey">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@oxvanode_">
+<meta name="twitter:image" content="https://oxva.cloud/assets/og.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/assets/oxva.css?v=43">
+<style>
+.nav{position:absolute}
+.hy{--g:#14794c;--r:#b3301f;--d:#6a655c;--l:rgba(70,55,30,.13)}
+.hy-top{overflow:hidden;background:#f1ede6;padding:clamp(104px,13vh,132px) var(--gut) clamp(40px,6vw,64px)}
+.hy-top>div{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:clamp(30px,5vw,80px);align-items:center}
+.hy-top>div>div:first-child{min-width:0}
+/* the evidence slip: HEY's record printed on paper, Oxva's checks ticked under it, then stamped */
+.sl-w{position:relative;height:640px;user-select:none;-webkit-user-select:none;touch-action:pan-y}.sl.top{cursor:grab}.sl.drag{transition:none!important;cursor:grabbing}.sl.fly{transition:transform .45s cubic-bezier(.3,.6,.4,1),opacity .45s!important}.sl-hint{position:absolute;right:0;bottom:0;font:400 11.5px var(--mono);color:#6a655c}.sl-cnt{position:absolute;left:0;bottom:0;font:400 11.5px var(--mono);color:#6a655c}
+.sl{position:absolute;left:0;right:0;top:34px;transition:transform .7s cubic-bezier(.2,.8,.2,1),filter .7s,opacity .7s;background:#fbf8f1;color:#17140f;font:400 12.5px/1.55 var(--mono);padding:24px 26px 30px;border-radius:4px 4px 0 0;
+  box-shadow:0 1px 0 rgba(70,55,30,.08),0 30px 50px -30px rgba(84,64,36,.5);transform:translate(var(--x,0),var(--y,0)) rotate(var(--rot,-1.2deg)) scale(var(--sc,1));transform-origin:50% 85%;
+  --zig:radial-gradient(circle at 7px 100%,transparent 6px,#fbf8f1 6.5px);
+  background-image:repeating-linear-gradient(0deg,transparent 0 23px,rgba(70,55,30,.035) 23px 24px)}
+.sl::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:7px;background:var(--zig);background-size:14px 7px;background-repeat:repeat-x}
+.sl-slot{position:absolute;left:-14px;right:-14px;top:22px;height:14px;border-radius:7px;background:#2a2621;box-shadow:inset 0 2px 3px rgba(0,0,0,.5);z-index:2}
+.sl-h{display:flex;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6a655c;padding-bottom:10px;border-bottom:1px solid rgba(70,55,30,.18)}
+.sl-p{margin:12px 0 10px;font:600 22px/1.1 "Instrument Sans",system-ui,sans-serif;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:1px 10px}.sl dt{color:#6a655c}.sl dd{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-cut{margin:14px -26px 12px;border:0;border-top:1.5px dashed rgba(70,55,30,.32)}
+.sl-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6a655c;margin:0 0 6px}
+.sl ul{list-style:none;margin:0;padding:0;display:grid;gap:1px}.sl li{display:flex;gap:10px}.sl li b{width:14px;font-weight:500;color:#c9c1b2}
+.sl li.y b{color:#14794c}.sl li.em,.sl li.em b{color:#9a6400}.sl li.n b{color:#b3301f}.sl li.n{color:#b3301f}
+.sl-nd{margin-top:10px;display:flex;align-items:center;gap:8px;color:#6a655c}.sl-nd i{width:11px;height:11px;border-radius:2px;background:#e6dfd2}.sl-nd i.on{background:#14794c}
+.sl-st{position:absolute;right:20px;bottom:64px;padding:8px 14px;border:3px double currentColor;border-radius:6px;color:#14794c;font:600 15px/1.15 var(--mono);letter-spacing:.06em;text-transform:uppercase;text-align:center;
+  transform:rotate(-9deg);mix-blend-mode:multiply;opacity:0;pointer-events:none;
+  -webkit-mask-image:radial-gradient(circle at 30% 40%,#000 55%,rgba(0,0,0,.75) 70%,#000 85%);mask-image:radial-gradient(circle at 30% 40%,#000 55%,rgba(0,0,0,.75) 70%,#000 85%)}
+.sl-st small{display:block;font-size:10.5px;letter-spacing:.1em;opacity:.85}.sl-st.bad{color:#b3301f}.sl-st.empty{color:#9a6400}.em{color:#9a6400}.fx i.e{background:#d19a2a}.fm.em{color:#9a6400}
+.sl-st.on{opacity:.88;animation:stamp .42s cubic-bezier(.3,1.6,.5,1) both}
+.sl .ln{opacity:0}.sl .ln.on{opacity:1;transition:opacity .25s}
+.sl.old{filter:brightness(.97) saturate(.9)}.sl.gone{opacity:0}
+.sl.print{animation:print 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes print{from{clip-path:inset(0 0 100% 0);translate:0 -40px}to{clip-path:inset(0 0 -20px 0);translate:0 0}}
+@keyframes stamp{0%{transform:rotate(-9deg) scale(1.9);opacity:0}60%{opacity:.95}100%{transform:rotate(-9deg) scale(1);opacity:.88}}
+@media (prefers-reduced-motion:reduce){.sl.print,.sl-st.on{animation:none}.sl{transition:none}.sl .ln{opacity:1}}
+@media (max-width:899px){.sl-hint{right:auto;left:0;bottom:18px}.hy-top>div{grid-template-columns:1fr}.sl-w{height:620px;max-width:420px}}
+.hy-k{font:500 12.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--d)}
+.hy h1{margin:14px 0 0;font-weight:600;font-size:clamp(40px,5vw,72px);letter-spacing:-.05em;line-height:1}
+.hy-l{margin:16px 0 0;max-width:62ch;font-size:clamp(15.5px,1.25vw,18px);line-height:1.5;color:#57524a}
+.hy-s{display:flex;flex-wrap:wrap;gap:16px 40px;margin-top:30px}.hy-s b{display:block;font-size:32px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.hy-s span{font-size:13.5px;color:#57524a}
+.hy-b{max-width:1180px;margin:0 auto;padding:clamp(36px,5vw,64px) var(--gut) 0}
+.hy-3{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,40px);margin:0 0 clamp(36px,5vw,56px)}.hy-3 div{padding-top:16px;border-top:1.5px solid var(--ink)}.hy-3 h3{margin:0 0 6px;font-size:18px;font-weight:600;letter-spacing:-.02em}.hy-3 p{margin:0;font-size:15.5px;line-height:1.5;color:var(--ink2)}
+.xw{background:#fffdf9;color:#17140f;border-radius:18px;font:400 13px/1.5 var(--mono);overflow:hidden;box-shadow:0 0 0 1px rgba(70,55,30,.14),0 40px 70px -40px rgba(84,64,36,.45)}
+.xb{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-bottom:1px solid var(--l);background:#f1ede6;color:var(--d)}.xb>i{width:11px;height:11px;border-radius:50%;background:#d5cebf}.xb>i:first-child{background:var(--acc)}.xb>span{margin-left:8px}.xb>b{margin-left:auto;font-weight:500;color:#17140f}
+.xs{overflow-x:auto}
+table{width:100%;border-collapse:collapse}th{font:400 12px var(--mono);color:var(--d);text-align:left;padding:14px 12px 10px;white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--l);white-space:nowrap;vertical-align:middle}th:first-child,td:first-child{padding-left:26px}th:last-child,td:last-child{padding-right:26px;text-align:right}
+td a{color:#17140f;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(70,55,30,.35)}
+.tm{color:var(--d)}.lv{display:inline-block;width:8px;height:8px;border-radius:50%;background:#14794c;margin-right:8px;vertical-align:1px;animation:lv 1.6s ease-in-out infinite}@keyframes lv{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.lv{animation:none}}.kd{font:500 10.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:#6a655c;border:1px solid rgba(70,55,30,.22);border-radius:3px;padding:1px 5px;margin:0 2px}.sub{display:block;margin-top:2px;font-size:11.5px;color:var(--d)}.ok{color:var(--g)}.no{color:var(--r)}
+.pn{font-family:"Instrument Sans",system-ui,sans-serif;font-size:14.5px;font-weight:500}
+.fx{display:inline-flex;gap:2px;vertical-align:-1px}.fx i{width:9px;height:9px;border-radius:3px;background:var(--g)}.fx i.x{background:var(--r)}
+.fm{display:block;margin-top:2px;font-size:11.5px;color:var(--r);white-space:normal;max-width:200px}#rows td:first-child{white-space:normal;min-width:210px;max-width:290px}#rows td:first-child .kd{white-space:nowrap}
+.yo{appearance:none;border:1px solid var(--l);border-radius:8px;background:#fff;color:#17140f;font:400 12px var(--mono);padding:5px 10px;cursor:pointer}.yo:disabled{cursor:default;opacity:.7}.yo.ok{color:var(--g);border-color:rgba(20,121,76,.35)}.yo.no{color:var(--r);border-color:rgba(179,48,31,.35)}
+.yo:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#none{margin:0;padding:22px 26px;color:var(--d)}
+.hy-n{margin:28px 0 0;max-width:72ch;font-size:15px;line-height:1.55;color:var(--ink2)}.hy-n a{color:inherit}
+.hy-f{max-width:1180px;margin:40px auto 80px;padding:0 var(--gut);display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}.hy-f a{color:inherit}
+@media (max-width:899px){.hy-3{grid-template-columns:1fr}.hy-s b{font-size:26px}}
+@media (prefers-reduced-motion:no-preference){tbody tr{animation:hin .45s calc(var(--r)*30ms) cubic-bezier(.2,.8,.2,1) both}}
+@keyframes hin{from{transform:translateY(-6px);opacity:0}}
+</style>
+</head>
+<body class="hy">
+<header class="nav">
+  <a class="brand" href="/"><svg viewBox="0 0 100 100" aria-hidden="true" data-mark></svg><span>oxva</span></a>
+</header>
+<main>
+  <section class="hy-top"><div><div>
+    <p class="hy-k">Oxva checks · HEY Research</p>
+    <h1>HEY Research records, checked.</h1>
+    <p class="hy-l">HEY Research publishes, all day, when a Robinhood Chain project deploys a contract or verifies its source. Oxva reads each record back from the chain, then three Oxva nodes read its block from their own homes. You can check any row again from your own browser.</p>
+    <div class="hy-s" aria-live="polite">
+      <div><b id="s-total">—</b><span>HEY records read</span></div>
+      <div><b id="s-match">—</b><span>match the chain on every point</span></div>
+      <div><b id="s-nodes">—</b><span>confirmed by three nodes</span></div>
+    </div>
+    </div>
+    <div class="sl-w" id="pile" aria-hidden="true"><div class="sl-slot"></div><span class="sl-cnt" id="pilecnt"></span><span class="sl-hint">drag the top paper ←→</span></div>
+  </div></section>
+
+  <div class="hy-b">
+    <div class="hy-3">
+      <div><h3>What HEY says</h3><p>A project deployed a contract (this transaction, block, deployer and time), or verified a contract's source (these functions and events).</p></div>
+      <div><h3>What Oxva checks</h3><p>A deploy: seven points from the RPC, from the transaction to the contract's code. A verified source: the contract has code and every function HEY lists is in its bytecode.</p></div>
+      <div><h3>What nodes check</h3><p>Three Oxva nodes, in three wallets, read that block's hash on their own. The row is confirmed when all three match.</p></div>
+    </div>
+
+    <div class="xw">
+      <div class="xb"><i></i><i></i><i></i><span>heyresearch.xyz · deploys and verified sources · Robinhood Chain</span><b id="upd">loading</b></div>
+      <div class="xs"><table>
+        <thead><tr><th>Project</th><th>Contract</th><th>Block · published (UTC)</th><th>On chain</th><th>Nodes</th><th>Check</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p id="none" hidden>No HEY records read yet. The first read runs a minute after the server starts.</p>
+    </div>
+
+    <p class="hy-n">HEY Research does not count these results as evidence on its pages: this is Oxva's own public check of HEY's public record. Every row links to HEY's evidence. Data: <a href="/api/checks/hey">/api/checks/hey</a>, read from <a href="https://heyresearch.xyz/developers" target="_blank" rel="noopener">HEY's public API</a>.</p>
+  </div>
+</main>
+<nav class="hy-f"><a href="/">Oxva</a><a href="/checks/ibex">IBEX checks</a><a href="/checks/autonomo">AUTONOMO checks</a><a href="https://heyresearch.xyz/project/oxva-0eefdb" target="_blank" rel="noopener">Oxva on HEY</a><a href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener">GitHub</a></nav>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = (a) => a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
+const n0 = (n) => Number(n ?? 0).toLocaleString("en-US");
+const when = (t) => t ? new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") : "—";
+const SCAN = "https://robinhoodchain.blockscout.com";
+const RPCS = ["https://robinhood.drpc.org", "https://robinhood-rpc.publicnode.com"];
+const NAMES = { found: "transaction", success: "succeeded", block: "block", deployer: "deployer", time: "time", contract: "creates contract", code: "code", functions: "functions" };
+const KEYS = { deploy: ["found", "success", "block", "deployer", "time", "contract", "code"], verified: ["code", "functions"] };
+const keysOf = (it) => KEYS[it.kind] ?? KEYS.deploy;
+
+// the mark in the nav, as on the main site
+const mk = document.querySelector("[data-mark]");
+if (mk) { let h = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; h += `<circle cx="${(50 + 31 * Math.cos(a)).toFixed(2)}" cy="${(50 + 31 * Math.sin(a)).toFixed(2)}" r="6.2" fill="currentColor"/>`; } mk.innerHTML = h + `<circle cx="50" cy="50" r="12" fill="#ff6a2b"/>`; }
+
+let items = [];
+const mineBy = new Map(); // results from this browser, kept across refreshes
+function row(it, i) {
+  const f = it.facts ?? {}, keys = keysOf(it), bad = keys.filter((k) => !f[k]), K = keys.length;
+  const empty = it.kind !== "verified" && bad.length === 1 && bad[0] === "code";
+  const fx = `<span class="fx" title="${esc(keys.map((k) => `${NAMES[k]}: ${f[k] ? "matches" : "differs"}`).join(", "))}">${keys.map((k) => `<i class="${f[k] ? "" : empty ? "e" : "x"}"></i>`).join("")}</span>`;
+  const chain = `${fx} <span class="${it.matches ? "ok" : empty ? "em" : "no"}">${K - bad.length} of ${K}</span>${empty ? `<span class="fm em">empty contract: deployed, no code</span>` : bad.length ? `<span class="fm">differs: ${esc(bad.map((k) => NAMES[k]).join(", "))}</span>` : ""}`;
+  const nd = it.nodes ? `<span class="${it.nodes.status === "agreed" ? "ok" : it.nodes.status === "different" ? "no" : "tm"}">${it.nodes.status === "agreed" ? `${it.nodes.agreed} of 3 agree` : it.nodes.status === "different" ? "different" : `${Math.min(it.nodes.answered, 3)} of 3 answered`}</span>` : `<span class="tm">—</span>`;
+  return `<tr style="--r:${Math.min(i, 30)}">
+    <td><a class="pn" href="${esc(it.project.url)}" target="_blank" rel="noopener">${esc(it.project.name)}</a> <span class="kd">${it.kind === "verified" ? "verified source" : "deploy"}</span> <a class="tm" href="${esc(it.evidence)}" target="_blank" rel="noopener" title="HEY's evidence for this record">evidence</a>${it.kind === "verified" && it.detail ? `<span class="sub">${it.detail.functions} functions · ${it.detail.eventsFound} of ${it.detail.events} events emitted</span>` : ""}</td>
+    <td><a href="${SCAN}/address/${esc(it.address)}" target="_blank" rel="noopener">${esc(short(it.address))}</a></td>
+    <td>${it.tx ? `<a href="${SCAN}/tx/${esc(it.tx)}" target="_blank" rel="noopener">${n0(it.block)}</a>` : n0(it.block)}<span class="sub">${when(it.published)}</span></td>
+    <td>${chain}</td>
+    <td>${nd}</td>
+    <td>${(() => { const m = mineBy.get(it.id); return `<button class="yo${m ? (m.ok ? " ok" : " no") : ""}" type="button" data-i="${i}" aria-label="Check ${esc(it.project.name)} from this browser">${m ? (m.ok ? "Matches" : esc(`Differs: ${m.bad.join(", ")}`)) : "Check"}</button>`; })()}</td>
+  </tr>`;
+}
+
+async function call(method, params) {
+  for (const u of RPCS) {
+    try {
+      const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(12000) });
+      const j = await r.json(); if (j.result !== undefined) return j.result;
+    } catch {}
+  }
+  throw new Error("no RPC answered");
+}
+const lc = (v) => String(v ?? "").toLowerCase();
+async function mineV(it) {
+  const at = "0x" + it.block.toString(16);
+  let c = lc(await call("eth_getCode", [it.address, at])).slice(2);
+  const slot = await call("eth_getStorageAt", [it.address, "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc", at]).catch(() => null);
+  const ia = "0x" + lc(slot).slice(-40);
+  if (/^0x[0-9a-f]{40}$/.test(ia) && !/^0x0{40}$/.test(ia)) c += lc(await call("eth_getCode", [ia, at])).slice(2);
+  const sel = it.detail?.sel ?? [];
+  const f = { code: c.length > 0, functions: c.length > 0 && sel.every((x) => c.includes(x.replace(/^(00)+/, ""))) };
+  const bad = Object.keys(f).filter((k) => !f[k]).map((k) => NAMES[k]);
+  return { ok: !bad.length, bad, facts: f };
+}
+async function mine(it) {
+  if (it.kind === "verified") return mineV(it);
+  const t = await call("eth_getTransactionByHash", [it.tx]);
+  if (!t) return { ok: false, bad: ["transaction"], facts: { found: false } };
+  const [rc, b, code] = await Promise.all([call("eth_getTransactionReceipt", [it.tx]), call("eth_getBlockByNumber", [t.blockNumber, false]), call("eth_getCode", [it.address, "latest"])]);
+  const pub = it.published;
+  const f = {
+    block: parseInt(t.blockNumber, 16) === it.block, deployer: lc(t.from) === lc(it.deployer), success: parseInt(rc?.status, 16) === 1,
+    contract: lc(rc?.contractAddress) === lc(it.address) || (rc?.logs ?? []).some((l) => lc(l.address) === lc(it.address)),
+    code: typeof code === "string" && code.length > 2, time: parseInt(b.timestamp, 16) === pub,
+  };
+  f.found = true;
+  const bad = Object.keys(f).filter((k) => !f[k]).map((k) => NAMES[k]);
+  return { ok: !bad.length, bad, facts: f };
+}
+$("rows").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button.yo"); if (!btn) return;
+  const it = items[Number(btn.dataset.i)]; if (!it?.tx && it?.kind !== "verified") return;
+  btn.disabled = true; btn.className = "yo"; btn.textContent = "Checking…";
+  try { const r = await mine(it); mineBy.set(it.id, r); queuePaper(it, r.facts, it.nodes, "read by your browser"); $("pile").scrollIntoView?.({ block: "nearest", behavior: still ? "auto" : "smooth" }); btn.className = `yo ${r.ok ? "ok" : "no"}`; btn.textContent = r.ok ? "Matches" : `Differs: ${r.bad.join(", ")}`; }
+  catch { btn.textContent = "No RPC, try again"; }
+  btn.disabled = false;
+});
+
+// ------------------------------------------------ the slip
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
+const ORDER = ["found", "success", "block", "deployer", "time", "contract", "code"];
+const SAYV = (it) => ({ code: "the contract has code", functions: `all ${it.detail?.functions ?? ""} functions are in its bytecode` });
+const SAY = { found: "transaction found", success: "transaction succeeded", block: "block matches", deployer: "deployer matches", time: "time matches", contract: "it creates the contract", code: "the contract has code" };
+const KEEP = 6; // papers on the pile
+let printing = Promise.resolve(), printed = 0;
+const seenIds = new Set();
+function restack() {
+  const papers = [...$("pile").querySelectorAll(".sl:not(.gone)")].reverse(); // newest first
+  papers.forEach((p, i) => {
+    p.style.zIndex = String(100 - i);
+    // older papers fan out behind the newest, alternating sides, so the pile reads as many sheets
+    const side = i % 2 ? -1 : 1, k = Math.ceil(i / 2);
+    p.style.setProperty("--y", `${i ? 10 + k * 8 : 0}px`);
+    p.style.setProperty("--x", `${i ? side * (18 + k * 16) : 0}px`);
+    p.style.setProperty("--rot", `${i ? (side * (4 + k * 3.2)).toFixed(2) : -1.2}deg`);
+    p.style.setProperty("--sc", String(i ? 1 - k * 0.03 : 1));
+    p.classList.toggle("old", i > 0);
+    p.classList.toggle("top", i === 0);
+    if (i >= KEEP) { p.classList.add("gone"); setTimeout(() => p.remove(), 800); }
+  });
+}
+async function paper(it, facts, nodes, label) {
+  const pile = $("pile"), el = document.createElement("div");
+  const V = it.kind === "verified", ord = V ? KEYS.verified : ORDER, say = V ? SAYV(it) : SAY, K = ord.length;
+  const bad = ord.filter((k) => !facts[k]);
+  const empty = !V && bad.length === 1 && bad[0] === "code"; // deployed exactly as HEY says, but the contract has no code
+  el.className = "sl";
+  el.innerHTML = `<div class="sl-h"><span>HEY record · ${V ? "verified source" : "deploy"}</span><span>${esc(label)}</span></div>
+    <div class="sl-p ln">${esc(it.project.name)}</div>
+    <dl>${(V ? [["contract", short(it.address)], ["functions", n0(it.detail?.functions)], ["events", `${it.detail?.eventsFound ?? 0} of ${it.detail?.events ?? 0} emitted`], ["read at", n0(it.block)], ["published", when(it.published) + " UTC"]]
+      : [["contract", short(it.address)], ["tx", short(it.tx)], ["block", n0(it.block)], ["deployer", short(it.deployer)], ["time", when(it.published) + " UTC"]])
+      .map(([k, v]) => `<dt class="ln">${k}</dt><dd class="ln">${esc(v)}</dd>`).join("")}</dl>
+    <hr class="sl-cut">
+    <p class="sl-k ln">Oxva reads it back</p>
+    <ul>${ord.map((k) => `<li data-k="${k}"><b>·</b><span>${say[k]}</span></li>`).join("")}</ul>
+    <div class="sl-nd ln">${nodes ? `nodes ${[0, 1, 2].map((i) => `<i class="${i < Math.min(3, nodes.agreed) ? "on" : ""}"></i>`).join("")} ${nodes.status === "agreed" ? "3 of 3 agree" : `${Math.min(3, nodes.answered)} of 3 answered`}` : "nodes · not asked"}</div>
+    <div class="sl-st${empty ? " empty" : bad.length ? " bad" : ""}">${empty ? "Empty contract" : bad.length ? "Differs" : "Matches on chain"}<small>${K - bad.length} of ${K}</small></div>`;
+  pile.append(el);
+  restack();
+  el.classList.add("print");
+  const lns = [...el.querySelectorAll(".ln")];
+  for (const l of lns.slice(0, 12)) { l.classList.add("on"); await wait(60); }
+  for (const li of el.querySelectorAll("li")) {
+    await wait(170);
+    const ok = !!facts[li.dataset.k];
+    li.className = ok ? "y" : "n"; li.querySelector("b").textContent = ok ? "✓" : "✗";
+    if (!ok && empty) { li.className = "em"; li.querySelector("span").textContent = "no code: an empty contract"; }
+  }
+  lns.forEach((l) => l.classList.add("on"));
+  await wait(240);
+  el.querySelector(".sl-st").classList.add("on");
+  $("pilecnt").textContent = `${n0(++printed)} printed since you opened this page`;
+  await wait(900);
+}
+// drag the top paper aside: far enough and it flies off, then slides under the pile
+(() => {
+  const pile = $("pile");
+  let el = null, x0 = 0, y0 = 0, dx = 0, dy = 0;
+  pile.addEventListener("pointerdown", (e) => {
+    const p = e.target.closest(".sl.top"); if (!p || e.button > 0) return;
+    el = p; x0 = e.clientX; y0 = e.clientY; dx = dy = 0;
+    el.classList.add("drag"); el.setPointerCapture(e.pointerId);
+  });
+  pile.addEventListener("pointermove", (e) => {
+    if (!el) return;
+    dx = e.clientX - x0; dy = e.clientY - y0;
+    el.style.transform = `translate(${dx}px, ${dy * 0.4}px) rotate(${(-1.2 + dx / 18).toFixed(2)}deg)`;
+  });
+  const end = () => {
+    if (!el) return;
+    const p = el; el = null;
+    p.classList.remove("drag");
+    if (Math.abs(dx) < 90) { p.style.transform = ""; return; }
+    const dir = Math.sign(dx);
+    p.classList.add("fly");
+    p.style.transform = `translate(${dir * 520}px, ${dy * 0.4 + 40}px) rotate(${dir * 28}deg)`;
+    setTimeout(() => {
+      const first = pile.querySelector(".sl");
+      if (first !== p) pile.insertBefore(p, first);
+      p.classList.remove("fly"); p.style.transform = "";
+      restack();
+    }, still ? 0 : 430);
+  };
+  pile.addEventListener("pointerup", end);
+  pile.addEventListener("pointercancel", end);
+})();
+// papers print one after another, never two at once
+const queuePaper = (...a) => (printing = printing.then(() => paper(...a)).catch(() => {}));
+function feed(list) {
+  const fresh = list.filter((it) => !seenIds.has(it.id));
+  fresh.forEach((it) => seenIds.add(it.id));
+  // on the first load the newest few print oldest first, so the newest ends on top; later, anything new prints at once
+  const take = printed || fresh.length < list.length ? fresh : fresh.slice(0, KEEP);
+  take.slice().reverse().forEach((it) => queuePaper(it, it.facts ?? {}, it.nodes, it === list[0] ? "newest on HEY" : "read by the server"));
+}
+
+async function load() {
+  try {
+    const d = await (await fetch("/api/checks/hey", { cache: "no-store" })).json();
+    items = d.items ?? [];
+    $("s-total").textContent = n0(d.total); $("s-match").textContent = n0(d.matches); $("s-nodes").textContent = n0(d.confirmed);
+    readAt = d.updated || 0; tick();
+    $("rows").innerHTML = items.map(row).join("");
+    $("none").hidden = items.length > 0;
+    feed(items);
+  } catch { $("upd").textContent = "could not load"; }
+}
+load();
+// realtime: the server reads HEY every 30 s; the page asks every 15 s and the header counts the seconds since HEY was read
+let readAt = 0;
+function tick() {
+  if (!readAt) { $("upd").textContent = "not read yet"; return; }
+  const ago = Math.max(0, Math.round(Date.now() / 1000 - readAt));
+  $("upd").innerHTML = `<span class="lv"></span>live · read ${ago < 60 ? `${ago}s` : `${Math.floor(ago / 60)}m`} ago`;
+}
+setInterval(tick, 1000);
+setInterval(() => { if (!document.hidden && !document.querySelector("button.yo:disabled")) load(); }, 15_000);
+</script>
+</body>
+</html>
