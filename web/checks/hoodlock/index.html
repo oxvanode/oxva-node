@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HoodLock locks, burns and LP, checked · Oxva</title>
+<meta name="description" content="Every token lock, burn, vesting schedule and liquidity lock on HoodLock, read from its contracts on Robinhood Chain and checked by Oxva nodes.">
+<meta name="theme-color" content="#f6f7f8">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxva">
+<meta property="og:title" content="HoodLock locks, burns and LP, checked · Oxva">
+<meta property="og:description" content="Every token lock, burn, vesting schedule and liquidity lock on HoodLock, read from its contracts on Robinhood Chain and checked by Oxva nodes.">
+<meta property="og:image" content="https://oxva.cloud/assets/og.png?v=2">
+<meta property="og:url" content="https://oxva.cloud/checks/hoodlock">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@oxvanode_">
+<meta name="twitter:image" content="https://oxva.cloud/assets/og.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/assets/oxva.css?v=43">
+<style>
+.nav{position:absolute}
+.hl{--g:#14794c;--r:#b3301f;--d:#6a655c;--l:rgba(70,55,30,.13)}
+.hl-top{background:#f1ede6;padding:clamp(104px,13vh,132px) var(--gut) clamp(36px,5vw,56px)}
+.hl-top>div{max-width:1180px;margin:0 auto}
+.hl-k{font:500 12.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--d)}
+.hl h1{margin:14px 0 0;font-weight:600;font-size:clamp(38px,5vw,68px);letter-spacing:-.05em;line-height:1}
+.hl-l{margin:16px 0 0;max-width:64ch;font-size:clamp(15.5px,1.25vw,18px);line-height:1.5;color:#57524a}
+.hl-s{display:flex;flex-wrap:wrap;gap:16px 40px;margin-top:30px}.hl-s b{display:block;font-size:32px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.hl-s span{font-size:13.5px;color:#57524a}
+.hl-b{max-width:1180px;margin:0 auto;padding:clamp(30px,4vw,52px) var(--gut) 0}
+.hl-3{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,40px);margin:0 0 clamp(30px,4vw,48px)}.hl-3 div{padding-top:16px;border-top:1.5px solid var(--ink)}.hl-3 h3{margin:0 0 6px;font-size:18px;font-weight:600;letter-spacing:-.02em}.hl-3 p{margin:0;font-size:15.5px;line-height:1.5;color:var(--ink2)}
+.sr{display:flex;gap:10px;align-items:center;margin:0 0 14px}
+.sr input{flex:1;min-width:0;height:48px;border:1px solid var(--l);border-radius:12px;background:#fffdf9;padding:0 16px;font:400 16px "Instrument Sans",system-ui,sans-serif;color:#17140f;box-shadow:0 0 0 1px rgba(70,55,30,.04)}
+.sr input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.sr button{height:48px;padding:0 16px;border:1px solid var(--l);border-radius:12px;background:#fffdf9;font:400 13px var(--mono);color:var(--d);cursor:pointer}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.tb button{appearance:none;border:1px solid var(--l);background:transparent;border-radius:999px;padding:8px 14px;font:500 13.5px "Instrument Sans",system-ui,sans-serif;color:#3d3830;cursor:pointer}
+.tb button b{font:400 12px var(--mono);color:var(--d);margin-left:6px}
+.tb button[aria-selected=true]{background:#17140f;color:#fff;border-color:#17140f}.tb button[aria-selected=true] b{color:#c9c1b2}
+.tb button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.xw{background:#fffdf9;color:#17140f;border-radius:18px;font:400 13px/1.5 var(--mono);overflow:hidden;box-shadow:0 0 0 1px rgba(70,55,30,.14),0 40px 70px -40px rgba(84,64,36,.45)}
+.xb{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-bottom:1px solid var(--l);background:#f1ede6;color:var(--d)}.xb>i{width:11px;height:11px;border-radius:50%;background:#d5cebf}.xb>i:first-child{background:var(--acc)}.xb>span{margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xb>b{margin-left:auto;font-weight:500;color:#17140f;white-space:nowrap}
+.xs{overflow-x:auto}
+td.m{display:none}.bn{font-weight:600}
+/* phone: a list, not a table. Token on the left, the one number and when on the right; tap a row for the rest */
+@media (max-width:700px){
+  .xs{overflow:visible}#head{display:none}
+  table,tbody{display:block}
+  tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  tbody tr td{display:none;padding:0;border:0}
+  tbody tr td:first-child{display:block;min-width:0;grid-row:1;grid-column:1}
+  tbody tr td:first-child .sub{display:none}
+  td.m{display:flex;grid-row:1;grid-column:2;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;white-space:nowrap}
+  td.m b{font:600 14px var(--mono)}td.m span{font:400 11.5px var(--mono);color:var(--d)}
+  td.m::after{content:"";width:7px;height:7px;border:solid var(--d);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:2px;transition:transform .2s}
+  tbody tr.open td.m::after{transform:rotate(-135deg)}
+  tbody tr.open{background:rgba(0,0,0,.025)}
+  tbody tr.open td:not(:first-child):not(.m){display:flex;grid-column:1/-1;justify-content:space-between;gap:14px;padding:7px 0 0;font-size:13px;text-align:right}
+  tbody tr.open td:not(:first-child):not(.m)::before{content:attr(data-l);font:400 11.5px var(--mono);color:var(--d);text-align:left;white-space:nowrap}
+  tbody tr.open td:nth-child(2){margin-top:10px;border-top:1px dashed var(--line);padding-top:10px!important}
+  tbody tr.open td .sub{display:block}
+  #xt{display:none}.nwc{margin-left:0}
+}
+table{width:100%;border-collapse:collapse}th{font:400 12px var(--mono);color:var(--d);text-align:left;padding:14px 12px 10px;white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--l);white-space:nowrap;vertical-align:middle}th:first-child,td:first-child{padding-left:26px}th:last-child,td:last-child{padding-right:26px;text-align:right}
+td a{color:#17140f;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(70,55,30,.35)}
+.tk{display:inline-flex;align-items:center;gap:10px}.tk img,.tk .lt{width:26px;height:26px;border-radius:50%;flex:none;background:#ece6db;object-fit:cover}
+.tk .lt{display:inline-grid;place-items:center;font:600 10px var(--mono);color:#6a655c}
+.tk .pr{display:inline-flex}.tk .pr>*:nth-child(2){margin-left:-8px;box-shadow:0 0 0 2px #fffdf9}
+.pn{font-family:"Instrument Sans",system-ui,sans-serif;font-size:14.5px;font-weight:500}
+.sub{display:block;font-size:11.5px;color:var(--d)}
+.tm{color:var(--d)}.ok{color:var(--g)}.no{color:var(--r)}
+.st{display:inline-block;font:500 10.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;border:1px solid currentColor;border-radius:5px;padding:1px 6px}
+.st.locked,.st.vesting,.st.before-cliff{color:var(--g)}.st.unlockable,.st.fully-vested{color:#9a6400}.st.withdrawn,.st.claimed{color:#8a8478}.st.burned,.st.forever{color:var(--acc)}.st.forever::before{content:"🔥 ";}
+.nd{display:inline-flex;align-items:center;gap:6px}.nd i{width:9px;height:9px;border-radius:2px;background:#e6dfd2}.nd i.on{background:var(--g)}
+.lv{display:inline-block;width:8px;height:8px;border-radius:50%;background:#14794c;margin-right:8px;vertical-align:1px;animation:lv 1.6s ease-in-out infinite}@keyframes lv{50%{opacity:.25}}
+#none{margin:0;padding:22px 26px;color:var(--d)}
+.cmp{margin:0 0 14px;font-size:14.5px;color:var(--ink2)}.cmp b{color:#17140f}
+.hl-n{margin:28px 0 0;max-width:74ch;font-size:15px;line-height:1.55;color:var(--ink2)}.hl-n a{color:inherit}
+.hl-f{max-width:1180px;margin:40px auto 80px;padding:0 var(--gut);display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}.hl-f a{color:inherit}
+@media (max-width:899px){.hl-3{grid-template-columns:1fr}.hl-s b{font-size:26px}}
+@media (prefers-reduced-motion:no-preference){tbody.intro tr{animation:hin .4s calc(var(--r)*20ms) cubic-bezier(.2,.8,.2,1) both}}
+@keyframes hin{from{transform:translateY(-6px);opacity:0}}
+/* realtime: a record that arrives while the page is open slides in and glows for a moment */
+@media (prefers-reduced-motion:no-preference){tbody tr.nw{animation:nin .6s cubic-bezier(.2,.8,.2,1) both,nfl 3s .2s ease-out both}}
+@keyframes nin{from{transform:translateY(-14px);opacity:0}}@keyframes nfl{from{background:rgba(255,106,43,.14)}to{background:transparent}}
+tbody tr.nw td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+/* a new burn burns across its row: a flame front sweeps left to right and leaves a scorch that fades */
+@media (prefers-reduced-motion:no-preference){tbody tr.fire{position:relative;animation:nin .6s cubic-bezier(.2,.8,.2,1) both,scorch 5s 1.4s ease-out both}
+tbody tr.fire td{background-image:linear-gradient(90deg,transparent 0 40%,rgba(255,190,80,.0) 44%,rgba(255,140,40,.55) 48%,rgba(255,90,20,.75) 50%,rgba(60,30,15,.35) 53%,rgba(60,30,15,.12) 60%,transparent 100%);
+  background-size:300% 100%;background-repeat:no-repeat;animation:sweep 1.4s cubic-bezier(.4,0,.6,1) both}
+tbody tr.fire td:nth-child(2){animation-delay:.12s}tbody tr.fire td:nth-child(3){animation-delay:.24s}tbody tr.fire td:nth-child(4){animation-delay:.36s}tbody tr.fire td:nth-child(5){animation-delay:.48s}tbody tr.fire td:nth-child(6){animation-delay:.6s}}
+@keyframes sweep{from{background-position:110% 0}to{background-position:-10% 0}}
+@keyframes scorch{from{background:rgba(120,60,20,.12)}to{background:transparent}}
+.nwc{font:400 12px var(--mono);color:var(--acc);margin-left:10px}
+@media (prefers-reduced-motion:reduce){.lv{animation:none}}
+
+/* the hero: a HoodLock padlock; every record read from the contracts hangs from it as a tag, in real time */
+.hl-top>div{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:clamp(30px,5vw,80px);align-items:center}
+.hl-top>div>div:first-child{min-width:0}
+.lk{position:relative;height:500px;user-select:none;-webkit-user-select:none}
+.lk-pad{position:absolute;left:50%;top:0;width:118px;margin-left:-59px;z-index:5;color:#17140f}
+.lk-pad svg{display:block;width:100%;height:auto;overflow:visible}
+.lk-sh{transition:transform .5s cubic-bezier(.3,1.5,.5,1)}.lk-pad.open .lk-sh{transform:translateY(-18px)}
+.lk-pad.click{animation:clk .28s cubic-bezier(.3,1.6,.5,1)}@keyframes clk{40%{transform:translateY(4px) rotate(-2deg)}}
+.lk-pad.hot .lk-bd{fill:#ff6a2b;transition:fill .3s}.lk-bd{fill:#17140f;transition:fill .8s}
+.lk-kh{fill:#f1ede6}
+.lk-cord{position:absolute;left:50%;top:118px;width:2px;height:34px;margin-left:-1px;background:repeating-linear-gradient(180deg,#6a655c 0 4px,transparent 4px 7px);z-index:4}
+.lk-lbl{position:absolute;left:0;top:44px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#6a655c}
+.lk-lbl.r{left:auto;right:0;text-align:right}.lk-lbl b{display:block;font:600 22px/1.2 "Instrument Sans",system-ui,sans-serif;letter-spacing:-.03em;color:#17140f;text-transform:none;font-variant-numeric:tabular-nums}
+.tg{position:absolute;left:50%;top:150px;width:300px;margin-left:-150px;background:#fbf8f1;color:#17140f;border-radius:6px 6px 10px 10px;padding:22px 22px 18px;font:400 12.5px/1.55 var(--mono);
+  box-shadow:0 1px 0 rgba(70,55,30,.08),0 26px 44px -28px rgba(84,64,36,.55);transform-origin:50% -34px;
+  transform:translate(var(--x,0),var(--y,0)) rotate(var(--rot,0)) scale(var(--sc,1));transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s,filter .7s}
+.tg::before{content:"";position:absolute;left:50%;top:9px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#f1ede6;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+.tg.old{filter:brightness(.96) saturate(.85)}.tg.gone{opacity:0}
+.tg.in{animation:tgin .9s cubic-bezier(.2,.9,.25,1.15) both}@keyframes tgin{from{transform:translateY(-120px) rotate(6deg);opacity:0}60%{opacity:1}}
+.tg.top{animation:swing 4.5s ease-in-out infinite}@keyframes swing{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
+.tg-h{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#6a655c;padding:6px 0 10px;border-bottom:1px solid rgba(70,55,30,.16)}
+.tg-h .nw{color:#ff6a2b}
+.tg-t{display:flex;align-items:center;gap:10px;margin:12px 0 10px}.tg-t img,.tg-t .lt{width:34px;height:34px;border-radius:50%;background:#ece6db;object-fit:cover;flex:none}
+.tg-t .lt{display:inline-grid;place-items:center;font:600 11px var(--mono);color:#6a655c}.tg-t .pr{display:inline-flex}.tg-t .pr>*:nth-child(2){margin-left:-12px;box-shadow:0 0 0 2px #fbf8f1}
+.tg-t b{font:600 22px/1.05 "Instrument Sans",system-ui,sans-serif;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg dl{margin:0;display:grid;grid-template-columns:78px 1fr;gap:1px 10px}.tg dt{color:#6a655c}.tg dd{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-bar{height:6px;border-radius:3px;background:#e6dfd2;margin:10px 0 2px;overflow:hidden}.tg-bar i{display:block;height:100%;width:0;background:#14794c;transition:width 1.4s cubic-bezier(.2,.8,.2,1) .4s}
+.tg-nd{margin-top:12px;display:flex;align-items:center;gap:7px;color:#6a655c;font-size:11.5px}.tg-nd i{width:10px;height:10px;border-radius:2px;background:#e6dfd2}.tg-nd i.on{background:#14794c}
+.tg-st{position:absolute;right:14px;top:58px;z-index:2;padding:6px 11px;border:3px double currentColor;border-radius:6px;font:600 13px/1.1 var(--mono);letter-spacing:.06em;text-transform:uppercase;
+  transform:rotate(-9deg);mix-blend-mode:multiply;opacity:0;color:#14794c}
+.tg-st.unlockable,.tg-st.fully-vested{color:#9a6400}.tg-st.withdrawn,.tg-st.claimed{color:#8a8478}.tg-st.burned,.tg-st.forever{color:#c2410c}
+.tg-st.on{opacity:.9;animation:stamp .42s cubic-bezier(.3,1.6,.5,1) both}@keyframes stamp{0%{transform:rotate(-9deg) scale(1.9);opacity:0}100%{transform:rotate(-9deg) scale(1);opacity:.9}}
+/* a burn: the paper catches at its bottom edge and burns up to a charred stub, shedding embers and ash */
+.tg canvas.fire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;border-radius:inherit}
+.em{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px 1px rgba(255,120,40,.8);pointer-events:none;z-index:60;animation:ember var(--d,1.6s) ease-out forwards}
+@keyframes ember{60%{background:#ff6a2b}to{transform:translate(var(--dx),var(--dy,-110px));opacity:0}}
+.ash{position:absolute;width:var(--s,5px);height:calc(var(--s,5px)*.7);background:#3a3530;border-radius:1px 3px 1px 2px;pointer-events:none;z-index:60;opacity:.85;animation:ash var(--d,2.6s) ease-out forwards}
+@keyframes ash{to{transform:translate(var(--dx),var(--dy,-140px)) rotate(var(--r,240deg));opacity:0}}
+.lk-hint{position:absolute;left:0;bottom:0;font:400 11.5px var(--mono);color:#6a655c}
+@media (prefers-reduced-motion:reduce){.tg,.tg.in,.tg.top,.lk-sh{animation:none!important;transition:none}.em,.ash{display:none}}
+@media (max-width:899px){.hl-top>div{grid-template-columns:1fr}.lk{height:500px;max-width:400px}}
+.hl-s b.bump,.lk-lbl b.bump{animation:bump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes bump{40%{transform:translateY(-4px);color:#ff6a2b}}
+</style>
+</head>
+<body class="hl">
+<header class="nav">
+  <a class="brand" href="/"><svg viewBox="0 0 100 100" aria-hidden="true" data-mark></svg><span>oxva</span></a>
+</header>
+<main>
+  <section class="hl-top"><div><div>
+    <p class="hl-k">Oxva checks · HoodLock</p>
+    <h1>HoodLock locks, burns and LP, checked.</h1>
+    <p class="hl-l">HoodLock locks tokens and liquidity on Robinhood Chain, runs vesting, and burns tokens. Oxva reads every one of those records straight from HoodLock's contracts, then three Oxva nodes read each record's block from their own homes. Search any token, wallet or pool.</p>
+    <div class="hl-s" aria-live="polite">
+      <div><b id="s-locks">—</b><span>token locks read</span></div>
+      <div><b id="s-locked">—</b><span>still locked</span></div>
+      <div><b id="s-burns">—</b><span>burns, across <span id="s-bt">—</span> tokens</span></div>
+      <div><b id="s-lp">—</b><span>LP positions locked</span></div>
+      <div><b id="s-lpb">—</b><span>LP burned forever</span></div>
+      <div><b id="s-nodes">—</b><span>confirmed by three nodes</span></div>
+    </div>
+    </div>
+    <div class="lk" id="lk" aria-hidden="true">
+      <span class="lk-lbl"><b id="lk-n">—</b>newest record</span>
+      <span class="lk-lbl r"><b id="lk-b">—</b>chain head</span>
+      <div class="lk-pad open" id="pad"><svg viewBox="0 0 118 122">
+        <path class="lk-sh" d="M30 56V38a29 29 0 0 1 58 0v18" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+        <rect class="lk-bd" x="6" y="52" width="106" height="70" rx="14"/>
+        <circle class="lk-kh" cx="59" cy="80" r="9"/><rect class="lk-kh" x="55" y="84" width="8" height="18" rx="3"/>
+      </svg></div>
+      <div class="lk-cord"></div>
+      <span class="lk-hint" id="lk-hint">waiting for HoodLock's contracts</span>
+    </div>
+  </div></section>
+
+  <div class="hl-b">
+    <div class="hl-3">
+      <div><h3>What HoodLock holds</h3><p>Token locks, burns, vesting schedules and Uniswap V3/V4 liquidity locks, each a record in one of its four contracts.</p></div>
+      <div><h3>What Oxva reads</h3><p>Every record from the contracts' own events: the token, amount, owner, unlock time, and every later withdraw, extend or claim. HoodLock's totals are compared with ours.</p></div>
+      <div><h3>What nodes check</h3><p>Three Oxva nodes, in three wallets, read the block each record was made in. The row is confirmed when all three match.</p></div>
+    </div>
+
+    <form class="sr" id="sf" role="search">
+      <input id="q" type="search" placeholder="Search a token ($HISS), token address, wallet, pool or record number" autocomplete="off" spellcheck="false" aria-label="Search HoodLock records">
+      <button type="button" id="clr" hidden>Clear</button>
+    </form>
+    <p class="cmp" id="cmp" hidden></p>
+    <div class="tb" role="tablist" aria-label="Record kind">
+      <button role="tab" data-t="locks" aria-selected="true">New locks<b id="c-locks"></b></button>
+      <button role="tab" data-t="burns" aria-selected="false">Burns<b id="c-burns"></b></button>
+      <button role="tab" data-t="lp" aria-selected="false">LP positions<b id="c-lp"></b></button>
+      <button role="tab" data-t="lpburn" aria-selected="false">LP burned<b id="c-lpburn"></b></button>
+      <button role="tab" data-t="vesting" aria-selected="false">Vesting<b id="c-vesting"></b></button>
+    </div>
+
+    <div class="xw">
+      <div class="xb"><i></i><i></i><i></i><span id="xt">hoodlock.tech · token locks · Robinhood Chain</span><span class="nwc" id="nwc"></span><b id="upd">loading</b></div>
+      <div class="xs"><table>
+        <thead id="head"></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p id="none" hidden>Nothing here yet.</p>
+    </div>
+
+    <p class="hl-n">This is Oxva's own public check of HoodLock's public contracts; HoodLock does not run it. Every row links to HoodLock's proof page and to the transaction. Live: the contracts are read every 5 seconds and this page updates every 3. Data: <a href="/api/checks/hoodlock">/api/checks/hoodlock</a> (add <code>?q=</code> to search), read from HoodLock's contracts and its <a href="https://hoodlock.tech/app/developers?integration=read" target="_blank" rel="noopener">public API</a>.</p>
+  </div>
+</main>
+<nav class="hl-f"><a href="/">Oxva</a><a href="/checks/hey">HEY checks</a><a href="/checks/ibex">IBEX checks</a><a href="https://hoodlock.tech" target="_blank" rel="noopener">HoodLock</a><a href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener">GitHub</a></nav>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = (a) => a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
+const n0 = (n) => Number(n ?? 0).toLocaleString("en-US");
+const amt = (v) => v == null ? "—" : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : Number(v.toPrecision(4)).toLocaleString("en-US");
+const day = (t) => t ? new Date(t * 1000).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "—";
+const ago = (t) => { if (!t) return ""; const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s ago` : s < 86400 ? `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m ago` : `${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ago`; };
+// a live countdown to an unlock (or the time since it passed), redrawn every second
+const left = (u) => { const s = Math.round(u - Date.now() / 1000), a = Math.abs(s), d = Math.floor(a / 86400), h = Math.floor(a / 3600) % 24, m = Math.floor(a / 60) % 60, x = a % 60;
+  const t = d ? `${d}d ${h}h ${m}m ${String(x).padStart(2, "0")}s` : `${h}h ${m}m ${String(x).padStart(2, "0")}s`; return s > 0 ? `in ${t}` : `${t} ago`; };
+const SCAN = "https://robinhoodchain.blockscout.com";
+const logo = (a, s) => `<img src="https://hoodlock.tech/img/token/${esc(a)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'lt',textContent:${JSON.stringify(String(s ?? "?").slice(0, 2).toUpperCase()).replace(/"/g, "&quot;")}}))">`;
+const sym = (s) => s ? `$${s}` : "unknown";
+
+const mk = document.querySelector("[data-mark]");
+if (mk) { let h = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; h += `<circle cx="${(50 + 31 * Math.cos(a)).toFixed(2)}" cy="${(50 + 31 * Math.sin(a)).toFixed(2)}" r="6.2" fill="currentColor"/>`; } mk.innerHTML = h + `<circle cx="50" cy="50" r="12" fill="#ff6a2b"/>`; }
+
+const nodes = (n) => !n || (!n.asked && !n.answered) ? `<span class="tm" title="This record's block goes to nodes in turn, newest first">queued</span>` : `<span class="nd">${[0, 1, 2].map((i) => `<i class="${i < Math.min(3, n.agreed) ? "on" : ""}"></i>`).join("")} <span class="${n.status === "agreed" ? "ok" : n.status === "different" ? "no" : "tm"}">${n.status === "agreed" ? "3 of 3" : n.status === "different" ? "different" : `${Math.min(3, n.answered)} of 3`}</span></span>`;
+const status = (s, r) => `<span class="st ${esc(s.replace(/ /g, "-"))}"${r && (r.kind === "lock" || r.kind === "lp") && s !== "withdrawn" && s !== "forever" ? ` data-u="${r.unlock}"` : ""}>${esc(s)}</span>`;
+const until = (r) => r.status === "forever" ? `${day(r.unlock)}<span class="sub">forever · 100-year maximum</span>` : `${day(r.unlock)}<span class="sub cd" data-u="${r.unlock}">${r.status === "withdrawn" ? "withdrawn" : left(r.unlock)}</span>`;
+const made = (r) => `<a href="${SCAN}/tx/${esc(r.tx)}" target="_blank" rel="noopener">${n0(r.block)}</a><span class="sub">${r.time ? `${day(r.time)} · <span data-age="${r.time}">${ago(r.time)}</span>` : "time not read yet"}</span>`;
+const proof = (r) => `<a href="${esc(r.proof)}" target="_blank" rel="noopener">#${r.id}</a>`;
+const token = (r) => `<span class="tk">${logo(r.token, r.symbol)}<span><a class="pn" href="${SCAN}/token/${esc(r.token)}" target="_blank" rel="noopener">${esc(sym(r.symbol))}</a><span class="sub">${esc(short(r.token))}</span></span></span>`;
+
+const usd = (v) => v == null ? "—" : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : v >= 1 ? `$${v.toFixed(0)}` : v > 0 ? "<$1" : "$0";
+// LP value, amounts and range come from HoodLock's own price feed (an estimate), read every 30 s
+const lpVal = (r) => !r.live ? `<span class="tm">—</span>` : `${usd(r.live.usd)}<span class="sub">${r.live.a0 != null ? `${amt(r.live.a0)} ${esc(sym(r.symbol))} + ${amt(r.live.a1)} ${esc(sym(r.symbol1))}` : ""}${r.live.inRange === null ? "" : ` · <span class="${r.live.inRange ? "ok" : "tm"}">${r.live.inRange ? "in range" : "out of range"}</span>`}</span>`;
+const claimNow = (r) => !r.claimable ? `<span class="tm">—</span>` : `${amt(r.claimable.amount)}<span class="sub">from the contract · <span data-age="${r.claimable.at}">${ago(r.claimable.at)}</span></span>`;
+const when = (r) => r.time ? `${new Date(r.time * 1000).toISOString().slice(0, 16).replace("T", " ")}<span class="sub"><span data-age="${r.time}">${ago(r.time)}</span></span>` : `<span class="tm">reading…</span>`;
+// phone: one short line per record (what it is, the number that matters, when); tap it for everything else
+const BRIEF = {
+  locks: (r) => [amt(r.amount), r.status === "withdrawn" ? "withdrawn" : r.status === "unlockable" ? "unlockable" : r.status === "forever" ? "forever" : r.unlock ? `unlocks ${day(r.unlock)}` : ""],
+  burns: (r) => [`🔥 ${amt(r.amount)}`, r.time ? `<span data-age="${r.time}">${ago(r.time)}</span>` : ""],
+  lp: (r) => [r.live ? usd(r.live.usd) : `NFT ${esc(r.tokenId)}`, r.status],
+  lpburn: (r) => [r.live ? usd(r.live.usd) : `NFT ${esc(r.tokenId)}`, "burned forever"],
+  vesting: (r) => [amt(r.amount), r.status],
+};
+const TABS = {
+  locks: { title: "token locks", cols: ["Token", "Amount", "Unlocks (UTC)", "Status", "Owner", "Made in block", "Nodes", "Proof"],
+    row: (r) => [token(r), amt(r.amount), until(r), status(r.status, r), `<a href="${SCAN}/address/${esc(r.owner)}" target="_blank" rel="noopener">${esc(short(r.owner))}</a>`, made(r), nodes(r.nodes), proof(r)] },
+  burns: { title: "burns", cols: ["Token", "Burned", "When (UTC)", "Burned by", "Block", "Nodes", "Proof"],
+    row: (r) => [token(r), `<b class="bn">🔥 ${amt(r.amount)}</b><span class="sub">${esc(sym(r.symbol))} gone for good</span>`, when(r), `<a href="${SCAN}/address/${esc(r.owner)}" target="_blank" rel="noopener">${esc(short(r.owner))}</a>`, made(r), nodes(r.nodes), proof(r)] },
+  lp: { title: "liquidity locks (Uniswap V3/V4 positions)", cols: ["Pair", "Position", "Value now", "Unlocks (UTC)", "Status", "Owner", "Made in block", "Nodes", "Proof"],
+    row: (r) => [`<span class="tk"><span class="pr">${logo(r.token, r.symbol)}${logo(r.token1, r.symbol1)}</span><span><span class="pn">${esc(sym(r.symbol))} / ${esc(sym(r.symbol1))}</span><span class="sub">pool ${esc(short(r.pool))}</span></span></span>`,
+      `NFT ${esc(r.tokenId)}`, lpVal(r), until(r), status(r.status, r), `<a href="${SCAN}/address/${esc(r.owner)}" target="_blank" rel="noopener">${esc(short(r.owner))}</a>`, made(r), nodes(r.nodes), proof(r)] },
+  lpburn: { title: "burned liquidity (locked forever: HoodLock's 100-year maximum)", from: "lp", only: (r) => r.status === "forever",
+    cols: ["Pair", "Position", "Value now", "Locked until (UTC)", "Status", "Owner", "Made in block", "Nodes", "Proof"], row: (...a) => TABS.lp.row(...a) },
+  vesting: { title: "vesting schedules", cols: ["Token", "Total", "Claimed", "Claimable now", "Ends (UTC)", "Status", "For", "Made in block", "Nodes", "Proof"],
+    row: (r) => [token(r), amt(r.amount), amt(r.claimed), claimNow(r), until(r), status(r.status), `<a href="${SCAN}/address/${esc(r.owner)}" target="_blank" rel="noopener">${esc(short(r.owner))}</a>`, made(r), nodes(r.nodes), proof(r)] },
+};
+let tab = new URLSearchParams(location.search).get("tab") in TABS ? new URLSearchParams(location.search).get("tab") : "locks";
+const opened = new Set(); // rows opened on a phone stay open across the 3-second redraws
+const seen = new Set(), sigs = new Map(); let first = true, fresh = 0, base = 0; // base: the newest block on the page when it opened
+const isNew = (r) => base > 0 && r.block > base;
+let data = null, q = new URLSearchParams(location.search).get("q") ?? "";
+$("q").value = q;
+
+function draw() {
+  if (!data) return;
+  const T = TABS[tab], listOf = (k) => TABS[k].from ? (data[TABS[k].from] ?? []).filter(TABS[k].only) : (data[k] ?? []), list = listOf(tab);
+  document.querySelectorAll(".tb button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.t === tab)));
+  for (const k of Object.keys(TABS)) { const n = listOf(k).length; $(`c-${k}`).textContent = !TABS[k].from && n >= (k === "lp" ? 500 : 100) ? `${n}+` : n; }
+  $("xt").textContent = `hoodlock.tech · ${q ? `"${q}" · ` : "newest first · "}${T.title}`;
+  $("head").innerHTML = `<tr>${T.cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
+  // a row is marked when it is new, or when its status, owner, unlock time or node answers changed since the last read
+  const key = (r) => `${r.kind}:${r.id}`, sig = (r) => `${r.status}|${r.nodes?.status}|${r.nodes?.answered}|${r.owner}|${r.unlock}|${r.live?.usd}|${r.live?.inRange}|${r.claimable?.amount}`;
+  const mark = (r) => !first && ((isNew(r) && !seen.has(key(r))) || (sigs.has(key(r)) && sigs.get(key(r)) !== sig(r)));
+  $("rows").classList.toggle("intro", first);
+  const hotRow = (r) => !first && isNew(r) && !seen.has(key(r)) && (r.kind === "burn" || r.status === "forever");
+  $("rows").innerHTML = list.map((r, i) => { const [b1, b2] = BRIEF[tab](r);
+    return `<tr data-k="${key(r)}" class="${mark(r) ? "nw" : ""}${hotRow(r) ? " fire" : ""}${opened.has(key(r)) ? " open" : ""}" style="--r:${Math.min(i, 30)}">${T.row(r).map((c, j) => `<td data-l="${T.cols[j]}">${c}</td>`).join("")}<td class="m"><b>${b1}</b><span>${b2}</span></td></tr>`; }).join("");
+  list.forEach((r) => sigs.set(key(r), sig(r)));
+  $("none").hidden = list.length > 0;
+  $("none").textContent = q ? `No ${T.title} match "${q}".` : data.updated ? `No ${T.title} yet.` : "The first read of HoodLock's contracts is still running.";
+}
+// every record the page has shown; anything new after the first load is counted and highlighted
+function remember(d) {
+  const rs = ["locks", "burns", "lp", "vesting"].flatMap((k) => d[k] ?? []), all = rs.map((r) => `${r.kind}:${r.id}`);
+  if (!q && !base && d.updated) base = Math.max(0, ...rs.map((r) => r.block ?? 0)); // not while the first read is running
+  const n = rs.filter((r) => isNew(r) && !seen.has(`${r.kind}:${r.id}`)).length;
+  if (!first && !q) fresh += n;
+  return () => { all.forEach((k) => seen.add(k)); first = false; };
+}
+
+// ------------------------------------------------ the padlock: each record hangs from it as a tag
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
+const KEEP = 5;
+const tagSeen = new Set(); let tagFirst = true, hanging = Promise.resolve(), hung = 0;
+const KIND = { lock: "token lock", burn: "burn", lp: "liquidity lock", vest: "vesting" };
+const kindOf = (r) => r.status === "forever" ? (r.kind === "lp" ? "liquidity burned" : "locked forever") : KIND[r.kind];
+const STAMP = (r) => r.status === "forever" ? "burned forever" : r.status === "fully vested" ? "vested" : r.status === "before cliff" ? "cliff" : r.status;
+function restackTags() {
+  const tags = [...$("lk").querySelectorAll(".tg:not(.gone)")].reverse();
+  tags.forEach((t, i) => {
+    t.style.zIndex = String(50 - i);
+    const side = i % 2 ? -1 : 1, k = Math.ceil(i / 2);
+    t.style.setProperty("--y", `${i ? 18 + i * 12 : 0}px`);
+    t.style.setProperty("--x", `${i ? side * (14 + k * 14) : 0}px`);
+    t.style.setProperty("--rot", `${i ? (side * (3 + k * 3)).toFixed(1) : 0}deg`);
+    t.style.setProperty("--sc", String(i ? 1 - i * 0.035 : 1));
+    t.classList.toggle("old", i > 0); t.classList.toggle("top", i === 0 && !t.classList.contains("burn"));
+    if (i >= KEEP) { t.classList.add("gone"); setTimeout(() => t.remove(), 800); }
+  });
+}
+const big = (a, s) => logo(a, s).replace("<img ", "<img width=34 height=34 ");
+async function hang(r, live) {
+  const lk = $("lk"), pad = $("pad"), el = document.createElement("div");
+  const pair = r.kind === "lp";
+  const rows = r.kind === "burn" ? [["burned", amt(r.amount)], ["by", short(r.owner)], ["block", n0(r.block)], ["when", r.time ? day(r.time) : "—"]]
+    : r.kind === "vest" ? [["total", amt(r.amount)], ["claimed", amt(r.claimed)], ["ends", day(r.unlock)], ["block", n0(r.block)]]
+    : pair ? [["position", `NFT ${r.tokenId}`], ["value now", r.live ? `${usd(r.live.usd)}${r.live.inRange === null ? "" : r.live.inRange ? " · in range" : " · out of range"}` : "—"], ["owner", short(r.owner)], [r.status === "forever" ? "until" : "unlocks", r.status === "forever" ? `${day(r.unlock)} (forever)` : day(r.unlock)], ["block", n0(r.block)]]
+    : [["amount", amt(r.amount)], ["owner", short(r.owner)], ["unlocks", day(r.unlock)], ["block", n0(r.block)]];
+  const pct = r.kind === "vest" && r.amount ? Math.min(100, Math.max(0, r.status === "fully vested" || r.status === "claimed" ? 100 : r.unlock > r.start ? ((Date.now() / 1000 - r.start) / (r.unlock - r.start)) * 100 : 0)) : 0;
+  const fire = r.kind === "burn" || r.status === "forever";
+  el.className = `tg${fire ? " burn" : ""}`;
+  el.innerHTML = `<div class="tg-h"><span>HoodLock · ${kindOf(r)} #${r.id}</span><span class="${live ? "nw" : ""}">${live ? "new · live" : r.time ? ago(r.time) : ""}</span></div>
+    <div class="tg-t">${pair ? `<span class="pr">${big(r.token, r.symbol)}${big(r.token1, r.symbol1)}</span>` : big(r.token, r.symbol)}<b>${esc(pair ? `${sym(r.symbol)} / ${sym(r.symbol1)}` : sym(r.symbol))}</b></div>
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    ${r.kind === "vest" ? `<div class="tg-bar"><i data-w="${pct.toFixed(1)}"></i></div>` : ""}
+    <div class="tg-nd">nodes ${[0, 1, 2].map((i) => `<i class="${r.nodes && i < Math.min(3, r.nodes.agreed) ? "on" : ""}"></i>`).join("")} ${r.nodes ? (r.nodes.status === "agreed" ? "3 of 3 agree" : `${Math.min(3, r.nodes.answered)} of 3 answered`) : "not asked yet"}</div>
+    <div class="tg-st ${esc(r.status.replace(/ /g, "-"))}">${esc(STAMP(r))}</div>`;
+  // the padlock opens, the tag drops onto its cord, the padlock snaps shut (a burn heats it instead)
+  pad.classList.add("open"); await wait(260);
+  lk.append(el); el.classList.add("in"); restackTags();
+  await wait(520);
+  pad.classList.remove("open"); pad.classList.add("click"); setTimeout(() => pad.classList.remove("click"), 300);
+  if (fire) { pad.classList.add("hot"); setTimeout(() => pad.classList.remove("hot"), 1600); }
+  el.querySelector(".tg-bar i")?.style.setProperty("width", `${el.querySelector(".tg-bar i").dataset.w}%`);
+  await wait(240);
+  el.querySelector(".tg-st").classList.add("on");
+  if (fire) { await wait(500); await burnPaper(el, lk); }
+  $("lk-hint").textContent = live ? `${fire ? "new burn" : "new record"} read from the chain at ${new Date().toLocaleTimeString("en-GB")}` : "newest records from HoodLock's contracts";
+  await wait(fire ? 1200 : 1400);
+}
+// ------------------------------------------------ burning paper
+// A noise field decides where the paper goes first: the flame starts at the bottom edge and climbs unevenly. Each frame
+// the paper's mask is redrawn (burned parts cut away) and a canvas on the tag paints the glowing edge and the char behind it.
+function noiseField(w, h, seed) {
+  let x = seed || 1; const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  const grid = (n) => { const g = []; for (let i = 0; i < (n + 2) * (n + 2); i++) g.push(rnd()); return g; };
+  const octs = [[5, .55], [11, .3], [23, .15]].map(([n, a]) => ({ n, a, g: grid(n) }));
+  const f = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
+    let v = 0;
+    for (const o of octs) {
+      const gx = X / w * o.n, gy = y / h * o.n, i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, N = o.n + 2;
+      const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = o.g[j * N + i], b = o.g[j * N + i + 1], c = o.g[(j + 1) * N + i], d = o.g[(j + 1) * N + i + 1];
+      v += o.a * (a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy);
+    }
+    f[y * w + X] = v;
+  }
+  return f;
+}
+function burnPaper(el, lk) {
+  const W = Math.max(40, Math.round(el.offsetWidth / 2)), H = Math.max(40, Math.round(el.offsetHeight / 2));
+  const N = noiseField(W, H, 1 + Math.floor(Math.random() * 1e6));
+  // how late each point burns: low at the bottom, high at the top, broken up by the noise
+  const B = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) B[y * W + x] = (1 - y / H) * 0.85 + N[y * W + x] * 0.42;
+  const END = 0.62; // the top of the tag (token, number, stamp) survives as a charred stub on the cord
+  const mask = document.createElement("canvas"), fire = document.createElement("canvas");
+  mask.width = fire.width = W; mask.height = fire.height = H; fire.className = "fire";
+  el.append(fire);
+  const mc = mask.getContext("2d"), fc = fire.getContext("2d");
+  const mi = mc.createImageData(W, H), fi = fc.createImageData(W, H);
+  const draw = (p, glow) => {
+    const m = mi.data, f = fi.data;
+    for (let i = 0; i < W * H; i++) {
+      const d = B[i] - p, k = i * 4;
+      m[k] = m[k + 1] = m[k + 2] = 0; m[k + 3] = d <= 0 ? 0 : d < 0.008 ? Math.round(255 * d / 0.008) : 255;
+      if (d <= 0 || d > 0.07) { f[k + 3] = 0; continue; }
+      if (glow && d < 0.014) { const t = d / 0.014; f[k] = 255; f[k + 1] = Math.round(210 - 120 * t); f[k + 2] = Math.round(90 - 70 * t); f[k + 3] = 255; }
+      else if (d < 0.032) { f[k] = 38; f[k + 1] = 24; f[k + 2] = 16; f[k + 3] = Math.round(240 - (d - 0.014) * 4000); }
+      else { f[k] = 110; f[k + 1] = 72; f[k + 2] = 30; f[k + 3] = Math.round(120 * (1 - (d - 0.032) / 0.038)); }
+    }
+    mc.putImageData(mi, 0, 0); fc.putImageData(fi, 0, 0);
+    const url = `url(${mask.toDataURL()})`;
+    el.style.webkitMaskImage = el.style.maskImage = url;
+    el.style.webkitMaskSize = el.style.maskSize = "100% 100%";
+  };
+  // embers and ash leave from points on the burning edge
+  const spark = (p, cls) => {
+    for (let t = 0; t < 40; t++) {
+      const x = Math.floor(Math.random() * W), y = Math.floor(Math.random() * H), d = B[y * W + x] - p;
+      if (d < 0 || d > 0.02) continue;
+      const b = el.getBoundingClientRect(), L = lk.getBoundingClientRect(), e = document.createElement("span");
+      e.className = cls;
+      e.style.left = `${b.left - L.left + (x / W) * b.width}px`; e.style.top = `${b.top - L.top + (y / H) * b.height}px`;
+      e.style.setProperty("--dx", `${(Math.random() - .4) * (cls === "ash" ? 90 : 50)}px`);
+      e.style.setProperty("--dy", `${-(cls === "ash" ? 90 + Math.random() * 110 : 50 + Math.random() * 90)}px`);
+      e.style.setProperty("--d", `${(cls === "ash" ? 2 : 1.1) + Math.random() * 1.2}s`);
+      e.style.setProperty("--s", `${3 + Math.random() * 5}px`); e.style.setProperty("--r", `${(Math.random() - .5) * 600}deg`);
+      lk.append(e); setTimeout(() => e.remove(), 3600);
+      return;
+    }
+  };
+  if (still) { draw(END, false); return Promise.resolve(); }
+  const pad = $("pad"); pad.classList.add("hot");
+  return new Promise((done) => {
+    const t0 = performance.now(), DUR = 3400;
+    let last = 0;
+    const frame = (now) => {
+      const k = Math.min(1, (now - t0) / DUR), p = END * (1 - Math.pow(1 - k, 1.6)) - 0.02;
+      if (now - last > 33) { draw(p, true); last = now; if (Math.random() < .8) spark(p, "em"); if (Math.random() < .35) spark(p, "ash"); }
+      if (k < 1) requestAnimationFrame(frame);
+      else { draw(END, false); pad.classList.remove("hot"); done(); }
+    };
+    requestAnimationFrame(frame);
+  });
+}
+const hangNext = (r, live) => (hanging = hanging.then(() => hang(r, live)).catch(() => {}));
+// realtime: on the first load the newest few hang oldest first; after that every record the server reads hangs as it arrives
+function feedTags(d) {
+  if (q) return; // a search filters the lists; the padlock always shows the newest of everything
+  const all = ["locks", "burns", "lp", "vesting"].flatMap((k) => d[k] ?? []).sort((a, b) => b.block - a.block || b.id - a.id);
+  const key = (r) => `${r.kind}:${r.id}`;
+  const fresh = all.filter((r) => !tagSeen.has(key(r)) && (tagFirst || isNew(r)));
+  fresh.forEach((r) => tagSeen.add(key(r)));
+  if (tagFirst) {
+    // the newest few hang oldest first; the newest burn hangs last, on top, so its paper burns where it can be seen
+    // ...and the newest burned liquidity (a forever LP lock) just before it
+    const burn = all.find((r) => r.kind === "burn"), lpb = all.find((r) => r.status === "forever");
+    const hot = [lpb, burn].filter(Boolean), rest = all.filter((r) => !hot.includes(r)).slice(0, KEEP - hot.length);
+    [...rest.reverse(), ...hot].forEach((r) => hangNext(r, false));
+  } else fresh.slice(0, 8).reverse().forEach((r) => hangNext(r, true));
+  tagFirst = false;
+}
+// a number that changes jumps once, so a new lock or burn shows in the stats too
+function setNum(id, text) { const e = $(id); if (e.textContent !== text) { const was = e.textContent; e.textContent = text; if (was !== "—") { e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); } } }
+async function load() {
+  try {
+    const d = await (await fetch(`/api/checks/hoodlock${q ? `?q=${encodeURIComponent(q)}` : ""}`, { cache: "no-store" })).json();
+    data = d;
+    const t = d.totals ?? {};
+    setNum("s-locks", n0(t.locks)); setNum("s-locked", n0(t.locked)); setNum("s-burns", n0(t.burns)); $("s-bt").textContent = n0(t.burnedTokens);
+    setNum("s-lp", `${n0(t.lpLocked)} of ${n0(t.lp)}`); setNum("s-lpb", n0(t.lpForever)); setNum("s-nodes", n0(t.confirmed));
+    const c = d.compare;
+    $("cmp").hidden = !c?.ready;
+    if (c?.ready) $("cmp").innerHTML = `HoodLock's own totals at block ${n0(c.block)}: <b>${n0(c.matching)} of ${n0(c.checked)} tokens</b> match what Oxva read from the contracts (locked now and burned).${c.differ.length ? ` ${n0(c.differ.length)} differ, usually a lock that ended or moved between the two reads.` : ""}`;
+    readAt = d.updated || 0; headBlock = d.head || 0; tick();
+    if (headBlock) setNum("lk-b", n0(headBlock));
+    if (!q) newestAt = Math.max(0, ...["locks", "burns", "lp", "vesting"].flatMap((k) => d[k] ?? []).map((r) => r.time || 0));
+    const done = remember(d);
+    draw(); done(); feedTags(d);
+    $("nwc").textContent = fresh ? `${fresh} new since you opened this page` : "";
+  } catch { $("upd").textContent = "could not load"; }
+}
+let readAt = 0, headBlock = 0, newestAt = 0;
+function tick() {
+  if (!readAt) { $("upd").textContent = "first read running"; return; }
+  const s = Math.max(0, Math.round(Date.now() / 1000 - readAt));
+  $("upd").innerHTML = `<span class="lv"></span>live · block ${n0(headBlock)} · read ${s < 60 ? `${s}s` : `${Math.floor(s / 60)}m`} ago`;
+}
+document.querySelector(".tb").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-t]"); if (!b) return;
+  tab = b.dataset.t; syncUrl(); const f = first; first = true; draw(); first = f;
+});
+let typing;
+$("rows").addEventListener("click", (e) => {
+  if (!matchMedia("(max-width:700px)").matches || e.target.closest("a")) return;
+  const tr = e.target.closest("tr[data-k]"); if (!tr) return;
+  const k = tr.dataset.k; opened.has(k) ? opened.delete(k) : opened.add(k); tr.classList.toggle("open", opened.has(k));
+});
+$("q").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { q = $("q").value.trim(); first = true; $("clr").hidden = !q; syncUrl(); load(); }, 300); });
+$("sf").addEventListener("submit", (e) => { e.preventDefault(); q = $("q").value.trim(); first = true; syncUrl(); load(); });
+$("clr").addEventListener("click", () => { $("q").value = ""; q = ""; first = true; $("clr").hidden = true; syncUrl(); load(); });
+$("clr").hidden = !q;
+function syncUrl() { const u = new URL(location.href); q ? u.searchParams.set("q", q) : u.searchParams.delete("q"); tab !== "locks" ? u.searchParams.set("tab", tab) : u.searchParams.delete("tab"); history.replaceState(null, "", u); }
+load();
+setInterval(() => {
+  tick();
+  const now = Date.now() / 1000;
+  if (newestAt) $("lk-n").textContent = ago(newestAt).replace(" ago", "");
+  document.querySelectorAll("[data-age]").forEach((e) => { e.textContent = ago(Number(e.dataset.age)); });
+  document.querySelectorAll(".cd[data-u]").forEach((e) => { e.textContent = left(Number(e.dataset.u)); });
+  // a lock whose time passes turns unlockable right here, without waiting for the next read
+  document.querySelectorAll(".st.locked[data-u]").forEach((e) => { if (Number(e.dataset.u) <= now) { e.className = "st unlockable"; e.textContent = "unlockable"; e.closest("tr")?.classList.add("nw"); } });
+}, 1000);
+// realtime: the server reads HoodLock's contracts every 5 s; the page asks every 3 s
+setInterval(() => { if (!document.hidden) load(); }, 3_000);
+</script>
+</body>
+</html>

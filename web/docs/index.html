@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+<script>document.documentElement.classList.add("js")</script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Docs · Oxva</title>
+<meta name="description" content="Oxva is one computer owned by everyone. Lend your idle browser, run small tasks for the network, and earn points for every minute.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxva">
+<meta property="og:title" content="Docs · Welcome to Oxva">
+<meta property="og:description" content="How Oxva works: run a node, points, open Robinhood Chain RPC data, Local AI.">
+<meta property="og:image" content="https://oxva.cloud/assets/og-docs.png?v=2">
+<meta property="og:url" content="https://oxva.cloud/docs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@oxvanode_">
+<meta name="twitter:image" content="https://oxva.cloud/assets/og-docs.png?v=2">
+
+<meta name="theme-color" content="#3f86cf">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ink:#0b1f36;--ink2:#25415f;--mute:#4f6a87;--acc:#ff6a2b;
+  --glass:rgba(255,255,255,.26);--rim:rgba(255,255,255,.62);--spec:rgba(255,255,255,.95);
+  --sans:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#4a8fd2;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+
+/* ── the sky: WebGL light over a gradient, two slow blooms, a whisper of grain ── */
+.sky{position:fixed;inset:0;z-index:0;overflow:hidden;
+  background:linear-gradient(180deg,#2766b4 0%,#3f86cf 34%,#7ab3e4 68%,#c6e1f6 100%)}
+.sky i{position:absolute;border-radius:50%;filter:blur(10px);pointer-events:none}
+.sky .sun{right:-18vmax;top:-26vmax;width:78vmax;height:60vmax;background:radial-gradient(closest-side,rgba(255,244,214,.55),rgba(255,244,214,0));animation:sun 46s ease-in-out infinite alternate}
+.sky .cool{left:-22vmax;bottom:-28vmax;width:84vmax;height:52vmax;background:radial-gradient(closest-side,rgba(214,236,255,.7),rgba(214,236,255,0));animation:cool 54s ease-in-out infinite alternate}
+@keyframes sun{100%{transform:translate(-14vmax,10vmax) scale(1.08)}}
+@keyframes cool{100%{transform:translate(18vmax,-8vmax) scale(.94)}}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sky .grain{inset:0;border-radius:0;filter:none;opacity:.5;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.page{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column}
+
+/* glass: blur, a sheen, an inner rim and one bright specular line across the top edge */
+.gl{position:relative;background:var(--glass);backdrop-filter:blur(26px) saturate(165%) brightness(1.05);-webkit-backdrop-filter:blur(26px) saturate(165%) brightness(1.05);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.22),0 0 0 1px var(--rim),0 22px 46px -26px rgba(12,44,86,.55)}
+.gl::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--spec),transparent);pointer-events:none}
+
+/* top bar */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:18px clamp(14px,3vw,28px)}
+.tk{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:999px;font:500 12px var(--mono);cursor:pointer;transition:transform .18s var(--ease)}
+.tk:hover{transform:translateY(-1px)}.tk span{color:var(--mute);transition:color .2s}.tk.ok span{color:#0f6a41}
+.cap{display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px}
+.cap .hl{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff;transition:transform .45s var(--ease),width .45s var(--ease),opacity .3s;opacity:0;pointer-events:none}
+.cap a{position:relative;z-index:1;display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font-size:13.5px;color:var(--ink2);transition:color .18s}
+.cap a:hover{color:var(--ink)}
+.cap .ic{width:34px;padding:0;justify-content:center}.cap .ic svg{width:15px;height:15px}
+.cap .go{background:var(--ink);color:#fff;margin-left:4px;transition:transform .18s var(--ease),box-shadow .18s}
+.cap .go:hover{color:#fff;transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(11,31,54,.7)}
+.dash{justify-self:end;height:38px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:500;transition:transform .18s var(--ease)}
+.dash:hover{transform:translateY(-1px)}
+
+/* hero */
+.hero{min-height:calc(100svh - 76px);justify-content:center;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(26px,6vh,64px) 20px 40px}
+.mkw{position:relative;width:clamp(92px,10vw,116px);margin-bottom:clamp(26px,4vh,38px)}
+.mk{display:block;width:100%;height:auto;animation:levitate 5.5s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(12,44,86,.25))}
+.mk circle.d{fill:#fff;transition:fill .4s}.mk circle.d.lit{fill:var(--acc)}.mk circle.c{fill:var(--acc)}
+.mks{position:absolute;left:50%;bottom:-26px;width:70%;height:12px;border-radius:50%;transform:translateX(-50%);background:radial-gradient(rgba(10,40,80,.3),transparent 70%);animation:shadow 5.5s ease-in-out infinite}
+@keyframes levitate{50%{transform:translateY(-12px)}}
+@keyframes shadow{50%{transform:translateX(-50%) scale(.72);opacity:.55}}
+.kick{margin:0;font:500 11.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
+
+/* live strip: a glass track with a thumb that glides from number to number */
+.live{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;border-radius:999px;padding:6px;isolation:isolate;width:min(600px,100%)}
+.live .th{position:absolute;top:6px;left:6px;width:0;height:0;border-radius:999px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff,0 8px 20px -12px rgba(12,44,86,.5);transition:transform .6s var(--ease),width .6s var(--ease);z-index:-1}
+.live>div{display:flex;flex-direction:column;align-items:center;padding:9px 8px;border-radius:999px;cursor:default}
+.live b{font:600 19px var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.live span{font:400 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-top:2px;white-space:nowrap}
+.live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#14a05c;margin-right:6px;vertical-align:2px;animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+
+h1{margin:clamp(26px,4vh,40px) 0 0;font-weight:600;letter-spacing:-.045em;line-height:1;font-size:clamp(46px,7.2vw,98px);text-wrap:balance}
+h1 .a{display:block;color:var(--ink)}
+h1 .b{display:block;color:#fff;text-shadow:0 1px 0 rgba(20,70,130,.2),0 8px 34px rgba(14,54,104,.35)}
+.lede{margin:18px 0 0;max-width:36ch;font-size:clamp(16px,1.45vw,18.5px);line-height:1.5;color:var(--ink2)}
+.act{display:flex;align-items:center;gap:10px;margin-top:30px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 26px;border:0;border-radius:999px;font-size:15px;font-weight:500;letter-spacing:-.01em;transition:transform .2s var(--ease),box-shadow .2s}
+.btn .ar{display:inline-block;transition:transform .2s var(--ease)}
+.btn:hover{transform:translateY(-3px)}.btn:hover .ar{transform:translateX(3px)}
+.btn.p{background:var(--ink);color:#fff;box-shadow:0 18px 40px -14px rgba(11,31,54,.75)}
+.btn.p:hover{box-shadow:0 26px 50px -18px rgba(11,31,54,.8)}
+.btn.s{color:var(--ink)}
+.chips{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+.chips a{display:inline-flex;align-items:center;gap:7px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);transition:transform .15s var(--ease),background .2s}
+.chips a:hover{background:rgba(255,255,255,.45);transform:translateY(-1px)}
+.chips a i{width:6px;height:6px;border-radius:50%;background:var(--acc);animation:ping 2.4s ease-out infinite}
+.chips a:nth-child(2) i{animation-delay:.8s}.chips a:nth-child(3) i{animation-delay:1.6s}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,106,43,.55)}70%,100%{box-shadow:0 0 0 7px rgba(255,106,43,0)}}
+
+/* floating footer */
+.foot{margin:0 auto 22px;width:min(1040px,calc(100% - 28px));border-radius:22px;padding:16px 20px;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center}
+.fb{display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px}
+.fb svg.m{width:22px;height:22px;color:#0a0f18}.cap .ic svg[data-mark]{color:#0a0f18}
+.fb a.s{display:inline-flex;color:var(--ink2);transition:color .18s,transform .18s var(--ease)}.fb a.s svg{width:15px;height:15px}.fb a.hey img{display:block;border-radius:5px;box-shadow:0 0 0 1px rgba(11,31,54,.12)}.fb a.s:hover{color:var(--ink);transform:translateY(-1px)}
+.ca{justify-self:end;max-width:100%;overflow-wrap:anywhere;text-align:left;display:inline-flex;align-items:center;gap:8px;font:400 12px var(--mono);color:var(--ink2);padding:7px 12px;border:0;border-radius:999px;background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65);cursor:pointer;transition:background .2s}
+.ca:hover{background:rgba(255,255,255,.55)}.ca.ok{color:#0f6a41}
+.fm{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.fm.r{justify-self:end}
+
+
+/* ── How it works: three glass cards on one path; a light runs along it, waking each step in turn ── */
+.how{position:relative;padding:clamp(60px,10vh,120px) clamp(16px,4vw,48px) clamp(70px,12vh,140px);max-width:1240px;margin:0 auto;width:100%}
+.how-h{text-align:center;max-width:640px;margin:0 auto}
+.eb{display:inline-flex;align-items:center;gap:8px;font:500 11px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
+.eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.h2{margin:14px 0 0;font-weight:600;letter-spacing:-.04em;line-height:1.02;font-size:clamp(36px,5vw,64px)}
+.h2 em{font-style:normal;color:#fff;text-shadow:0 6px 26px rgba(14,54,104,.32)}
+.how-sub{margin:16px auto 0;max-width:44ch;color:var(--ink2);font-size:clamp(15px,1.3vw,17px);line-height:1.5}
+.path{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,26px);margin-top:clamp(40px,7vh,70px)}
+.track{position:absolute;left:16%;right:16%;top:31px;height:2px;border-radius:2px;background:rgba(255,255,255,.38);pointer-events:none}
+.track b{position:absolute;inset:0;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.9),#fff);transform-origin:left;transform:scaleX(var(--f,0))}
+.track i{position:absolute;top:50%;left:calc(var(--f,0) * 100%);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 5px rgba(255,106,43,.22),0 0 22px rgba(255,106,43,.7)}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;outline:none}
+.st .num{position:relative;z-index:1;display:grid;place-items:center;width:62px;height:62px;border-radius:50%;font:500 14px var(--mono);color:var(--ink2);
+  background:rgba(255,255,255,.3);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(255,255,255,.6);transition:background .5s,color .5s,transform .5s var(--ease),box-shadow .5s}
+.st.on .num{background:var(--ink);color:#fff;transform:scale(1.08);box-shadow:0 14px 30px -12px rgba(11,31,54,.7),0 0 0 6px rgba(255,255,255,.35)}
+.st.done .num{background:rgba(255,255,255,.75);color:var(--ink)}
+.card{margin-top:22px;width:100%;border-radius:26px;padding:22px 22px 24px;display:flex;flex-direction:column;gap:16px;text-align:left;transition:transform .6s var(--ease),box-shadow .6s}
+.st.on .card{transform:translateY(-6px)}
+.card h3{margin:0;font-size:clamp(19px,1.6vw,22px);font-weight:600;letter-spacing:-.02em}
+.card p{margin:0;color:var(--ink2);font-size:15px;line-height:1.5}
+.scn{position:relative;height:176px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.16));box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);overflow:hidden;display:grid;place-items:center;padding:14px}
+.k{font:400 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+/* scene 1: the extension popup */
+.pop{width:min(250px,100%);border-radius:16px;background:rgba(255,255,255,.86);box-shadow:0 18px 36px -20px rgba(12,44,86,.55),inset 0 0 0 1px #fff;padding:12px 12px 12px;display:flex;flex-direction:column;gap:8px;transform:translateY(10px);opacity:.75;transition:transform .7s var(--ease),opacity .7s}
+.st.on .pop,.st.done .pop{transform:none;opacity:1}
+.pop-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.pop-h svg{width:18px;height:18px;color:#0a0f18}
+.pill{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font:500 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:#eef2f7;color:var(--mute);transition:background .4s,color .4s}
+.pill i{width:6px;height:6px;border-radius:50%;background:#9aa9ba;transition:background .4s}
+.st.on .pill,.st.done .pill{background:#e6f6ee;color:#0f6a41}.st.on .pill i,.st.done .pill i{background:#14a05c}
+.pop-r{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;padding:6px 0;border-top:1px solid rgba(11,31,54,.07)}
+.pop-r span:last-child{font-family:var(--mono);font-size:11px;color:var(--ink)}
+/* scene 2: browser and wallet, one signature between them */
+.lnk{display:grid;grid-template-columns:1fr 30px 1fr;align-items:center;width:100%;gap:0}
+.chip{border-radius:14px;background:rgba(255,255,255,.86);box-shadow:inset 0 0 0 1px #fff,0 12px 26px -18px rgba(12,44,86,.6);padding:10px 9px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.chip b{font-size:12.5px;font-weight:600;line-height:1.2}.chip .k{white-space:nowrap;font-size:9px;letter-spacing:.06em}
+.wire{position:relative;height:2px;background:rgba(11,31,54,.16);overflow:visible}
+.wire::before{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .9s var(--ease) .15s}
+.st.on .wire::before,.st.done .wire::before{transform:scaleX(1)}
+.wire::after{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px rgba(255,106,43,.8);opacity:0}
+.st.on .wire::after{animation:sig 1.6s var(--ease) .4s infinite}
+@keyframes sig{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+.sig{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap;font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.7)}
+/* scene 3: points from a day online */
+.tal{width:100%;display:flex;flex-direction:column;gap:8px}
+.tal b{font:600 40px var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.bars{display:flex;align-items:flex-end;gap:4px;height:46px}
+.bars i{flex:1;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,var(--acc),#ffb38f);height:calc(var(--h) * .12);transition:height .7s var(--ease);transition-delay:calc(var(--d) * 45ms)}
+.st.on .bars i,.st.done .bars i{height:var(--h)}
+.how-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:clamp(34px,6vh,54px)}
+.how-foot span{display:inline-flex;align-items:center;gap:8px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+.how-foot b{color:var(--ink);font-weight:600}
+/* scroll reveal for everything below the first screen */
+.js .sr{opacity:0;transform:translateY(26px);filter:blur(6px);transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease);transition-delay:calc(var(--i,0) * 110ms)}
+.js .sr.in{opacity:1;transform:none;filter:none}
+@media (max-width:860px){
+  .path{grid-template-columns:1fr;gap:18px;max-width:460px;margin-left:auto;margin-right:auto}
+  .track{left:21px;right:auto;top:22px;bottom:40px;width:2px;height:auto}
+  .track b{transform-origin:top;transform:scaleY(var(--f,0))}
+  .track i{left:50%;top:calc(var(--f,0) * 100%);margin:-6px 0 0 -6px}
+  .st{display:grid;grid-template-columns:62px 1fr;gap:0 14px;align-items:start;text-align:left}
+  .st .num{width:44px;height:44px;font-size:12px}
+  .st{grid-template-columns:44px 1fr;gap:0 10px}
+  .card{padding:14px 14px 18px;border-radius:22px;gap:12px}
+  .scn{height:150px;padding:10px}
+  .pop-h{font-size:12px;white-space:nowrap}
+  .pop-r{font-size:11px}.pop-r span:last-child{font-size:10px;text-align:right}
+  .card{margin-top:0}
+  .st.on .card{transform:none}
+}
+@media (prefers-reduced-motion:reduce){.js .sr{opacity:1;transform:none;filter:none;transition:none}.st .num,.card,.pop,.wire::before,.bars i{transition:none}.st.on .wire::after{animation:none}}
+
+
+/* ── Checks: pick a partner, watch its records come in and the nodes agree on each ── */
+.chk{position:relative;padding:clamp(40px,8vh,100px) clamp(16px,4vw,48px) clamp(70px,12vh,140px);max-width:1240px;margin:0 auto;width:100%}
+.chk-h{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.chk-h .h2{max-width:14ch}
+.chk-h p{margin:0;max-width:40ch;color:var(--ink2);font-size:clamp(15px,1.3vw,17px);line-height:1.5}
+.seg{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:5px;border-radius:999px;margin-top:clamp(28px,5vh,44px);isolation:isolate}
+.seg .th{position:absolute;top:5px;bottom:5px;left:0;border-radius:999px;background:var(--ink);box-shadow:0 10px 24px -12px rgba(11,31,54,.7);transition:transform .5s var(--ease),width .5s var(--ease);z-index:-1}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border:0;background:none;border-radius:999px;cursor:pointer;font:500 13.5px var(--sans);color:var(--ink2);white-space:nowrap;transition:color .3s}
+.seg button[aria-selected=true]{color:#fff}
+.seg button img{width:16px;height:16px;border-radius:4px}
+.board{display:grid;grid-template-columns:minmax(240px,.8fr) 2fr;gap:clamp(14px,2vw,22px);margin-top:16px}
+.stats{border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.stats .big{font:600 clamp(48px,5vw,68px) var(--sans);letter-spacing:-.04em;line-height:.95;font-variant-numeric:tabular-nums}
+.stats .lbl{font:400 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:6px}
+.meter{height:8px;border-radius:99px;background:rgba(11,31,54,.1);overflow:hidden}
+.meter i{display:block;height:100%;width:var(--w,0%);border-radius:99px;background:linear-gradient(90deg,#14a05c,#3cc98a);transition:width 1s var(--ease)}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sgrid div{border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.sgrid b{display:block;font:600 22px var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stats .go{margin-top:auto;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;height:48px;padding:0 20px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px;font-weight:500;transition:transform .2s var(--ease)}
+.stats .go:hover{transform:translateY(-2px)}.stats .go span{transition:transform .2s var(--ease)}.stats .go:hover span{transform:translateX(3px)}
+.feed{border-radius:26px;padding:10px;display:flex;flex-direction:column;min-height:420px}
+.feed-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 12px}.feed-h .k{white-space:nowrap}
+.feed-h .live{display:inline-flex;align-items:center;gap:8px;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.feed-h .live i{width:7px;height:7px;border-radius:50%;background:#14a05c;animation:blink 1.8s ease-in-out infinite}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);transition:background .2s}
+.row:hover{background:rgba(255,255,255,.75)}
+.row.nw{animation:rowin .7s var(--ease) both}
+@keyframes rowin{from{opacity:0;transform:translateY(-10px);background:rgba(255,224,206,.9)}}
+.tag{font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-radius:8px;background:rgba(11,31,54,.07);color:var(--ink2);white-space:nowrap}
+.row .t{min-width:0}
+.row .t b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t a{font:400 11px var(--mono);color:var(--mute)}
+.row .t a:hover{color:var(--ink)}
+.row .ago{font:400 11px var(--mono);color:var(--mute);white-space:nowrap}
+.votes{display:inline-flex;align-items:center;gap:6px;font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--mute)}
+.votes span{display:inline-flex;gap:3px}
+.votes span i{width:8px;height:8px;border-radius:50%;background:rgba(11,31,54,.14);transition:background .4s}
+.votes span i.y{background:#14a05c}
+.votes.ok{color:#0f6a41}
+.votes.wait span i.p{animation:pend 1.4s ease-in-out infinite}
+.votes.wait span i.p:nth-child(2){animation-delay:.2s}.votes.wait span i.p:nth-child(3){animation-delay:.4s}
+@keyframes pend{50%{background:rgba(255,106,43,.75)}}
+.feed .empty{margin:auto;color:var(--mute);font-size:14px}
+@media (max-width:860px){
+  .board{grid-template-columns:1fr}
+  .seg{display:grid;width:100%}.seg button{padding:0 8px;font-size:12.5px}
+  .feed{min-height:0}
+  .rows .row:nth-child(n+5){display:none}
+  .row{grid-template-columns:1fr auto;gap:6px 10px;padding:12px}
+  .row .tag{grid-column:1;justify-self:start}.row .ago{grid-column:2;grid-row:1;justify-self:end}
+  .row .t{grid-column:1/-1}.row .votes{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.row.nw{animation:none}.votes.wait span i.p{animation:none}.seg .th,.meter i{transition:none}}
+
+
+.chain{display:grid;grid-template-columns:auto repeat(3,auto) 1fr;align-items:center;gap:clamp(16px,2.6vw,36px);margin-top:clamp(28px,5vh,44px);padding:18px 22px;border-radius:26px}
+.ch-id{display:flex;align-items:center;gap:12px}
+.ch-id b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.ch-dot{position:relative;width:12px;height:12px;border-radius:50%;background:#14a05c;box-shadow:0 0 0 0 rgba(20,160,92,.5);animation:chping 2s ease-out infinite}
+@keyframes chping{0%{box-shadow:0 0 0 0 rgba(20,160,92,.5)}80%,100%{box-shadow:0 0 0 10px rgba(20,160,92,0)}}
+.ch-stat{display:flex;flex-direction:column;gap:4px;padding-left:clamp(16px,2.6vw,36px);border-left:1px solid rgba(255,255,255,.55)}
+.ch-stat b{font:600 22px var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rh-block.bk{animation:bflash .6s var(--ease)}
+@keyframes bflash{30%{color:var(--acc)}}
+.ch-blocks{display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;height:44px;overflow:hidden;min-width:0}
+.ch-blocks i{flex:0 0 9px;border-radius:3px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.55));box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);height:var(--h);animation:bin .5s var(--ease) both}
+.ch-blocks i:last-child{background:linear-gradient(180deg,var(--acc),#ffb38f)}
+@keyframes bin{from{height:0;opacity:0}}
+.chk-sub{margin:clamp(26px,4vh,36px) 0 0;font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+.chk-sub+.seg{margin-top:12px}
+@media (max-width:860px){
+  .chain{grid-template-columns:1fr 1fr;gap:10px;padding:16px;align-items:stretch}
+  .ch-id{grid-column:1/-1;padding:2px 2px 6px}
+  .ch-stat:nth-of-type(2){grid-column:1/-1}
+  .ch-stat:nth-of-type(2) b{font-size:26px}
+  .ch-stat{padding-left:0;border-left:0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+  .ch-stat b{font-size:19px;text-align:left}
+  .ch-blocks{margin-top:4px}
+  .ch-blocks{grid-column:1/-1;justify-content:flex-start;height:34px}
+}
+@media (prefers-reduced-motion:reduce){.ch-dot,#rh-block.bk,.ch-blocks i{animation:none}}
+
+/* footer socials */
+.so{justify-self:end;display:flex;align-items:center;gap:14px}
+.so a.s{display:inline-flex;color:var(--ink2);transition:color .18s,transform .18s var(--ease)}.so a.s svg{width:16px;height:16px}.so a.s:hover{color:var(--ink);transform:translateY(-1px)}
+.so a.hey img{display:block;border-radius:5px;box-shadow:0 0 0 1px rgba(11,31,54,.12)}
+
+/* the reveal: up from below, out of a blur, one after another */
+.js .rv{opacity:0;transform:translateY(22px);filter:blur(6px);transition:opacity .8s var(--ease),transform .8s var(--ease),filter .8s var(--ease);transition-delay:calc(var(--i,0) * 90ms)}
+.js .rv.in{opacity:1;transform:none;filter:none}
+
+:is(.cap a,.btn,.chips a,.ca,.tk,.dash):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.pb{visibility:hidden;pointer-events:none;height:42px;overflow:hidden}.pb svg{width:20px;height:20px}.mb,.sheet{display:none}
+.rt{justify-self:end;display:flex;gap:8px;align-items:center}
+@media (max-width:760px){
+  .top{grid-template-columns:1fr auto;padding:14px 14px 0}.cap{display:none}
+  .pb{visibility:visible;pointer-events:auto;justify-self:start;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink)}
+  .pb svg{width:20px;height:20px;color:#0a0f18}
+  .dash{height:42px}
+  .mb{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:42px;height:42px;border:0;border-radius:999px;cursor:pointer}
+  .mb i{display:block;width:16px;height:1.6px;border-radius:2px;background:var(--ink);transition:transform .3s var(--ease)}
+  .mb[aria-expanded=true] i:first-child{transform:translateY(3.3px) rotate(45deg)}.mb[aria-expanded=true] i:last-child{transform:translateY(-3.3px) rotate(-45deg)}
+  .sheet{display:flex;flex-direction:column;position:absolute;top:66px;left:14px;right:14px;z-index:50;border-radius:24px;padding:8px;
+    opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none;transition:opacity .25s,transform .35s var(--ease);background:rgba(240,247,255,.97);box-shadow:0 0 0 1px rgba(255,255,255,.8),0 30px 60px -20px rgba(12,44,86,.55)}
+  .sheet.open{opacity:1;transform:none;pointer-events:auto}
+  .sheet a{padding:14px 16px;border-radius:16px;font-size:16px;color:var(--ink)}
+  .sheet a:active{background:rgba(255,255,255,.6)}
+  .sheet .go{margin-top:6px;text-align:center;background:var(--ink);color:#fff;border-radius:999px}
+  .hero{padding:44px 18px 32px}
+  .kick{font-size:10.5px;letter-spacing:.2em}
+  .live{grid-template-columns:repeat(2,1fr);border-radius:24px;margin-top:16px}
+  .live>div{padding:10px 6px;border-radius:18px}
+  .live .th{border-radius:18px}
+  h1{font-size:clamp(42px,12.5vw,58px);margin-top:30px}
+  .lede{font-size:16px;margin-top:14px}
+  .act{flex-direction:column;align-items:stretch;width:min(340px,100%);gap:10px;margin-top:26px}
+  .act .btn{justify-content:center;height:52px}
+  .foot{grid-template-columns:1fr auto;margin-bottom:14px;border-radius:20px;padding:16px;gap:12px}
+  .fb{justify-content:center;gap:10px;font-size:16px}
+  .fb svg.m{width:24px;height:24px}
+  .fm,.so{align-self:center}
+  .fb,.ca{grid-column:1/-1}
+  .ca{justify-self:stretch;font-size:clamp(8.5px,2.55vw,11px);white-space:nowrap;overflow-wrap:normal;justify-content:space-between;padding:10px 12px}
+  .fm{font-size:clamp(8px,2.35vw,9.5px);letter-spacing:.06em;white-space:nowrap}
+  .so{gap:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .rv{transition:none;opacity:1;transform:none;filter:none}
+  .mk,.mks,.sky i,.live .dot,.chips a i{animation:none}
+  .live .th,.cap .hl{transition:none}
+}
+
+/* ── Docs ── */
+.prog{position:fixed;left:0;top:0;height:3px;width:100%;z-index:60;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#fff,var(--acc))}
+.cap a.cur{color:var(--ink);font-weight:600}
+.dx{position:relative;max-width:1240px;margin:0 auto;width:100%;padding:clamp(30px,6vh,64px) clamp(16px,4vw,48px) clamp(60px,10vh,120px)}
+.dx-hd{text-align:center;max-width:760px;margin:0 auto}
+.dx-hd h1{margin:14px 0 0;font-weight:600;letter-spacing:-.045em;line-height:1;font-size:clamp(44px,6.4vw,84px)}
+.dx-hd h1 em{font-style:normal;color:#fff;text-shadow:0 8px 34px rgba(14,54,104,.35)}
+.dx-hd p{margin:16px auto 0;max-width:46ch;color:var(--ink2);font-size:clamp(15px,1.4vw,18px);line-height:1.5}
+.dtabs{display:inline-flex;gap:2px;padding:5px;border-radius:999px;margin-top:24px}
+.dtabs a{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;color:var(--ink2);transition:color .2s,background .2s}
+.dtabs a:hover{color:var(--ink);background:rgba(255,255,255,.4)}
+.dtabs a.on{background:var(--ink);color:#fff}
+.dgrid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(16px,2.4vw,32px);margin-top:clamp(30px,6vh,56px);align-items:start}
+.toc{position:sticky;top:86px;border-radius:24px;padding:12px;max-height:calc(100svh - 110px);display:flex;flex-direction:column;gap:10px}
+.srch{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75)}
+.srch svg{width:15px;height:15px;color:var(--mute);flex:none}
+.srch input{flex:1;min-width:0;border:0;outline:0;background:none;font:400 13.5px var(--sans);color:var(--ink)}
+.srch input::placeholder{color:var(--mute)}
+.tl{position:relative;display:flex;flex-direction:column;overflow:auto;padding:2px;scrollbar-width:thin}
+.tl .ind{position:absolute;left:2px;right:2px;top:0;height:0;border-radius:12px;background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 6px 16px -10px rgba(12,44,86,.5);transition:transform .45s var(--ease),height .45s var(--ease);pointer-events:none}
+.tl a{position:relative;display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:12px;font-size:14px;color:var(--ink2);transition:color .2s}
+.tl a .n{font:400 10.5px var(--mono);color:var(--mute);min-width:28px}
+.tl a.sub{padding-left:22px;font-size:13px}
+.tl a:hover{color:var(--ink)}
+.tl a.on{color:var(--ink);font-weight:600}
+.tl a.hide{display:none}
+.toc .ca2{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);font:400 10.5px var(--mono);color:var(--ink2);cursor:pointer;border:0;text-align:left;word-break:break-all}
+.toc .ca2.ok{color:#0f6a41}
+.dmain{display:flex;flex-direction:column;gap:clamp(14px,2vw,20px);min-width:0}
+.dcover{margin:0;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.7),0 30px 60px -30px rgba(12,44,86,.6)}
+.dcover img{display:block;width:100%;height:auto}
+.dsec{border-radius:26px;padding:clamp(20px,2.6vw,34px);scroll-margin-top:90px;background:rgba(255,255,255,.34);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 1px rgba(255,255,255,.6),0 22px 46px -30px rgba(12,44,86,.5)}
+.dsec.sub{margin-left:clamp(0px,2vw,28px)}
+.dsec.hide{display:none}
+.dsec h2{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;font-size:clamp(24px,2.4vw,32px);font-weight:600;letter-spacing:-.03em}
+.dsec.sub h2{font-size:clamp(20px,2vw,26px)}
+.dsec h2 .n{font:500 12px var(--mono);color:var(--acc);letter-spacing:.06em}
+.dbody{color:var(--ink2);font-size:16px;line-height:1.65}
+.dbody>*:first-child{margin-top:0}
+.dbody p{margin:0 0 14px}
+.dbody h3{margin:24px 0 10px;color:var(--ink);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.dbody a{color:var(--ink);text-decoration:underline;text-decoration-color:rgba(255,106,43,.6);text-underline-offset:3px;text-decoration-thickness:1.5px}
+.dbody a:hover{text-decoration-color:var(--acc)}
+.dbody b{color:var(--ink);font-weight:600}
+.dbody code{font:400 .86em var(--mono);padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.6);color:var(--ink)}
+.dbody .mono{font-family:var(--mono);font-size:.88em}
+.dx-lead{font-size:clamp(17px,1.5vw,19px);color:var(--ink);line-height:1.55}
+.dx-date{font:400 11px var(--mono)!important;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.dx-note{padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.45);box-shadow:inset 3px 0 0 var(--acc);font-size:14.5px}
+.dx-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:6px 0 16px}
+.dx-facts div{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8);transition:transform .25s var(--ease),background .25s}
+.dx-facts div:hover{transform:translateY(-2px);background:rgba(255,255,255,.75)}
+.dx-facts dt{font:400 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.dx-facts dd{margin:6px 0 0;color:var(--ink);font-weight:600;font-size:15.5px;line-height:1.35}
+.dx-list,.dx-steps{margin:4px 0 16px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.dx-list li{position:relative;padding-left:20px}
+.dx-list li::before{content:"";position:absolute;left:2px;top:.66em;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.dx-steps{counter-reset:s}
+.dx-steps li{counter-increment:s;position:relative;padding:14px 16px 14px 58px;border-radius:16px;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+.dx-steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:14px;top:12px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font:500 11px var(--mono)}
+.dx-t{width:100%;border-collapse:separate;border-spacing:0;margin:6px 0 16px;font-size:14.5px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+.dx-t th{text-align:left;font:400 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:12px 14px;background:rgba(255,255,255,.4)}
+.dx-t td{padding:12px 14px;border-top:1px solid rgba(11,31,54,.07);vertical-align:top}
+.dx-t td:first-child{color:var(--ink);font-weight:600}
+.dx-t td.mono{white-space:nowrap;color:var(--ink)}
+.dx-shot{margin:0 0 16px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.dx-shot img{display:block;width:100%;height:auto}
+.dx-ca{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:10px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+.dx-ca .k{flex-basis:100%}
+.dx-ca code{background:none!important;padding:0!important;word-break:break-all;font-size:13px!important}
+.dx-ca .copy{margin-left:auto;height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:500 12.5px var(--sans);cursor:pointer}
+.nores{display:none;padding:30px;border-radius:24px;text-align:center;color:var(--ink2)}
+.nores.on{display:block}
+mark{background:rgba(255,106,43,.25);color:inherit;border-radius:3px;padding:0 1px}
+@media (max-width:900px){
+  .dgrid{grid-template-columns:minmax(0,1fr)}
+  .toc,.dmain,.dsec{min-width:0}
+  .dsec{scroll-margin-top:190px}
+  .dx-t td.mono{white-space:normal}
+  .dx-t th,.dx-t td{padding:10px 11px}
+  .toc{position:sticky;top:62px;z-index:20;max-height:none;padding:8px;border-radius:20px}
+  .tl{flex-direction:row;overflow-x:auto;gap:4px;scrollbar-width:none}.tl::-webkit-scrollbar{display:none}
+  .tl a{white-space:nowrap;padding:7px 12px;font-size:13px;border-radius:999px}.tl a.sub{padding-left:12px}
+  .tl .ind{display:none}
+  .tl a.on{background:var(--ink);color:#fff}
+  .tl a.on .n{color:rgba(255,255,255,.6)}
+  .toc .ca2{display:none}
+  .dsec.sub{margin-left:0}
+  .dbody{font-size:15.5px}
+  .dx-t{display:block;overflow-x:auto}
+}
+@media (max-width:760px){.toc{top:68px}}
+
+/* the rewards picture, as an animation */
+.rwd{position:relative;margin:0 0 18px;border-radius:20px;overflow:hidden;aspect-ratio:16/9;container-type:inline-size;
+  background:radial-gradient(120% 90% at 70% 10%,#8cc6f0 0%,#74b6ea 45%,#5ea6e2 100%);box-shadow:0 0 0 1px rgba(255,255,255,.7);cursor:pointer}
+.rwd-b{position:absolute;left:5cqw;top:5cqw;display:flex;align-items:center;gap:1.2cqw;font:600 2.4cqw var(--sans);color:#0b0f14}
+.rwd-b svg{width:3cqw;height:3cqw}
+.rwd h4{position:absolute;left:5cqw;top:12cqw;margin:0;font:700 8.4cqw/0.95 var(--sans);letter-spacing:-.05em;color:#0b0f14}
+.rwd-s{position:absolute;left:5cqw;top:33cqw;margin:0!important;font:500 2.3cqw/1.35 var(--sans);color:#0b0f14}
+.rwd-f{position:absolute;left:5cqw;bottom:4.6cqw;margin:0!important;font:500 1.55cqw/1.45 var(--sans);color:#0b0f14}
+.stks{position:absolute;right:4cqw;bottom:5cqw;display:flex;align-items:flex-end;gap:3.4cqw}
+.stk{display:flex;flex-direction:column;align-items:center;gap:2cqw}
+.pile{position:relative;width:12.5cqw;height:calc(var(--n) * 0.72cqw + 3.4cqw)}
+.pile i{position:absolute;left:0;right:0;bottom:calc(var(--c) * 0.72cqw);height:3.2cqw;border-radius:50%;
+  background:linear-gradient(180deg,#ff7a3d 0%,#ff6a2b 45%,#d84a12 100%);box-shadow:inset 0 -0.35cqw 0 rgba(120,30,0,.35),0 0.15cqw 0 #b93c0b;
+  opacity:0;transform:translateY(-18cqw)}
+.pile i:nth-child(odd){background:linear-gradient(180deg,#ff8247 0%,#ff6a2b 50%,#d34510 100%)}
+.pile::after{content:"";position:absolute;left:8%;right:-14%;bottom:-0.9cqw;height:2.4cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(10,40,90,.35),transparent);z-index:-1}
+.face{position:absolute;left:0;right:0;bottom:calc(var(--n) * 0.72cqw - 0.7cqw);height:3.4cqw;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#ff874e,#ff6a2b 70%);opacity:0;transform:translateY(-18cqw)}
+.face svg{width:60%;height:auto;transform:scaleY(.27)}
+.cap2{display:flex;flex-direction:column;align-items:center;gap:.3cqw;color:#0b0f14;text-align:center}
+.cap2 b{font:700 2.3cqw var(--sans);letter-spacing:-.02em;white-space:nowrap}
+.cap2 span{font:500 1.45cqw var(--sans);white-space:nowrap}
+.rwd.go .pile i{animation:drop .5s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--k) * 180ms + var(--c) * 38ms)}
+.rwd.go .face{animation:drop .5s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--k) * 180ms + var(--n) * 38ms)}
+@keyframes drop{0%{opacity:0;transform:translateY(-18cqw)}60%{opacity:1}100%{opacity:1;transform:none}}
+.rwd.go .pile{animation:sway 6s ease-in-out infinite;animation-delay:calc(var(--k) * -2s + 3s)}
+@keyframes sway{50%{transform:translateY(-.5cqw)}}
+@media (prefers-reduced-motion:reduce){.pile i,.face{opacity:1;transform:none}.rwd.go .pile i,.rwd.go .face,.rwd.go .pile{animation:none}}
+</style>
+<style id="nozoom">html{touch-action:pan-x pan-y}</style><script>/* no zoom: owner, 19 Dec 2026 */for(const n of ["gesturestart","gesturechange","gestureend"])addEventListener(n,(e)=>e.preventDefault(),{passive:false});addEventListener("touchmove",(e)=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script>
+</head>
+<body>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true"><i class="sun"></i><i class="cool"></i><canvas id="gl"></canvas><i class="grain"></i></div>
+<div class="page">
+  <header class="top">
+    <a class="pb gl" href="/" aria-label="Oxva home"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg>Oxva</a>
+    <nav class="cap gl rv" style="--i:1" aria-label="Main" id="cap"><span class="hl" aria-hidden="true"></span>
+      <a class="ic" href="/" aria-label="Oxva home"><svg viewBox="0 0 100 100" data-mark></svg></a>
+      <a href="/#how">How it works</a>
+      <a href="/docs" aria-current="page" class="cur">Docs</a>
+      <a href="/checks">Checks</a>
+      <a href="/ask">Ask</a>
+      <a class="go" href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener">Run a node</a>
+    </nav>
+    <div class="rt"><a class="dash gl rv" style="--i:2" href="/app">Dashboard</a><button class="mb gl" id="mb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div>
+  </header>
+  <nav class="sheet gl" id="sheet" aria-label="Menu">
+    <a href="/#how">How it works</a><a href="/docs" aria-current="page" class="cur">Docs</a><a href="/checks">Checks</a><a href="/ask">Ask</a>
+    <a class="go" href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener">Run a node</a>
+  </nav>
+
+  <main class="dx">
+    <header class="dx-hd">
+      <span class="eb rv" style="--i:2">Docs</span>
+      <h1><span class="rv" style="--i:3;display:block">How Oxva</span><em class="rv" style="--i:4;display:block">works.</em></h1>
+      <p class="rv" style="--i:5">Everything you need to run a node, in one page.</p>
+      <nav class="dtabs gl rv" style="--i:6" aria-label="Docs pages"><a href="/docs" class="on" aria-current="page">Docs</a><a href="/partners">Partners</a><a href="/developers">Developers</a></nav>
+    </header>
+    <div class="dgrid rv" style="--i:7">
+      <aside class="toc gl" aria-label="On this page">
+        <label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search docs" aria-label="Search docs" autocomplete="off"></label>
+        <nav class="tl" id="tl"><span class="ind" id="ind" aria-hidden="true"></span><a href="#overview" class="" data-to="overview"><span class="n">01</span><span class="t">Overview</span></a><a href="#announcement" class="" data-to="announcement"><span class="n">02</span><span class="t">Announcement</span></a><a href="#run" class="" data-to="run"><span class="n">03</span><span class="t">Run a node</span></a><a href="#cloud" class="sub" data-to="cloud"><span class="n">03.1</span><span class="t">Cloud Node</span></a><a href="#points" class="" data-to="points"><span class="n">04</span><span class="t">Points</span></a><a href="#rewards" class="" data-to="rewards"><span class="n">05</span><span class="t">Rewards</span></a><a href="#january" class="sub" data-to="january"><span class="n">05.1</span><span class="t">From January 1</span></a><a href="#stocks" class="sub" data-to="stocks"><span class="n">05.2</span><span class="t">Stock Tokens</span></a><a href="#partners" class="sub" data-to="partners"><span class="n">05.3</span><span class="t">Partners</span></a><a href="#partner-pools" class="sub" data-to="partner-pools"><span class="n">05.4</span><span class="t">Partner pools</span></a><a href="#rules" class="sub" data-to="rules"><span class="n">05.5</span><span class="t">Rules v1</span></a><a href="#nodes" class="" data-to="nodes"><span class="n">06</span><span class="t">What nodes do</span></a><a href="#ai" class="" data-to="ai"><span class="n">07</span><span class="t">Local AI</span></a><a href="#safety" class="" data-to="safety"><span class="n">08</span><span class="t">Safety</span></a><a href="#builders" class="" data-to="builders"><span class="n">09</span><span class="t">For builders</span></a><a href="#agents" class="sub" data-to="agents"><span class="n">09.1</span><span class="t">AI agents</span></a><a href="#open" class="" data-to="open"><span class="n">10</span><span class="t">Open source</span></a></nav>
+        <button class="ca2" id="ca2" type="button"><span class="k">$OXVA contract · tap to copy</span><span id="ca2m">0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d</span></button>
+      </aside>
+      <div class="dmain" id="dmain">
+        <figure class="dcover sr"><img src="/assets/cover.jpg?v=1" width="1600" height="900" alt="Oxva: every idle browser is a node. Running on Robinhood Chain."></figure>
+      <section class="dsec sr" id="overview" data-t="Overview">
+        <h2><span class="n">01</span>Overview</h2>
+        <div class="dbody">
+    <p class="dx-lead">Oxva is a shared computer made of idle browsers, running on Robinhood Chain. You lend a browser through the Oxva Node extension. It answers a roll call, runs small checked tasks, and the wallet behind it earns points.</p>
+    <dl class="dx-facts">
+      <div><dt>Network</dt><dd>Robinhood Chain</dd></div>
+      <div><dt>Runs in</dt><dd>Chrome, as an extension</dd></div>
+      <div><dt>Cost to join</dt><dd>Free. No transaction, no fee</dd></div>
+      <div><dt>Nodes per wallet</dt><dd>Up to 5</dd></div>
+    </dl></div>
+      </section>
+      <section class="dsec sr" id="announcement" data-t="Announcement">
+        <h2><span class="n">02</span>Announcement</h2>
+        <div class="dbody">
+    <figure class="rwd" aria-label="New rewards from January 1: 10M $OXVA up to $5 a month, 20M up to $10, 50M up to $25."><div class="rwd-b"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#0b0f14"><circle cx="50.00" cy="19.00" r="6.2"/><circle cx="68.22" cy="24.92" r="6.2"/><circle cx="79.48" cy="40.42" r="6.2"/><circle cx="79.48" cy="59.58" r="6.2"/><circle cx="68.22" cy="75.08" r="6.2"/><circle cx="50.00" cy="81.00" r="6.2"/><circle cx="31.78" cy="75.08" r="6.2"/><circle cx="20.52" cy="59.58" r="6.2"/><circle cx="20.52" cy="40.42" r="6.2"/><circle cx="31.78" cy="24.92" r="6.2"/></g><circle cx="50" cy="50" r="12" fill="#ff6a2b"/></svg>oxva</div><h4>New rewards<br>January 1.</h4><p class="rwd-s">USDG worked out per day,<br>by the $OXVA you hold.</p><p class="rwd-f">One coin is 1M $OXVA.<br>Amounts depend on the reward pool.</p><div class="stks"><div class="stk" style="--n:10;--k:0"><div class="pile"><i style="--c:0"></i><i style="--c:1"></i><i style="--c:2"></i><i style="--c:3"></i><i style="--c:4"></i><i style="--c:5"></i><i style="--c:6"></i><i style="--c:7"></i><i style="--c:8"></i><i style="--c:9"></i><b class="face"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><circle cx="50.00" cy="19.00" r="6.2"/><circle cx="68.22" cy="24.92" r="6.2"/><circle cx="79.48" cy="40.42" r="6.2"/><circle cx="79.48" cy="59.58" r="6.2"/><circle cx="68.22" cy="75.08" r="6.2"/><circle cx="50.00" cy="81.00" r="6.2"/><circle cx="31.78" cy="75.08" r="6.2"/><circle cx="20.52" cy="59.58" r="6.2"/><circle cx="20.52" cy="40.42" r="6.2"/><circle cx="31.78" cy="24.92" r="6.2"/></g><circle cx="50" cy="50" r="12" fill="#fff"/></svg></b></div><div class="cap2"><b>10M $OXVA</b><span>up to $5 a month</span></div></div><div class="stk" style="--n:20;--k:1"><div class="pile"><i style="--c:0"></i><i style="--c:1"></i><i style="--c:2"></i><i style="--c:3"></i><i style="--c:4"></i><i style="--c:5"></i><i style="--c:6"></i><i style="--c:7"></i><i style="--c:8"></i><i style="--c:9"></i><i style="--c:10"></i><i style="--c:11"></i><i style="--c:12"></i><i style="--c:13"></i><i style="--c:14"></i><i style="--c:15"></i><i style="--c:16"></i><i style="--c:17"></i><i style="--c:18"></i><i style="--c:19"></i><b class="face"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><circle cx="50.00" cy="19.00" r="6.2"/><circle cx="68.22" cy="24.92" r="6.2"/><circle cx="79.48" cy="40.42" r="6.2"/><circle cx="79.48" cy="59.58" r="6.2"/><circle cx="68.22" cy="75.08" r="6.2"/><circle cx="50.00" cy="81.00" r="6.2"/><circle cx="31.78" cy="75.08" r="6.2"/><circle cx="20.52" cy="59.58" r="6.2"/><circle cx="20.52" cy="40.42" r="6.2"/><circle cx="31.78" cy="24.92" r="6.2"/></g><circle cx="50" cy="50" r="12" fill="#fff"/></svg></b></div><div class="cap2"><b>20M $OXVA</b><span>up to $10 a month</span></div></div><div class="stk" style="--n:50;--k:2"><div class="pile"><i style="--c:0"></i><i style="--c:1"></i><i style="--c:2"></i><i style="--c:3"></i><i style="--c:4"></i><i style="--c:5"></i><i style="--c:6"></i><i style="--c:7"></i><i style="--c:8"></i><i style="--c:9"></i><i style="--c:10"></i><i style="--c:11"></i><i style="--c:12"></i><i style="--c:13"></i><i style="--c:14"></i><i style="--c:15"></i><i style="--c:16"></i><i style="--c:17"></i><i style="--c:18"></i><i style="--c:19"></i><i style="--c:20"></i><i style="--c:21"></i><i style="--c:22"></i><i style="--c:23"></i><i style="--c:24"></i><i style="--c:25"></i><i style="--c:26"></i><i style="--c:27"></i><i style="--c:28"></i><i style="--c:29"></i><i style="--c:30"></i><i style="--c:31"></i><i style="--c:32"></i><i style="--c:33"></i><i style="--c:34"></i><i style="--c:35"></i><i style="--c:36"></i><i style="--c:37"></i><i style="--c:38"></i><i style="--c:39"></i><i style="--c:40"></i><i style="--c:41"></i><i style="--c:42"></i><i style="--c:43"></i><i style="--c:44"></i><i style="--c:45"></i><i style="--c:46"></i><i style="--c:47"></i><i style="--c:48"></i><i style="--c:49"></i><b class="face"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><circle cx="50.00" cy="19.00" r="6.2"/><circle cx="68.22" cy="24.92" r="6.2"/><circle cx="79.48" cy="40.42" r="6.2"/><circle cx="79.48" cy="59.58" r="6.2"/><circle cx="68.22" cy="75.08" r="6.2"/><circle cx="50.00" cy="81.00" r="6.2"/><circle cx="31.78" cy="75.08" r="6.2"/><circle cx="20.52" cy="59.58" r="6.2"/><circle cx="20.52" cy="40.42" r="6.2"/><circle cx="31.78" cy="24.92" r="6.2"/></g><circle cx="50" cy="50" r="12" fill="#fff"/></svg></b></div><div class="cap2"><b>50M $OXVA</b><span>up to $25 a month</span></div></div></div></figure>
+    <p class="dx-date mono">December 17, 2026</p>
+    <p class="dx-lead">Oxva rewards are changing on January 1.</p>
+    <h3>December</h3>
+    <p>Nothing changes. Hold 100,000 $OXVA and earn $0.05 in USDG for each hour online, up to $30. You need at least 20 hours.</p>
+    <p><b>Snapshot: December 24, 00:00 UTC.</b> To be paid for December, have your node online for at least 1 hour and hold 100,000 $OXVA before then. Your hours keep counting until December 31.</p>
+    <p>Start on December 17 and you can reach about $17, not $30. Join after the snapshot and you earn points, then follow the new rules from January.</p>
+    <h3>From January 1</h3>
+    <p>USDG is worked out per day, by how much $OXVA you hold:</p>
+    <dl class="dx-facts">
+      <div><dt>10M $OXVA</dt><dd>Up to $5 a month</dd></div>
+      <div><dt>20M $OXVA</dt><dd>Up to $10 a month</dd></div>
+      <div><dt>50M $OXVA</dt><dd>Up to $25 a month</dd></div>
+    </dl>
+    <ul class="dx-list">
+      <li>A full day is 20 hours online. Fewer hours earn a smaller share.</li>
+      <li>Sell below your tier and that day drops with it. Buy back and it counts from the next day.</li>
+      <li>The partner and Stock Token bonus goes up to +15% time points and needs $100 worth of the token. It stops under $80.</li>
+    </ul>
+    <h3>Partner pools</h3>
+    <p>A partner project can add its own reward pool, on top of Oxva rewards. Pick that partner and hold both tokens:</p>
+    <dl class="dx-facts">
+      <div><dt>$50 of $OXVA</dt><dd>Up to $5 a month</dd></div>
+      <div><dt>$100 of $OXVA</dt><dd>Up to $10 a month</dd></div>
+      <div><dt>$150 of $OXVA</dt><dd>Up to $25 a month</dd></div>
+      <div><dt>Every tier</dt><dd>Plus $100 of the partner's token</dd></div>
+    </dl>
+    <p>Not open yet. It starts when a first partner funds a pool, January 1 at the earliest. <a href="#partner-pools">How it works</a>.</p>
+    <h3>Why</h3>
+    <p>100,000 $OXVA could earn as much as 50 million. Now rewards follow what you hold and how long your node runs.</p>
+    <p class="dx-note">Amounts depend on the reward pool and are not guaranteed. Full rules: <a href="#rewards">December</a>, <a href="#january">from January 1</a> and <a href="#partner-pools">partner pools</a>.</p></div>
+      </section>
+      <section class="dsec sr" id="run" data-t="Run a node">
+        <h2><span class="n">03</span>Run a node</h2>
+        <div class="dbody">
+    <ol class="dx-steps">
+      <li><b>Install the extension.</b> Add <a href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener">Oxva Node</a> from the Chrome Web Store.</li>
+      <li><b>Sign in.</b> Open the <a href="/app" data-go>dashboard</a> and connect a Robinhood Chain wallet. You sign a text message only.</li>
+      <li><b>Link the node.</b> Link the extension to your wallet, then keep Chrome open. That is all.</li>
+    </ol>
+    <p class="dx-note">Home connections only. One internet connection counts once per 10-minute window, and server or data-center connections earn no time. On a phone, use the <a href="#cloud">Cloud Node</a>.</p></div>
+      </section>
+      <section class="dsec sr sub" id="cloud" data-t="Cloud Node">
+        <h2><span class="n">03.1</span>Cloud Node</h2>
+        <div class="dbody">
+    <p>For phones, Android or iPhone. Oxva runs one node for your wallet on its own server, so nothing has to stay open.</p>
+    <ol class="dx-steps">
+      <li><b>Open the dashboard in your wallet app.</b> On a phone, open <a href="/app" data-go>oxva.cloud/app</a> and tap <b>Open in MetaMask</b>, or open it from your wallet's own browser. Sign one text message, no gas.</li>
+      <li><b>Start it.</b> Go to Nodes and tap <b>Start Cloud Node</b>.</li>
+      <li><b>Tap once a day.</b> Each start or <b>I'm here</b> keeps it awake for 24 hours. Without a tap it sleeps and counts nothing until you tap again.</li>
+    </ol>
+    <table class="dx-t">
+      <thead><tr><th>You hold</th><th>Cloud Node, full month</th><th>Browser node, full month</th></tr></thead>
+      <tbody>
+        <tr><td>10,000,000 $OXVA</td><td class="mono">up to $3</td><td class="mono">up to $5</td></tr>
+        <tr><td>20,000,000 $OXVA</td><td class="mono">up to $6</td><td class="mono">up to $10</td></tr>
+        <tr><td>50,000,000 $OXVA</td><td class="mono">up to $15</td><td class="mono">up to $25</td></tr>
+      </tbody>
+    </table>
+    <ul class="dx-list">
+      <li><b>Counts from January 1, 2027.</b> You can start it now, but December's $30 is for browser nodes only.</li>
+      <li><b>Up to 12 hours a day.</b> A full day is 20 counted hours, so a Cloud Node alone earns 60% of your tier. The same tier rules apply: the lowest balance of the day sets it.</li>
+      <li><b>One per wallet,</b> on top of your five browser nodes. If a browser node runs at the same time, each 10 minutes still counts once.</li>
+      <li><b>Partners too.</b> Pick a partner in Mode and the Cloud Node runs with it: partner points bonuses apply, and partner pools pay it 60% as well.</li>
+      <li><b>Never a checker.</b> It runs on Oxva's server, so it gets no tasks. Checks stay with browser nodes on home connections, three from different wallets.</li>
+    </ul>
+    <p class="dx-note">Amounts come from the pool and are not guaranteed. If the pool holds less than everyone earned, every amount shrinks by the same share.</p></div>
+      </section>
+      <section class="dsec sr" id="points" data-t="Points">
+        <h2><span class="n">04</span>Points</h2>
+        <div class="dbody">
+    <table class="dx-t">
+      <thead><tr><th>Source</th><th>How it works</th><th>Points</th></tr></thead>
+      <tbody>
+        <tr><td>Time</td><td>A signed roll call every 10 minutes adds the minutes since the last one, up to 10. A gap over 15 minutes restarts the count.</td><td class="mono">1 / minute</td></tr>
+        <tr><td>Tasks</td><td>Each task goes to three different wallets. The answer most of them give is kept.</td><td class="mono">5 / task</td></tr>
+        <tr><td>Invites</td><td>A share of the time and task points of people you invite, from their time online only.</td><td class="mono">10%</td></tr>
+        <tr><td>Boosts</td><td>One-time achievements raise time points. Holding 500,000 $OXVA adds +5%, and a partner token or a Stock Token adds +5% more, once. See <a href="#partners">Partners</a>.</td><td class="mono">+%</td></tr>
+      </tbody>
+    </table>
+    <p class="dx-note">Points record participation and rank the leaderboard. They are not a token and have no cash value, and they do not decide monthly USDG: that is paid by the hour, see <a href="#rewards">Rewards</a>.</p></div>
+      </section>
+      <section class="dsec sr" id="rewards" data-t="Rewards">
+        <h2><span class="n">05</span>Rewards</h2>
+        <div class="dbody">
+    <p class="dx-lead">Monthly USDG on Robinhood Chain, paid by the hour your node is counted online. This is the rule for December 2026. New holding tiers start <a href="#january">January 1</a>.</p>
+    <dl class="dx-facts">
+      <div><dt>Full month</dt><dd>Up to $30 for 600 counted hours</dd></div>
+      <div><dt>Each hour</dt><dd>$0.05 in USDG</dd></div>
+      <div><dt>Starts paying</dt><dd>From 20 counted hours</dd></div>
+      <div><dt>Holding rule</dt><dd>100,000 $OXVA in the node wallet</dd></div>
+    </dl>
+    <ul class="dx-list">
+      <li><b>Snapshot: December 24, 00:00 UTC.</b> To be paid for December, have your node online for at least 1 hour and hold 100,000 $OXVA before then. Your hours keep counting until December 31. Nodes that join later earn points in December and follow the new rules from January.</li>
+      <li><b>Joined mid-month?</b> You earn for the hours you are online. A node started on December 17 can reach about $17 by the end of the month, not $30.</li>
+      <li><b>Hours, not points.</b> Each roll call adds up to ten minutes. Several nodes of one wallet count once at a time, so five nodes side by side still make one hour an hour.</li>
+      <li><b>Holding now.</b> Hours count from the minute your wallet holds 100,000 $OXVA, read from its transfers on Robinhood Chain. Hours before you bought never count. Sell below 100,000 and it stops; buy back and it starts again.</li>
+      <li><b>Real work.</b> A wallet whose answers that month are mostly wrong is not paid. Points and boosts do not change USDG.</li>
+      <li><b>From the pool.</b> The full amount for the month is in the dashboard. If the pool holds less than everyone earned, every amount shrinks by the same share.</li>
+      <li><b>Claim.</b> After the month ends, each wallet's amount is published to the OxvaRewards contract, and you claim it from the dashboard with your own wallet. Unclaimed USDG stays yours.</li>
+    </ul>
+    <p class="dx-note">Your hours and what you have earned this month are in the dashboard under Rewards.</p></div>
+      </section>
+      <section class="dsec sr sub" id="january" data-t="From January 1">
+        <h2><span class="n">05.1</span>From January 1</h2>
+        <div class="dbody">
+    <p>USDG is worked out per day (UTC), by how much $OXVA your wallet holds and how long your node runs.</p>
+    <table class="dx-t">
+      <thead><tr><th>You hold</th><th>Full day</th><th>Full month</th></tr></thead>
+      <tbody>
+        <tr><td>10,000,000 $OXVA</td><td class="mono">about $0.17 a day</td><td class="mono">up to $5 a month</td></tr>
+        <tr><td>20,000,000 $OXVA</td><td class="mono">about $0.33 a day</td><td class="mono">up to $10 a month</td></tr>
+        <tr><td>50,000,000 $OXVA</td><td class="mono">about $0.83 a day</td><td class="mono">up to $25 a month</td></tr>
+      </tbody>
+    </table>
+    <ul class="dx-list">
+      <li><b>A full day is 20 counted hours.</b> Fewer hours earn the same share: 10 hours earn half a day.</li>
+      <li><b>Join any day.</b> Each day stands on its own, so joining mid-month costs you nothing on the days that follow.</li>
+      <li><b>Sell and it stops.</b> The lowest balance of the day sets that day's tier. Sell below a tier and you drop to the one you still hold, or to none. Buy back and it counts again from the next day.</li>
+      <li><b>Under 10,000,000 $OXVA</b> a node still earns points, but no USDG.</li>
+      <li><b>Cloud Node.</b> A phone's <a href="#cloud">Cloud Node</a> counts up to 12 hours a day: $3, $6 or $15 a month at these tiers.</li>
+      <li><b>Partner and Stock Token bonus.</b> Hold $100 worth of your partner's token or of one Stock Token, plus 500,000 $OXVA, for +15% time points. It stops when the value falls under $80, or when you sell below $100. It raises points, not USDG.</li>
+      <li><b>From the pool.</b> Amounts are not guaranteed. If the pool holds less than everyone earned, every amount shrinks by the same share.</li>
+    </ul>
+    <p class="dx-note">Why the change: 100,000 $OXVA could earn as much as 50,000,000. Now rewards follow what you hold and how long your node runs.</p></div>
+      </section>
+      <section class="dsec sr sub" id="stocks" data-t="Stock Tokens">
+        <h2><span class="n">05.2</span>Stock Tokens</h2>
+        <div class="dbody">
+    <p>You can take your USDG as a Stock Token: <b>NVDA</b>, <b>AAPL</b> or <b>AMZN</b> on Robinhood Chain. Holders of 500,000 $OXVA can split it into a basket of 50% NVDA, 30% AAPL and 20% AMZN.</p>
+    <ul class="dx-list">
+      <li>The swap runs from your own wallet through the LI.FI aggregator. Oxva never holds, sells or sends Stock Tokens.</li>
+      <li>Holding at least 0.05 of any one Stock Token, together with 500,000 $OXVA, adds +5% time points. It does not add up with a partner token. From January 1 the bonus is +15% and takes $100 worth of one Stock Token.</li>
+      <li>Stock Tokens are not available to U.S. persons or in some regions, and the swap is refused there.</li>
+    </ul></div>
+      </section>
+      <section class="dsec sr sub" id="partners" data-t="Partners">
+        <h2><span class="n">05.3</span>Partners</h2>
+        <div class="dbody">
+    <p>Projects on Robinhood Chain run a holder boost and a community board with Oxva, free on our side.</p>
+    <dl class="dx-facts">
+      <div><dt>$OXVA alone</dt><dd>500,000 $OXVA: +5% time points</dd></div>
+      <div><dt>With a partner</dt><dd>Plus the partner's token: +5% more</dd></div>
+      <div><dt>With a Stock Token</dt><dd>Or a Stock Token: the same +5% more</dd></div>
+      <div><dt>Most at once</dt><dd>+10%, and +20% from January 1. A partner token and a Stock Token count once</dd></div>
+    </dl>
+    <ul class="dx-list">
+      <li><b>Pick one partner</b> in the dashboard under Partnership. Your node time counts on its board; you can switch once a day.</li>
+      <li><b>Balances</b> are read from Robinhood Chain once a day while your node runs. From January 1 the partner bonus follows every transfer within seconds: sell below $100 and it stops at once.</li>
+      <li><b>From January 1</b> the partner bonus is +15% and takes $100 worth of the partner's token. It stops under $80, or when you sell below $100.</li>
+      <li><b>Boosts raise points only.</b> They help on the leaderboard and partner boards, not monthly USDG.</li>
+    </ul>
+    <p><a href="/partners" data-go>See live partners →</a> · Want to partner? <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or <a href="mailto:hello@oxva.cloud">hello@oxva.cloud</a>.</p></div>
+      </section>
+      <section class="dsec sr sub" id="partner-pools" data-t="Partner pools">
+        <h2><span class="n">05.4</span>Partner pools</h2>
+        <div class="dbody">
+    <p class="dx-lead">A partner can add its own reward pool. You earn from it on top of your Oxva rewards.</p>
+    <p class="dx-note">Not open yet. It starts when a first partner funds a pool, January 1, 2027 at the earliest. Live pools will show in the dashboard under Partnership.</p>
+    <table class="dx-t">
+      <thead><tr><th>You hold</th><th>And</th><th>From the partner pool</th></tr></thead>
+      <tbody>
+        <tr><td>$50 of $OXVA</td><td>$100 of the partner's token</td><td class="mono">up to $5 a month</td></tr>
+        <tr><td>$100 of $OXVA</td><td>$100 of the partner's token</td><td class="mono">up to $10 a month</td></tr>
+        <tr><td>$150 of $OXVA</td><td>$100 of the partner's token</td><td class="mono">up to $25 a month</td></tr>
+      </tbody>
+    </table>
+    <ul class="dx-list">
+      <li><b>Hold both.</b> $OXVA alone or the partner's token alone does not count. The values are in US dollars, so the number of tokens changes with the price.</li>
+      <li><b>Run with that partner.</b> Pick it in the dashboard under Partnership. One partner at a time.</li>
+      <li><b>Paid by the day.</b> A full day is 20 counted hours, and fewer hours earn the same share. Sell below a tier and that day drops with it.</li>
+      <li><b>On top, not instead.</b> Your Oxva rewards stay the same. The partner pays for its own pool, in USDG or its own token.</li>
+      <li><b>From the pool.</b> Amounts are not guaranteed. If the pool is smaller than what everyone earned, every amount shrinks by the same share. What is left goes back to the partner.</li>
+      <li><b>Claim after it ends.</b> Oxva works out the list from node hours and publishes it on chain. You claim with your own wallet.</li>
+    </ul></div>
+      </section>
+      <section class="dsec sr sub" id="rules" data-t="Rules v1">
+        <h2><span class="n">05.5</span>Rules v1</h2>
+        <div class="dbody">
+    <p class="dx-lead">From January 1, 2027, Oxva rewards follow <b>Rules v1</b>: the holding tiers in <a href="#january">From January 1</a>, the Cloud Node rules in <a href="#cloud">Cloud Node</a>, and points in <a href="#points">Points</a>. They stay as written until at least <b>March 31, 2027</b>.</p>
+    <p><b>How a rule can change</b></p>
+    <ul class="dx-list">
+      <li><b>30 days' notice.</b> Any change is posted here, in our Telegram and on X at least 30 days before it applies.</li>
+      <li><b>Next month, never this one.</b> A change starts on the first day of a month. The month that is running keeps the rules it started with.</li>
+      <li><b>What you earned stays.</b> A change never lowers hours, points or USDG you have already earned. Unclaimed USDG stays yours.</li>
+      <li><b>Written down.</b> Every change is listed below with its date.</li>
+    </ul>
+    <p class="dx-note"><b>The one exception: cheating and bugs.</b> If someone games the rules, or a bug pays the wrong amount, we fix it at once and say so here the same day. That fix never takes away what honest nodes earned.</p>
+    <table class="dx-t">
+      <thead><tr><th>Date</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Dec 17, 2026</td><td>Holding tiers announced for January 1: 10M, 20M and 50M $OXVA. December keeps its own rule.</td></tr>
+        <tr><td class="mono">Dec 17, 2026</td><td>Partner pools described. Not open yet; their rules join Rules v1 when the first pool opens.</td></tr>
+        <tr><td class="mono">Dec 18, 2026</td><td>Partner and Stock Token bonus set at +15% time points from January 1.</td></tr>
+        <tr><td class="mono">Dec 19, 2026</td><td>Cloud Node added for phones: up to 12 hours a day.</td></tr>
+        <tr><td class="mono">Jan 1, 2027</td><td>Rules v1 start.</td></tr>
+      </tbody>
+    </table></div>
+      </section>
+      <section class="dsec sr" id="nodes" data-t="What nodes do">
+        <h2><span class="n">06</span>What nodes do</h2>
+        <div class="dbody">
+    <p>Tasks are read-only requests to Robinhood Chain's public RPC: the latest block number, or the hash of an older block. Nodes cross-check each other, so a wrong answer earns nothing.</p>
+    <p>Every answer is also a reading of the RPC itself, taken from real homes:</p>
+    <dl class="dx-facts">
+      <div><dt>Speed</dt><dd>How fast the RPC answered</dd></div>
+      <div><dt>Lag</dt><dd>How many blocks behind it was</dd></div>
+      <div><dt>Uptime</dt><dd>Whether it answered at all</dd></div>
+    </dl>
+    <p>The readings are open: see the <a href="/status" data-go>Status page</a>, or read <a href="/api/status" target="_blank" rel="noopener"><code>/api/status</code></a> as JSON from any site.</p></div>
+      </section>
+      <section class="dsec sr" id="ai" data-t="Local AI">
+        <h2><span class="n">07</span>Local AI</h2>
+        <div class="dbody">
+    <p>Optional. Turn on Local AI in the extension and the node downloads one small open model once: <b>all-MiniLM-L6-v2</b>, about 23 MB.</p>
+    <p>While you are away it runs on your own computer, on WebGPU when there is one, and turns public text into embeddings. No API key and no cloud service.</p></div>
+      </section>
+      <section class="dsec sr" id="safety" data-t="Safety">
+        <h2><span class="n">08</span>Safety</h2>
+        <div class="dbody">
+    <ul class="dx-list">
+      <li>The extension never reads your pages, tabs, history, passwords or cookies, and never mines. What it sends is listed in the <a href="/privacy" data-go>privacy policy</a>.</li>
+      <li>Admins never DM first. Anyone who does is not us.</li>
+    </ul>
+    <div class="dx-ca"><span class="k">Official $OXVA contract · Robinhood Chain</span><code>0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d</code><button class="copy" type="button" data-copy="0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d">Copy</button></div></div>
+      </section>
+      <section class="dsec sr" id="builders" data-t="For builders">
+        <h2><span class="n">09</span>For builders</h2>
+        <div class="dbody">
+    <ul class="dx-list">
+      <li><b>RPC data.</b> Read live Robinhood Chain RPC readings from <a href="/api/status" target="_blank" rel="noopener"><code>/api/status</code></a>.</li>
+      <li><b>Developer API.</b> Send read-only checks to the network and get every node's answer and which ones agreed. Free, with daily limits: <a href="/developers" data-go>oxva.cloud/developers</a>.</li>
+      <li><b>Holder boosts.</b> Projects on Robinhood Chain can run a holder boost and a community board, see <a href="#partners">Partners</a>.</li>
+    </ul></div>
+      </section>
+      <section class="dsec sr sub" id="agents" data-t="AI agents">
+        <h2><span class="n">09.1</span>AI agents</h2>
+        <div class="dbody">
+    <p class="dx-lead">AI agents can ask Oxva about tokens on Robinhood Chain through <b>MCP</b>, the standard way agents call tools. Every answer comes with its proof link and what Oxva nodes said about it.</p>
+    <p><b>Connect</b></p>
+    <ul class="dx-list">
+      <li><b>Address.</b> <code>https://oxva.cloud/mcp</code> (MCP over HTTP).</li>
+      <li><b>Key.</b> Optional. Make one in the dashboard under <a href="/app#agents">AI agents</a> and send it as <code>Authorization: Bearer oxk_…</code>.</li>
+    </ul>
+    <p><b>What an agent can ask</b></p>
+    <ul class="dx-list">
+      <li><b><code>token_check</code></b>: a token's locks, liquidity locks, vesting and burns.</li>
+      <li><b><code>recent_burns</code></b>: burns to <code>0x…dEaD</code>, with a minimum amount.</li>
+      <li><b><code>upcoming_unlocks</code></b>: locks and liquidity that unlock in the next days.</li>
+      <li><b><code>network_status</code></b> and <b><code>my_access</code></b>: the network, and your calls left today.</li>
+    </ul>
+    <p>An answer is <b>agreed</b> when three different node wallets read the same block as the chain. Oxva does not check contract code, taxes, owner powers or holders, and tells the agent so.</p>
+    <p><b>Calls a day</b></p>
+    <table class="dx-t">
+      <thead><tr><th>Tier</th><th>Needs</th><th>Calls a day</th></tr></thead>
+      <tbody>
+        <tr><td>Open</td><td>Nothing</td><td>30</td></tr>
+        <tr><td>Key</td><td>A free key</td><td>200</td></tr>
+        <tr><td>Holder</td><td>A key and 100,000 $OXVA</td><td>2,000</td></tr>
+        <tr><td>Builder</td><td>A key and 1,000,000 $OXVA</td><td>10,000</td></tr>
+        <tr><td>Partner</td><td>A key and 10,000,000 $OXVA</td><td>50,000</td></tr>
+      </tbody>
+    </table>
+    <p class="dx-note">$OXVA is read from the key's wallet. The lowest balance of the last 24 hours counts, so tokens held for a moment do not lift a tier. All keys of one wallet share one allowance. Limits reset at 00:00 UTC.</p></div>
+      </section>
+      <section class="dsec sr" id="open" data-t="Open source">
+        <h2><span class="n">10</span>Open source</h2>
+        <div class="dbody">
+    <p>The extension and this website are public at <a href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener">github.com/oxvanode/oxva-node</a>. Progress is logged on our <a href="https://heyresearch.xyz/project/oxva-0eefdb" target="_blank" rel="noopener">HEY Research builder page</a>.</p>
+    <p>Questions: <a href="https://t.me/oxvaportal" target="_blank" rel="noopener">Telegram</a> or <a href="mailto:hello@oxva.cloud">hello@oxva.cloud</a>.</p></div>
+      </section>
+        <div class="nores gl" id="nores">Nothing in the docs matches that. Try another word.</div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot gl rv" style="--i:10">
+    <div class="fb"><svg class="m" viewBox="0 0 100 100" data-mark aria-hidden="true"></svg>Oxva</div>
+    <button class="ca" id="ca" type="button"><span id="cam">CA 0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d</span> <span aria-hidden="true">⧉</span></button>
+    <div class="fm">Oxva Node · v0.4 · Robinhood Chain</div>
+    <div class="so">
+      <a class="s" href="https://x.com/oxvanode_" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3L18.9 2Zm-1.2 18h1.9L7.4 4H5.4l12.3 16Z"/></svg></a>
+      <a class="s" href="https://t.me/oxvaportal" target="_blank" rel="noopener" aria-label="Telegram"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.1 1.7 11.6c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3Z"/></svg></a>
+      <a class="s" href="https://github.com/oxvanode/oxva-node" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.2 4.8 18.2 5 18.2 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg></a>
+      <a class="s hey" href="https://heyresearch.xyz/project/oxva-0eefdb" target="_blank" rel="noopener" aria-label="Oxva on HEY Research" title="Oxva on HEY Research"><img src="/home/hey-icon.png" alt="" width="17" height="17"></a>
+    </div>
+  </footer>
+</div>
+
+<script>
+const CA = "0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d";
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (id) => document.getElementById(id);
+
+// ── reveal on load
+requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".rv").forEach((e) => e.classList.add("in"))));
+
+// ── the Oxva mark: ten dots and a core; one dot lights orange at a time, like roll call going round
+const DOTS = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; return [50 + 31 * Math.cos(a), 50 + 31 * Math.sin(a)]; });
+const markSvg = (big) => DOTS.map(([x, y]) => `<circle class="d" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="6.2" ${big ? "" : 'fill="currentColor"'}/>`).join("") + `<circle class="c" cx="50" cy="50" r="12" ${big ? "" : 'fill="#ff6a2b"'}/>`;
+document.querySelectorAll("svg[data-mark]").forEach((s) => (s.innerHTML = markSvg(false)));
+
+// ── nav: a glass highlight glides under the link the pointer is on
+const cap = $("cap"), hl = cap.querySelector(".hl");
+cap.querySelectorAll("a:not(.go)").forEach((a) => a.addEventListener("pointerenter", () => {
+  const r = a.getBoundingClientRect(), c = cap.getBoundingClientRect();
+  hl.style.width = r.width + "px"; hl.style.transform = `translateX(${r.left - c.left}px)`; hl.style.opacity = 1;
+}));
+cap.addEventListener("pointerleave", () => (hl.style.opacity = 0));
+
+// ── phone menu
+const mb = $("mb"), sheet = $("sheet");
+mb.onclick = () => { const o = sheet.classList.toggle("open"); mb.setAttribute("aria-expanded", o); };
+sheet.addEventListener("click", (e) => { if (e.target.closest("a")) { sheet.classList.remove("open"); mb.setAttribute("aria-expanded", false); } });
+
+
+// ── scroll reveal below the first screen
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .18 });
+document.querySelectorAll(".sr").forEach((e) => io.observe(e));
+
+// ── copy CA
+async function copyCA(label, host) {
+  try { await navigator.clipboard.writeText(CA); const t = label.textContent; label.textContent = "copied"; host.classList.add("ok"); setTimeout(() => { label.textContent = t; host.classList.remove("ok"); }, 1400); } catch {}
+}
+$("ca").onclick = () => copyCA($("cam"), $("ca"));
+
+// ── the sky light, on the GPU.
+// Long silky bands of sunlight drift across the blue (a warped sum of slow waves, kept only where it is near
+// zero, so it draws thin soft lines), brighter toward the sun in the top right and fading toward the horizon.
+// The light gathers where the pointer is; a click, and every roll call, sends out one ring with an orange edge.
+const cv = $("gl");
+let G = null, T0 = performance.now(), pointer = { x: .5, y: .45, tx: .5, ty: .45, vx: 0, vy: 0, e: 0, has: false }, rings = [];
+function ping(x, y, a = 1) { if (still) return; rings.push({ x, y, t: (performance.now() - T0) / 1000, a }); if (rings.length > 4) rings.shift(); }
+(function makeGL() {
+  let gl; try { gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }); } catch {}
+  if (!gl) return;
+  const fs = `precision highp float;
+uniform vec2 R;uniform float t;uniform vec4 P;uniform vec4 RG[4];
+float bands(vec2 q){
+  vec2 w=q+.55*vec2(sin(q.y*1.35+t*.18),cos(q.x*1.1-t*.14));
+  float a=sin(w.x*1.9+w.y*.7+t*.33)+.85*sin(-w.x*.9+w.y*2.3-t*.26)+.6*sin(length(w-vec2(5.5,-.5))*1.8-t*.29);
+  return pow(max(0.,1.-abs(a)*.5),7.);
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;float ar=R.x/R.y;
+  vec2 p=vec2((uv.x-P.x)*ar,uv.y-P.y);float d2=dot(p,p);float near=P.z*exp(-d2/.02);
+  vec2 q=vec2(uv.x*ar,uv.y)*vec2(3.2,2.6)-p*near*1.6;
+  float L=bands(q);
+  vec2 s=vec2((uv.x-.86)*ar,uv.y+.08);float sun=exp(-dot(s,s)*.9);
+  float fade=smoothstep(1.02,.35,uv.y);
+  float m=(.42+.9*sun)*fade+near*.9;
+  vec3 col=mix(vec3(1.),vec3(1.,.95,.84),sun*.6);
+  float a=L*m*.55;
+  vec3 c=col*a;
+  for(int i=0;i<4;i++){
+    if(RG[i].w<=0.)continue;
+    vec2 r=vec2((uv.x-RG[i].x)*ar,uv.y-RG[i].y);float w=length(r)-RG[i].z;
+    float g=exp(-w*w/.0016)*RG[i].w;float edge=exp(-pow(w+.012,2.)/.0002)*RG[i].w;
+    c+=vec3(1.)*(g*.22+edge*.3);a+=g*.22+edge*.25;
+  }
+  gl_FragColor=vec4(c,min(a,1.));
+}`;
+  const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+  const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
+  const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); if (!v || !f) return;
+  const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; ["R", "t", "P", "RG"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+  G = { gl, U, rg: new Float32Array(16) };
+  const size = () => { const s = Math.min(devicePixelRatio || 1, 1.5, 2200 / Math.max(innerWidth, innerHeight)); cv.width = Math.round(innerWidth * s); cv.height = Math.round(innerHeight * s); gl.viewport(0, 0, cv.width, cv.height); };
+  addEventListener("resize", size); size();
+})();
+addEventListener("pointermove", (e) => { pointer.tx = e.clientX / innerWidth; pointer.ty = e.clientY / innerHeight; if (!pointer.has) { pointer.x = pointer.tx; pointer.y = pointer.ty; pointer.has = true; } }, { passive: true });
+document.addEventListener("pointerleave", () => (pointer.has = false));
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = (now - T0) / 1000;
+  // critically damped spring toward the pointer: it follows smoothly and never overshoots
+  const k = 60, c = 2 * Math.sqrt(k);
+  if (pointer.has) { pointer.vx += (k * (pointer.tx - pointer.x) - c * pointer.vx) * dt; pointer.vy += (k * (pointer.ty - pointer.y) - c * pointer.vy) * dt; pointer.x += pointer.vx * dt; pointer.y += pointer.vy * dt; }
+  pointer.e += ((pointer.has ? .75 : 0) - pointer.e) * Math.min(1, dt * 2.2);
+  if (G) {
+    const { gl, U, rg } = G;
+    for (let i = 0; i < 4; i++) { const r = rings[i]; if (r) { const age = t - r.t; rg[i * 4] = r.x; rg[i * 4 + 1] = r.y; rg[i * 4 + 2] = .02 + age * .34; rg[i * 4 + 3] = r.a * Math.exp(-age * 1.3); } else rg[i * 4 + 3] = 0; }
+    rings = rings.filter((r) => t - r.t < 3);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.t, still ? 12 : t + 40);
+    gl.uniform4f(U.P, pointer.x, pointer.y, pointer.e, 0); gl.uniform4fv(U.RG, rg);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  if (!still) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ── docs: reading bar, the table of contents follows you, search narrows the sections
+const secEls = [...document.querySelectorAll(".dsec")], links = [...document.querySelectorAll("#tl a")], ind = $("ind"), tl = $("tl");
+addEventListener("scroll", () => { const h = document.documentElement; $("prog").style.setProperty("--p", (h.scrollTop / Math.max(1, h.scrollHeight - innerHeight)).toFixed(4)); }, { passive: true });
+function mark(id) {
+  links.forEach((a) => a.classList.toggle("on", a.dataset.to === id));
+  const a = links.find((x) => x.dataset.to === id); if (!a) return;
+  ind.style.height = a.offsetHeight + "px"; ind.style.transform = `translateY(${a.offsetTop}px)`;
+  if (matchMedia("(max-width:900px)").matches) tl.scrollTo({ left: a.offsetLeft - 12, behavior: still ? "auto" : "smooth" });
+  else if (a.offsetTop < tl.scrollTop || a.offsetTop > tl.scrollTop + tl.clientHeight - 40) tl.scrollTo({ top: a.offsetTop - 60, behavior: "smooth" });
+}
+const spy = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(e.target.id); }), { rootMargin: "-25% 0px -65% 0px" });
+secEls.forEach((s) => spy.observe(s));
+setTimeout(() => mark(location.hash.slice(1) && document.getElementById(location.hash.slice(1)) ? location.hash.slice(1) : secEls[0].id), 120);
+links.forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); const t = document.getElementById(a.dataset.to); t.classList.add("in"); t.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }); history.replaceState(null, "", "#" + a.dataset.to); }));
+document.querySelectorAll('.dbody a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => { const t = document.getElementById(a.getAttribute("href").slice(1)); if (t) { e.preventDefault(); t.classList.add("in"); t.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }); } }));
+// search: keep the sections whose text holds every word, and light the words up
+const orig = new Map(secEls.map((s) => [s, s.querySelector(".dbody").innerHTML]));
+function hlText(node, re) {
+  for (const n of [...node.childNodes]) {
+    if (n.nodeType === 3 && re.test(n.data)) { const sp = document.createElement("span"); sp.innerHTML = n.data.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]).replace(re, "<mark>$1</mark>"); n.replaceWith(...sp.childNodes); }
+    else if (n.nodeType === 1 && !/^(BUTTON|CODE|MARK)$/.test(n.tagName)) hlText(n, re);
+    re.lastIndex = 0;
+  }
+}
+let qT = 0;
+$("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(() => {
+  const words = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  secEls.forEach((s) => {
+    const body = s.querySelector(".dbody"); body.innerHTML = orig.get(s);
+    const text = (s.dataset.t + " " + body.textContent).toLowerCase();
+    const ok = words.every((w) => text.includes(w));
+    s.classList.toggle("hide", !ok); links.find((a) => a.dataset.to === s.id).classList.toggle("hide", !ok);
+    if (ok) { shown++; s.classList.add("in"); if (words.length) hlText(body, new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi")); }
+  });
+  document.querySelector(".dcover").style.display = words.length ? "none" : "";
+  $("nores").classList.toggle("on", !shown);
+  bindCopy();
+}, 120); });
+function bindCopy() { document.querySelectorAll(".dbody .copy").forEach((b) => (b.onclick = () => copyCA(b, b))); }
+bindCopy();
+$("ca2").onclick = () => copyCA($("ca2m"), $("ca2"));
+
+// the rewards coins drop in when the picture comes into view, and again on click
+const rwd = document.querySelector(".rwd");
+if (rwd) {
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { rwd.classList.add("go"); o.disconnect(); } }, { threshold: .35 }).observe(rwd);
+  rwd.addEventListener("click", () => { rwd.classList.remove("go"); void rwd.offsetWidth; rwd.classList.add("go"); });
+}
+</script>
+</body>
+</html>

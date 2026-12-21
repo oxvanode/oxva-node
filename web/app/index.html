@@ -1,0 +1,2061 @@
+<!doctype html>
+<html lang="en">
+<script>document.documentElement.classList.add("js")</script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dashboard · Oxva</title>
+<meta name="theme-color" content="#3f86cf">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ink:#0b1f36;--ink2:#25415f;--mute:#4f6a87;--acc:#ff6a2b;
+  --glass:rgba(255,255,255,.26);--rim:rgba(255,255,255,.62);--spec:rgba(255,255,255,.95);
+  --sans:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#4a8fd2;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+
+/* ── the sky: WebGL light over a gradient, two slow blooms, a whisper of grain ── */
+.sky{position:fixed;inset:0;z-index:0;overflow:hidden;
+  background:linear-gradient(180deg,#2766b4 0%,#3f86cf 34%,#7ab3e4 68%,#c6e1f6 100%)}
+.sky i{position:absolute;border-radius:50%;filter:blur(10px);pointer-events:none}
+.sky .sun{right:-18vmax;top:-26vmax;width:78vmax;height:60vmax;background:radial-gradient(closest-side,rgba(255,244,214,.55),rgba(255,244,214,0));animation:sun 46s ease-in-out infinite alternate}
+.sky .cool{left:-22vmax;bottom:-28vmax;width:84vmax;height:52vmax;background:radial-gradient(closest-side,rgba(214,236,255,.7),rgba(214,236,255,0));animation:cool 54s ease-in-out infinite alternate}
+@keyframes sun{100%{transform:translate(-14vmax,10vmax) scale(1.08)}}
+@keyframes cool{100%{transform:translate(18vmax,-8vmax) scale(.94)}}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sky .grain{inset:0;border-radius:0;filter:none;opacity:.5;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.page{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column}
+
+/* glass: blur, a sheen, an inner rim and one bright specular line across the top edge */
+.gl{position:relative;background:var(--glass);backdrop-filter:blur(26px) saturate(165%) brightness(1.05);-webkit-backdrop-filter:blur(26px) saturate(165%) brightness(1.05);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.22),0 0 0 1px var(--rim),0 22px 46px -26px rgba(12,44,86,.55)}
+.gl::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--spec),transparent);pointer-events:none}
+
+/* top bar */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:18px clamp(14px,3vw,28px)}
+.tk{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:999px;font:500 12px var(--mono);cursor:pointer;transition:transform .18s var(--ease)}
+.tk:hover{transform:translateY(-1px)}.tk span{color:var(--mute);transition:color .2s}.tk.ok span{color:#0f6a41}
+.cap{display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px}
+.cap .hl{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff;transition:transform .45s var(--ease),width .45s var(--ease),opacity .3s;opacity:0;pointer-events:none}
+.cap a{position:relative;z-index:1;display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font-size:13.5px;color:var(--ink2);transition:color .18s}
+.cap a:hover{color:var(--ink)}
+.cap .ic{width:34px;padding:0;justify-content:center}.cap .ic svg{width:15px;height:15px}
+.cap .go{background:var(--ink);color:#fff;margin-left:4px;transition:transform .18s var(--ease),box-shadow .18s}
+.cap .go:hover{color:#fff;transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(11,31,54,.7)}
+.dash{justify-self:end;height:38px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:500;transition:transform .18s var(--ease)}
+.dash:hover{transform:translateY(-1px)}
+
+/* hero */
+.hero{min-height:calc(100svh - 76px);justify-content:center;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(26px,6vh,64px) 20px 40px}
+.mkw{position:relative;width:clamp(92px,10vw,116px);margin-bottom:clamp(26px,4vh,38px)}
+.mk{display:block;width:100%;height:auto;animation:levitate 5.5s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(12,44,86,.25))}
+.mk circle.d{fill:#fff;transition:fill .4s}.mk circle.d.lit{fill:var(--acc)}.mk circle.c{fill:var(--acc)}
+.mks{position:absolute;left:50%;bottom:-26px;width:70%;height:12px;border-radius:50%;transform:translateX(-50%);background:radial-gradient(rgba(10,40,80,.3),transparent 70%);animation:shadow 5.5s ease-in-out infinite}
+@keyframes levitate{50%{transform:translateY(-12px)}}
+@keyframes shadow{50%{transform:translateX(-50%) scale(.72);opacity:.55}}
+.kick{margin:0;font:500 11.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
+
+/* live strip: a glass track with a thumb that glides from number to number */
+.live{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;border-radius:999px;padding:6px;isolation:isolate;width:min(600px,100%)}
+.live .th{position:absolute;top:6px;left:6px;width:0;height:0;border-radius:999px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff,0 8px 20px -12px rgba(12,44,86,.5);transition:transform .6s var(--ease),width .6s var(--ease);z-index:-1}
+.live>div{display:flex;flex-direction:column;align-items:center;padding:9px 8px;border-radius:999px;cursor:default}
+.live b{font:600 19px var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.live span{font:400 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-top:2px;white-space:nowrap}
+.live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#14a05c;margin-right:6px;vertical-align:2px;animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+
+h1{margin:clamp(26px,4vh,40px) 0 0;font-weight:600;letter-spacing:-.045em;line-height:1;font-size:clamp(46px,7.2vw,98px);text-wrap:balance}
+h1 .a{display:block;color:var(--ink)}
+h1 .b{display:block;color:#fff;text-shadow:0 1px 0 rgba(20,70,130,.2),0 8px 34px rgba(14,54,104,.35)}
+.lede{margin:18px 0 0;max-width:36ch;font-size:clamp(16px,1.45vw,18.5px);line-height:1.5;color:var(--ink2)}
+.act{display:flex;align-items:center;gap:10px;margin-top:30px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 26px;border:0;border-radius:999px;font-size:15px;font-weight:500;letter-spacing:-.01em;transition:transform .2s var(--ease),box-shadow .2s}
+.btn .ar{display:inline-block;transition:transform .2s var(--ease)}
+.btn:hover{transform:translateY(-3px)}.btn:hover .ar{transform:translateX(3px)}
+.btn.p{background:var(--ink);color:#fff;box-shadow:0 18px 40px -14px rgba(11,31,54,.75)}
+.btn.p:hover{box-shadow:0 26px 50px -18px rgba(11,31,54,.8)}
+.btn.s{color:var(--ink)}
+.chips{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+.chips a{display:inline-flex;align-items:center;gap:7px;font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);transition:transform .15s var(--ease),background .2s}
+.chips a:hover{background:rgba(255,255,255,.45);transform:translateY(-1px)}
+.chips a i{width:6px;height:6px;border-radius:50%;background:var(--acc);animation:ping 2.4s ease-out infinite}
+.chips a:nth-child(2) i{animation-delay:.8s}.chips a:nth-child(3) i{animation-delay:1.6s}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,106,43,.55)}70%,100%{box-shadow:0 0 0 7px rgba(255,106,43,0)}}
+
+/* floating footer */
+.foot{margin:0 auto 22px;width:min(1040px,calc(100% - 28px));border-radius:22px;padding:16px 20px;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center}
+.fb{display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px}
+.fb svg.m{width:22px;height:22px;color:#0a0f18}.cap .ic svg[data-mark]{color:#0a0f18}
+.fb a.s{display:inline-flex;color:var(--ink2);transition:color .18s,transform .18s var(--ease)}.fb a.s svg{width:15px;height:15px}.fb a.hey img{display:block;border-radius:5px;box-shadow:0 0 0 1px rgba(11,31,54,.12)}.fb a.s:hover{color:var(--ink);transform:translateY(-1px)}
+.ca{justify-self:end;max-width:100%;overflow-wrap:anywhere;text-align:left;display:inline-flex;align-items:center;gap:8px;font:400 12px var(--mono);color:var(--ink2);padding:7px 12px;border:0;border-radius:999px;background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65);cursor:pointer;transition:background .2s}
+.ca:hover{background:rgba(255,255,255,.55)}.ca.ok{color:#0f6a41}
+.fm{font:400 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.fm.r{justify-self:end}
+
+
+/* ── How it works: three glass cards on one path; a light runs along it, waking each step in turn ── */
+.how{position:relative;padding:clamp(60px,10vh,120px) clamp(16px,4vw,48px) clamp(70px,12vh,140px);max-width:1240px;margin:0 auto;width:100%}
+.how-h{text-align:center;max-width:640px;margin:0 auto}
+.eb{display:inline-flex;align-items:center;gap:8px;font:500 11px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
+.eb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.h2{margin:14px 0 0;font-weight:600;letter-spacing:-.04em;line-height:1.02;font-size:clamp(36px,5vw,64px)}
+.h2 em{font-style:normal;color:#fff;text-shadow:0 6px 26px rgba(14,54,104,.32)}
+.how-sub{margin:16px auto 0;max-width:44ch;color:var(--ink2);font-size:clamp(15px,1.3vw,17px);line-height:1.5}
+.path{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,26px);margin-top:clamp(40px,7vh,70px)}
+.track{position:absolute;left:16%;right:16%;top:31px;height:2px;border-radius:2px;background:rgba(255,255,255,.38);pointer-events:none}
+.track b{position:absolute;inset:0;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.9),#fff);transform-origin:left;transform:scaleX(var(--f,0))}
+.track i{position:absolute;top:50%;left:calc(var(--f,0) * 100%);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 5px rgba(255,106,43,.22),0 0 22px rgba(255,106,43,.7)}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;outline:none}
+.st .num{position:relative;z-index:1;display:grid;place-items:center;width:62px;height:62px;border-radius:50%;font:500 14px var(--mono);color:var(--ink2);
+  background:rgba(255,255,255,.3);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(255,255,255,.6);transition:background .5s,color .5s,transform .5s var(--ease),box-shadow .5s}
+.st.on .num{background:var(--ink);color:#fff;transform:scale(1.08);box-shadow:0 14px 30px -12px rgba(11,31,54,.7),0 0 0 6px rgba(255,255,255,.35)}
+.st.done .num{background:rgba(255,255,255,.75);color:var(--ink)}
+.card{margin-top:22px;width:100%;border-radius:26px;padding:22px 22px 24px;display:flex;flex-direction:column;gap:16px;text-align:left;transition:transform .6s var(--ease),box-shadow .6s}
+.st.on .card{transform:translateY(-6px)}
+.card h3{margin:0;font-size:clamp(19px,1.6vw,22px);font-weight:600;letter-spacing:-.02em}
+.card p{margin:0;color:var(--ink2);font-size:15px;line-height:1.5}
+.scn{position:relative;height:176px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.16));box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);overflow:hidden;display:grid;place-items:center;padding:14px}
+.k{font:400 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+/* scene 1: the extension popup */
+.pop{width:min(250px,100%);border-radius:16px;background:rgba(255,255,255,.86);box-shadow:0 18px 36px -20px rgba(12,44,86,.55),inset 0 0 0 1px #fff;padding:12px 12px 12px;display:flex;flex-direction:column;gap:8px;transform:translateY(10px);opacity:.75;transition:transform .7s var(--ease),opacity .7s}
+.st.on .pop,.st.done .pop{transform:none;opacity:1}
+.pop-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.pop-h svg{width:18px;height:18px;color:#0a0f18}
+.pill{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font:500 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:#eef2f7;color:var(--mute);transition:background .4s,color .4s}
+.pill i{width:6px;height:6px;border-radius:50%;background:#9aa9ba;transition:background .4s}
+.st.on .pill,.st.done .pill{background:#e6f6ee;color:#0f6a41}.st.on .pill i,.st.done .pill i{background:#14a05c}
+.pop-r{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;padding:6px 0;border-top:1px solid rgba(11,31,54,.07)}
+.pop-r span:last-child{font-family:var(--mono);font-size:11px;color:var(--ink)}
+/* scene 2: browser and wallet, one signature between them */
+.lnk{display:grid;grid-template-columns:1fr 30px 1fr;align-items:center;width:100%;gap:0}
+.chip{border-radius:14px;background:rgba(255,255,255,.86);box-shadow:inset 0 0 0 1px #fff,0 12px 26px -18px rgba(12,44,86,.6);padding:10px 9px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.chip b{font-size:12.5px;font-weight:600;line-height:1.2}.chip .k{white-space:nowrap;font-size:9px;letter-spacing:.06em}
+.wire{position:relative;height:2px;background:rgba(11,31,54,.16);overflow:visible}
+.wire::before{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .9s var(--ease) .15s}
+.st.on .wire::before,.st.done .wire::before{transform:scaleX(1)}
+.wire::after{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px rgba(255,106,43,.8);opacity:0}
+.st.on .wire::after{animation:sig 1.6s var(--ease) .4s infinite}
+@keyframes sig{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+.sig{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap;font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.7)}
+/* scene 3: points from a day online */
+.tal{width:100%;display:flex;flex-direction:column;gap:8px}
+.tal b{font:600 40px var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.bars{display:flex;align-items:flex-end;gap:4px;height:46px}
+.bars i{flex:1;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,var(--acc),#ffb38f);height:calc(var(--h) * .12);transition:height .7s var(--ease);transition-delay:calc(var(--d) * 45ms)}
+.st.on .bars i,.st.done .bars i{height:var(--h)}
+.how-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:clamp(34px,6vh,54px)}
+.how-foot span{display:inline-flex;align-items:center;gap:8px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
+.how-foot b{color:var(--ink);font-weight:600}
+/* scroll reveal for everything below the first screen */
+.js .sr{opacity:0;transform:translateY(26px);filter:blur(6px);transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease);transition-delay:calc(var(--i,0) * 110ms)}
+.js .sr.in{opacity:1;transform:none;filter:none}
+@media (max-width:860px){
+  .path{grid-template-columns:1fr;gap:18px;max-width:460px;margin-left:auto;margin-right:auto}
+  .track{left:21px;right:auto;top:22px;bottom:40px;width:2px;height:auto}
+  .track b{transform-origin:top;transform:scaleY(var(--f,0))}
+  .track i{left:50%;top:calc(var(--f,0) * 100%);margin:-6px 0 0 -6px}
+  .st{display:grid;grid-template-columns:62px 1fr;gap:0 14px;align-items:start;text-align:left}
+  .st .num{width:44px;height:44px;font-size:12px}
+  .st{grid-template-columns:44px 1fr;gap:0 10px}
+  .card{padding:14px 14px 18px;border-radius:22px;gap:12px}
+  .scn{height:150px;padding:10px}
+  .pop-h{font-size:12px;white-space:nowrap}
+  .pop-r{font-size:11px}.pop-r span:last-child{font-size:10px;text-align:right}
+  .card{margin-top:0}
+  .st.on .card{transform:none}
+}
+@media (prefers-reduced-motion:reduce){.js .sr{opacity:1;transform:none;filter:none;transition:none}.st .num,.card,.pop,.wire::before,.bars i{transition:none}.st.on .wire::after{animation:none}}
+
+
+/* ── Checks: pick a partner, watch its records come in and the nodes agree on each ── */
+.chk{position:relative;padding:clamp(40px,8vh,100px) clamp(16px,4vw,48px) clamp(70px,12vh,140px);max-width:1240px;margin:0 auto;width:100%}
+.chk-h{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.chk-h .h2{max-width:14ch}
+.chk-h p{margin:0;max-width:40ch;color:var(--ink2);font-size:clamp(15px,1.3vw,17px);line-height:1.5}
+.seg{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:5px;border-radius:999px;margin-top:clamp(28px,5vh,44px);isolation:isolate}
+.seg .th{position:absolute;top:5px;bottom:5px;left:0;border-radius:999px;background:var(--ink);box-shadow:0 10px 24px -12px rgba(11,31,54,.7);transition:transform .5s var(--ease),width .5s var(--ease);z-index:-1}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border:0;background:none;border-radius:999px;cursor:pointer;font:500 13.5px var(--sans);color:var(--ink2);white-space:nowrap;transition:color .3s}
+.seg button[aria-selected=true]{color:#fff}
+.seg button img{width:16px;height:16px;border-radius:4px}
+.board{display:grid;grid-template-columns:minmax(240px,.8fr) 2fr;gap:clamp(14px,2vw,22px);margin-top:16px}
+.stats{border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.stats .big{font:600 clamp(48px,5vw,68px) var(--sans);letter-spacing:-.04em;line-height:.95;font-variant-numeric:tabular-nums}
+.stats .lbl{font:400 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:6px}
+.meter{height:8px;border-radius:99px;background:rgba(11,31,54,.1);overflow:hidden}
+.meter i{display:block;height:100%;width:var(--w,0%);border-radius:99px;background:linear-gradient(90deg,#14a05c,#3cc98a);transition:width 1s var(--ease)}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sgrid div{border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.sgrid b{display:block;font:600 22px var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stats .go{margin-top:auto;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;height:48px;padding:0 20px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px;font-weight:500;transition:transform .2s var(--ease)}
+.stats .go:hover{transform:translateY(-2px)}.stats .go span{transition:transform .2s var(--ease)}.stats .go:hover span{transform:translateX(3px)}
+.feed{border-radius:26px;padding:10px;display:flex;flex-direction:column;min-height:420px}
+.feed-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 12px}.feed-h .k{white-space:nowrap}
+.feed-h .live{display:inline-flex;align-items:center;gap:8px;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.feed-h .live i{width:7px;height:7px;border-radius:50%;background:#14a05c;animation:blink 1.8s ease-in-out infinite}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);transition:background .2s}
+.row:hover{background:rgba(255,255,255,.75)}
+.row.nw{animation:rowin .7s var(--ease) both}
+@keyframes rowin{from{opacity:0;transform:translateY(-10px);background:rgba(255,224,206,.9)}}
+.tag{font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-radius:8px;background:rgba(11,31,54,.07);color:var(--ink2);white-space:nowrap}
+.row .t{min-width:0}
+.row .t b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t a{font:400 11px var(--mono);color:var(--mute)}
+.row .t a:hover{color:var(--ink)}
+.row .ago{font:400 11px var(--mono);color:var(--mute);white-space:nowrap}
+.votes{display:inline-flex;align-items:center;gap:6px;font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--mute)}
+.votes span{display:inline-flex;gap:3px}
+.votes span i{width:8px;height:8px;border-radius:50%;background:rgba(11,31,54,.14);transition:background .4s}
+.votes span i.y{background:#14a05c}
+.votes.ok{color:#0f6a41}
+.votes.wait span i.p{animation:pend 1.4s ease-in-out infinite}
+.votes.wait span i.p:nth-child(2){animation-delay:.2s}.votes.wait span i.p:nth-child(3){animation-delay:.4s}
+@keyframes pend{50%{background:rgba(255,106,43,.75)}}
+.feed .empty{margin:auto;color:var(--mute);font-size:14px}
+@media (max-width:860px){
+  .board{grid-template-columns:1fr}
+  .seg{display:grid;width:100%}.seg button{padding:0 8px;font-size:12.5px}
+  .feed{min-height:0}
+  .rows .row:nth-child(n+5){display:none}
+  .row{grid-template-columns:1fr auto;gap:6px 10px;padding:12px}
+  .row .tag{grid-column:1;justify-self:start}.row .ago{grid-column:2;grid-row:1;justify-self:end}
+  .row .t{grid-column:1/-1}.row .votes{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.row.nw{animation:none}.votes.wait span i.p{animation:none}.seg .th,.meter i{transition:none}}
+
+
+.chain{display:grid;grid-template-columns:auto repeat(3,auto) 1fr;align-items:center;gap:clamp(16px,2.6vw,36px);margin-top:clamp(28px,5vh,44px);padding:18px 22px;border-radius:26px}
+.ch-id{display:flex;align-items:center;gap:12px}
+.ch-id b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.ch-dot{position:relative;width:12px;height:12px;border-radius:50%;background:#14a05c;box-shadow:0 0 0 0 rgba(20,160,92,.5);animation:chping 2s ease-out infinite}
+@keyframes chping{0%{box-shadow:0 0 0 0 rgba(20,160,92,.5)}80%,100%{box-shadow:0 0 0 10px rgba(20,160,92,0)}}
+.ch-stat{display:flex;flex-direction:column;gap:4px;padding-left:clamp(16px,2.6vw,36px);border-left:1px solid rgba(255,255,255,.55)}
+.ch-stat b{font:600 22px var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rh-block.bk{animation:bflash .6s var(--ease)}
+@keyframes bflash{30%{color:var(--acc)}}
+.ch-blocks{display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;height:44px;overflow:hidden;min-width:0}
+.ch-blocks i{flex:0 0 9px;border-radius:3px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.55));box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);height:var(--h);animation:bin .5s var(--ease) both}
+.ch-blocks i:last-child{background:linear-gradient(180deg,var(--acc),#ffb38f)}
+@keyframes bin{from{height:0;opacity:0}}
+.chk-sub{margin:clamp(26px,4vh,36px) 0 0;font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+.chk-sub+.seg{margin-top:12px}
+@media (max-width:860px){
+  .chain{grid-template-columns:1fr 1fr;gap:10px;padding:16px;align-items:stretch}
+  .ch-id{grid-column:1/-1;padding:2px 2px 6px}
+  .ch-stat:nth-of-type(2){grid-column:1/-1}
+  .ch-stat:nth-of-type(2) b{font-size:26px}
+  .ch-stat{padding-left:0;border-left:0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+  .ch-stat b{font-size:19px;text-align:left}
+  .ch-blocks{margin-top:4px}
+  .ch-blocks{grid-column:1/-1;justify-content:flex-start;height:34px}
+}
+@media (prefers-reduced-motion:reduce){.ch-dot,#rh-block.bk,.ch-blocks i{animation:none}}
+
+/* footer socials */
+.so{justify-self:end;display:flex;align-items:center;gap:14px}
+.so a.s{display:inline-flex;color:var(--ink2);transition:color .18s,transform .18s var(--ease)}.so a.s svg{width:16px;height:16px}.so a.s:hover{color:var(--ink);transform:translateY(-1px)}
+.so a.hey img{display:block;border-radius:5px;box-shadow:0 0 0 1px rgba(11,31,54,.12)}
+
+/* the reveal: up from below, out of a blur, one after another */
+.js .rv{opacity:0;transform:translateY(22px);filter:blur(6px);transition:opacity .8s var(--ease),transform .8s var(--ease),filter .8s var(--ease);transition-delay:calc(var(--i,0) * 90ms)}
+.js .rv.in{opacity:1;transform:none;filter:none}
+
+:is(.cap a,.btn,.chips a,.ca,.tk,.dash):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.pb{visibility:hidden;pointer-events:none;height:42px;overflow:hidden}.pb svg{width:20px;height:20px}.mb,.sheet{display:none}
+.rt{justify-self:end;display:flex;gap:8px;align-items:center}
+@media (max-width:760px){
+  .top{grid-template-columns:1fr auto;padding:14px 14px 0}.cap{display:none}
+  .pb{visibility:visible;pointer-events:auto;justify-self:start;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink)}
+  .pb svg{width:20px;height:20px;color:#0a0f18}
+  .dash{height:42px}
+  .mb{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:42px;height:42px;border:0;border-radius:999px;cursor:pointer}
+  .mb i{display:block;width:16px;height:1.6px;border-radius:2px;background:var(--ink);transition:transform .3s var(--ease)}
+  .mb[aria-expanded=true] i:first-child{transform:translateY(3.3px) rotate(45deg)}.mb[aria-expanded=true] i:last-child{transform:translateY(-3.3px) rotate(-45deg)}
+  .sheet{display:flex;flex-direction:column;position:absolute;top:66px;left:14px;right:14px;z-index:50;border-radius:24px;padding:8px;
+    opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none;transition:opacity .25s,transform .35s var(--ease);background:rgba(240,247,255,.97);box-shadow:0 0 0 1px rgba(255,255,255,.8),0 30px 60px -20px rgba(12,44,86,.55)}
+  .sheet.open{opacity:1;transform:none;pointer-events:auto}
+  .sheet a{padding:14px 16px;border-radius:16px;font-size:16px;color:var(--ink)}
+  .sheet a:active{background:rgba(255,255,255,.6)}
+  .sheet .go{margin-top:6px;text-align:center;background:var(--ink);color:#fff;border-radius:999px}
+  .hero{padding:44px 18px 32px}
+  .kick{font-size:10.5px;letter-spacing:.2em}
+  .live{grid-template-columns:repeat(2,1fr);border-radius:24px;margin-top:16px}
+  .live>div{padding:10px 6px;border-radius:18px}
+  .live .th{border-radius:18px}
+  h1{font-size:clamp(42px,12.5vw,58px);margin-top:30px}
+  .lede{font-size:16px;margin-top:14px}
+  .act{flex-direction:column;align-items:stretch;width:min(340px,100%);gap:10px;margin-top:26px}
+  .act .btn{justify-content:center;height:52px}
+  .foot{grid-template-columns:1fr auto;margin-bottom:14px;border-radius:20px;padding:16px;gap:12px}
+  .fb{justify-content:center;gap:10px;font-size:16px}
+  .fb svg.m{width:24px;height:24px}
+  .fm,.so{align-self:center}
+  .fb,.ca{grid-column:1/-1}
+  .ca{justify-self:stretch;font-size:clamp(8.5px,2.55vw,11px);white-space:nowrap;overflow-wrap:normal;justify-content:space-between;padding:10px 12px}
+  .fm{font-size:clamp(8px,2.35vw,9.5px);letter-spacing:.06em;white-space:nowrap}
+  .so{gap:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .rv{transition:none;opacity:1;transform:none;filter:none}
+  .mk,.mks,.sky i,.live .dot,.chips a i{animation:none}
+  .live .th,.cap .hl{transition:none}
+}
+
+/* ── Dashboard: four menus ── */
+body{min-height:100svh}
+.dtop{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:16px clamp(14px,3vw,28px)}
+.brand{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink)}
+.brand svg{width:20px;height:20px;color:#0a0f18}
+.tabs{position:relative;display:flex;gap:2px;padding:5px;border-radius:999px}
+.tabs .th{position:absolute;top:5px;bottom:5px;left:0;border-radius:999px;background:var(--ink);box-shadow:0 8px 20px -10px rgba(11,31,54,.8);transition:transform .5s var(--ease),width .5s var(--ease);pointer-events:none}
+.tabs a{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 18px;border-radius:999px;font-size:14px;color:var(--ink2);transition:color .25s}
+.tabs a svg{width:17px;height:17px}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:#fff}
+.tabs a:focus-visible,.who:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.who{justify-self:end;position:relative;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border:0;border-radius:999px;font:500 12.5px var(--mono);color:var(--ink);cursor:pointer}
+.who .dot{width:8px;height:8px;border-radius:50%;background:#1fbf75;box-shadow:0 0 0 3px rgba(31,191,117,.2)}
+.who .ex{font:500 9.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.wm{position:absolute;right:clamp(14px,3vw,28px);top:64px;z-index:40;display:flex;flex-direction:column;min-width:200px;padding:6px;border-radius:18px;background:rgba(240,247,255,.97);box-shadow:0 0 0 1px rgba(255,255,255,.8),0 24px 50px -20px rgba(12,44,86,.55);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s,transform .3s var(--ease)}
+.wm.open{opacity:1;transform:none;pointer-events:auto}
+.wm a,.wm button{display:flex;align-items:center;height:40px;padding:0 12px;border:0;border-radius:12px;background:none;font:400 14px var(--sans);color:var(--ink);text-align:left;cursor:pointer}
+.wm a:hover,.wm button:hover{background:rgba(255,255,255,.7)}
+.wm hr{border:0;height:1px;background:rgba(11,31,54,.08);margin:4px 6px}
+
+.dmain{width:100%;box-sizing:border-box;max-width:1180px;margin:0 auto;padding:clamp(28px,6vh,60px) clamp(16px,4vw,40px) 120px}
+.pg[hidden]{display:none}
+.pg-hd{max-width:640px}
+.pg-hd h1{margin:12px 0 0;font-size:clamp(40px,5.6vw,72px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.pg-hd p{margin:12px 0 0;color:var(--ink2);font-size:clamp(15px,1.4vw,18px)}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-top:clamp(26px,5vh,44px)}
+.slot{position:relative;min-height:150px;padding:20px;border-radius:24px;display:flex;flex-direction:column;gap:8px}
+.slot h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.slot p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.5}
+.slot .soon{margin-top:auto;align-self:flex-start;font:400 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:5px 9px;border-radius:999px;border:1px dashed rgba(11,31,54,.2)}
+.pg.enter .pg-hd,.pg.enter .slot{animation:pgIn .6s var(--ease) both;animation-delay:calc(var(--j,0) * 60ms + 60ms)}
+.pg.enter .pg-hd{animation-delay:0ms}
+@keyframes pgIn{from{opacity:0;transform:translateY(14px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+
+/* phones: the four menus sit at the bottom, under the thumb */
+.bar{display:none}
+@media (max-width:760px){
+  .dtop{grid-template-columns:1fr auto;padding:14px 14px 0}
+  .dtop .tabs{display:none}
+  .who{height:40px;padding:0 12px;font-size:11.5px}.who .ex{display:none}
+  .wm{top:60px;right:14px}
+  .dmain{padding:30px 18px calc(110px + env(safe-area-inset-bottom))}
+  .pg-hd h1{font-size:clamp(38px,11vw,52px)}
+  .slots{grid-template-columns:1fr;gap:10px}
+  .slot{min-height:0;padding:18px;border-radius:20px}
+  .bar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;padding:6px;border-radius:26px;background:rgba(240,247,255,.82);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);box-shadow:0 0 0 1px rgba(255,255,255,.85),0 20px 44px -18px rgba(12,44,86,.55)}
+  .bar .th{position:absolute;top:6px;bottom:6px;left:0;border-radius:20px;background:var(--ink);transition:transform .5s var(--ease),width .5s var(--ease)}
+  .bar a{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:56px;border-radius:20px;font-size:11px;font-weight:500;color:var(--ink2);transition:color .25s}
+  .bar a svg{width:22px;height:22px}
+  .bar a.on{color:#fff}
+  .bar a:active{transform:scale(.96)}
+}
+@media (prefers-reduced-motion:reduce){.tabs .th,.bar .th{transition:none}.pg.enter .pg-hd,.pg.enter .slot{animation:none}}
+
+/* ── Home ── */
+.exn{display:inline-block;margin-left:6px;font:500 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:3px 8px;border-radius:999px;border:1px dashed rgba(11,31,54,.22);vertical-align:2px}
+.hm{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:clamp(24px,4.5vh,40px)}
+.hm>.gl{border-radius:24px;padding:20px;min-width:0}
+.hm .k{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.hm a.k{text-decoration:none;transition:color .2s}.hm a.k:hover{color:var(--ink)}
+.hm .hrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.hm h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.pg.enter .hm>.gl{animation:pgIn .6s var(--ease) both;animation-delay:calc(var(--j,0) * 60ms + 60ms)}
+
+.nb{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:16px 18px!important}
+.nb-ic{position:relative;flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:#0b0f14;color:#fff}
+.nb-ic svg{width:26px;height:26px}
+.nb-ic .pulse{position:absolute;right:-3px;top:-3px;width:12px;height:12px;border-radius:50%;background:#1fbf75;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+.nb-ic .pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:#1fbf75;animation:pz 2s ease-out infinite}
+@keyframes pz{to{transform:scale(2.6);opacity:0}}
+.nb.off .nb-ic .pulse,.nb.off .nb-ic .pulse::after{background:#ff6a2b}
+.nb-t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.nb-t b{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.nb-t span:last-child{color:var(--ink2);font-size:14px}
+.nb-b{flex:none;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:500 14px var(--sans);cursor:pointer;transition:transform .18s var(--ease),box-shadow .18s}
+.nb-b:hover{transform:translateY(-2px);box-shadow:0 12px 26px -12px rgba(11,31,54,.8)}
+.nb:not(.off) .nb-b{background:rgba(255,255,255,.6);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+
+.mc{grid-column:span 2;display:flex;flex-direction:column;gap:8px;min-height:190px}
+.mc .big{font-size:clamp(34px,3.6vw,46px);font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.mc>.big{margin-top:auto}
+.mc .d{font:500 13px var(--mono)}.mc .d.up{color:#0f8a54}
+.mc .s{color:var(--ink2);font-size:13.5px;display:flex;align-items:center;gap:7px}
+.mc .s em{font-style:normal;font-weight:600;color:var(--ink)}
+.gd{width:7px;height:7px;border-radius:50%;background:#1fbf75;box-shadow:0 0 0 3px rgba(31,191,117,.2)}
+.ring{position:relative;display:flex;align-items:center;gap:16px;margin:auto 0 4px}
+.ring svg{width:92px;height:92px;flex:none;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+.ring .tr{stroke:rgba(255,255,255,.55)}
+.ring .fl{stroke:var(--ink);stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray 1.2s var(--ease)}
+.ring .fl.o{stroke:var(--acc);transition:stroke-dasharray 1s linear}
+.ring div{display:flex;flex-direction:column;gap:4px}
+.ring div span{color:var(--ink2);font-size:13px}
+.ring .big{font-size:clamp(30px,3vw,40px)}
+
+.rc{grid-column:1/-1;display:flex;flex-direction:column;gap:14px}
+.strip{display:grid;grid-template-columns:repeat(24,1fr);gap:5px}
+.strip .c{display:grid;grid-template-rows:repeat(6,1fr);gap:3px}
+.strip i{display:block;height:14px;border-radius:3px;background:rgba(255,255,255,.45);cursor:pointer;transition:transform .15s}
+.strip i.ok{background:var(--ink)}
+.strip i.miss{background:rgba(255,106,43,.5)}
+.strip i.fut{background:rgba(255,255,255,.28);cursor:default}
+.strip i.now{background:var(--acc);animation:nowb 1.6s ease-in-out infinite}
+@keyframes nowb{50%{box-shadow:0 0 0 3px rgba(255,106,43,.3)}}
+.strip i:not(.fut):hover,.strip i.sel{transform:scale(1.25);position:relative;z-index:1}
+.strip.go i{animation:sq .4s var(--ease) both;animation-delay:calc(var(--h) * 22ms)}
+.strip.go i.now{animation:sq .4s var(--ease) both,nowb 1.6s ease-in-out .6s infinite;animation-delay:calc(var(--h) * 22ms),0s}
+@keyframes sq{from{opacity:0;transform:scale(.3)}}
+.hrs{display:grid;grid-template-columns:repeat(24,1fr);gap:5px;margin-top:-6px;font:400 10px var(--mono);color:var(--mute)}
+.leg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:12.5px;color:var(--ink2)}
+.leg span{display:inline-flex;align-items:center;gap:7px}
+.leg span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ink)}
+.leg .m::before{background:rgba(255,106,43,.5)}.leg .f::before{background:rgba(255,255,255,.45)}
+.leg em{margin-left:auto;font-style:normal;font:500 12px var(--mono);color:var(--ink)}
+
+.lp{grid-column:span 4;display:flex;flex-direction:column;gap:10px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.log li{display:grid;grid-template-columns:52px auto 1fr auto;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid rgba(11,31,54,.07);font-size:14px}
+.log li:first-child{border-top:0}
+.log time{font:400 12px var(--mono);color:var(--mute)}
+.log .tag{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.6);color:var(--ink2)}
+.log .tag.t{background:rgba(255,106,43,.14);color:#c4470f}
+.log .w{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log .p{font:600 14px var(--mono);color:#0f8a54}
+.log li.nw{animation:lin .6s var(--ease)}
+@keyframes lin{from{opacity:0;transform:translateY(-8px);background:rgba(255,255,255,.6)}}
+
+.iv{grid-column:span 2;display:flex;flex-direction:column;gap:12px}
+.iv p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.5}
+.lk{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:14px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85);margin-top:auto}
+.lk code{flex:1;min-width:0;font:400 12px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk button{height:34px;padding:0 14px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:500 13px var(--sans);cursor:pointer}
+.lk button.ok{background:#0f8a54}
+
+@media (max-width:980px){.mc{grid-column:span 3}.mc:nth-of-type(4){grid-column:1/-1}.lp,.iv{grid-column:1/-1}}
+@media (max-width:760px){
+  .hm{grid-template-columns:1fr 1fr;gap:10px}
+  .hm>.gl{border-radius:20px;padding:16px}
+  .nb{flex-wrap:wrap;gap:12px}.nb-ic{width:44px;height:44px;border-radius:14px}.nb-t b{font-size:16px}.nb-b{width:100%}
+  .mc{grid-column:span 1;min-height:0}.mc:nth-of-type(2){grid-column:1/-1}.mc:nth-of-type(4){grid-column:span 1}
+  .ring{flex-direction:column;align-items:flex-start;gap:10px}.ring svg{width:70px;height:70px}
+  .mc .s{font-size:12.5px}
+  .strip,.hrs{gap:2px}.strip .c{gap:2px}.strip i{height:9px;border-radius:2px}.hrs{font-size:8.5px;margin-top:-8px}
+  .hm .hrow{flex-direction:column;align-items:flex-start;gap:4px}
+  .leg em{margin-left:0;width:100%}
+  .log li{grid-template-columns:44px 1fr auto;gap:8px}.log .tag{display:none}
+}
+@media (prefers-reduced-motion:reduce){.nb-ic .pulse::after,.strip i.now,.strip.go i{animation:none}.ring .fl{transition:none}}
+
+/* ── Rewards ── */
+.rw{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:clamp(24px,4.5vh,40px)}
+.rw>.gl{border-radius:24px;padding:20px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.rw .k{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.rw .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rw h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.rw .big{font-size:clamp(34px,3.6vw,48px);font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.rw .s{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.5}
+.pg.enter .rw>.gl{animation:pgIn .6s var(--ease) both;animation-delay:calc(var(--j,0) * 60ms + 60ms)}
+.tier-pill{font:600 11px var(--mono);letter-spacing:.06em;padding:5px 10px;border-radius:999px;background:var(--acc);color:#fff}
+.td{grid-column:span 4}
+.td-v{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:6px}.td-v span{color:var(--ink2);font-size:14px}
+.td-bar{position:relative;height:14px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85);margin-top:8px}
+.td-bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#0b1f36,#24496f);transition:width 1.2s var(--ease)}
+.td-bar i::after{content:"";position:absolute;right:2px;top:2px;bottom:2px;width:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(255,106,43,.25)}
+.td-l{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}.td-l b{color:var(--ink)}
+.mo{grid-column:span 2}
+.days{display:flex;align-items:flex-end;gap:3px;height:54px;margin-top:auto}
+.days i{flex:1;min-width:0;border-radius:3px 3px 1px 1px;background:var(--ink);height:0;transition:height .7s var(--ease);transition-delay:calc(var(--d) * 25ms)}
+.days i.low{background:rgba(11,31,54,.45)}.days i.today{background:var(--acc)}.days i.fut{background:rgba(255,255,255,.45);height:4px!important}
+
+.tier{grid-column:1/-1}
+.tr-w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:end}
+.tr-bal{display:flex;flex-direction:column;gap:6px}.tr-bal>span:not(.k){color:var(--ink2);font-size:14px}
+.tr-m{margin-top:18px}
+.tr-line{position:relative;height:8px;border-radius:999px;background:rgba(255,255,255,.55)}
+.tr-line i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--acc)}
+.tr-line span{position:absolute;top:14px;transform:translateX(-50%);font:500 10.5px var(--mono);color:var(--mute)}
+.tr-line span::before{content:"";position:absolute;left:50%;top:-16px;width:2px;height:12px;margin-left:-1px;background:rgba(11,31,54,.25)}
+.tr-line span:last-child{transform:translateX(-100%)}.tr-line span:last-child::before{left:auto;right:0}
+.tr-n{margin:30px 0 0;font-size:14px;color:var(--ink)}
+.tr-st{display:flex;align-items:flex-end;justify-content:space-around;gap:10px;container-type:inline-size}
+.tr-s{display:flex;flex-direction:column;align-items:center;gap:12px;border:0;background:none;padding:10px 8px;border-radius:18px;cursor:pointer;font:inherit;color:var(--ink);transition:background .25s}
+.tr-s:hover{background:rgba(255,255,255,.35)}
+.tr-s.me{background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+.tr-p{position:relative;display:block;width:clamp(56px,11cqw,90px);height:calc(var(--n) * 3.2px + 20px)}
+.tr-p i{position:absolute;left:0;right:0;bottom:calc(var(--c) * 3.2px);height:20px;border-radius:50%;background:linear-gradient(180deg,#ff8247,#ff6a2b 50%,#d34510);box-shadow:inset 0 -2px 0 rgba(120,30,0,.35),0 1px 0 #b93c0b;opacity:0;transform:translateY(-60px)}
+.tr-f{position:absolute;left:0;right:0;bottom:calc(var(--n) * 3.2px - 1px);height:20px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#ff874e,#ff6a2b 70%);opacity:0;transform:translateY(-60px)}
+.tr-f svg{width:60%;transform:scaleY(.27)}
+.tr-s:not(.me) .tr-p{filter:saturate(.35) opacity(.75)}
+.tier.go .tr-p i{animation:drop2 .45s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--k) * 160ms + var(--c) * 30ms)}
+.tier.go .tr-f{animation:drop2 .45s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--k) * 160ms + var(--n) * 30ms)}
+@keyframes drop2{0%{opacity:0;transform:translateY(-60px)}60%{opacity:1}100%{opacity:1;transform:none}}
+.tr-c{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.tr-c b{font-size:15px;font-weight:600;white-space:nowrap}.tr-c span{font-size:12.5px;color:var(--ink2);white-space:nowrap}.tr-c em{font:400 11px var(--mono);font-style:normal;color:var(--mute)}
+.tr-s.me .tr-c::before{content:"You are here";font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.tr-f2{margin:4px 0 0;color:var(--ink2);font-size:13.5px;line-height:1.5}
+
+.bo,.pp{grid-column:span 3}
+.bo-v{display:flex;align-items:baseline;gap:10px}.bo-v span{color:var(--ink2);font-size:14px}
+.bo-l{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bo-l li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.5);font-size:14px}
+.bo-l li em{font:500 12px var(--mono);font-style:normal;color:#0f8a54;white-space:nowrap}
+.bo-l li.ok span::before{content:"✓";display:inline-grid;place-items:center;width:18px;height:18px;margin-right:8px;border-radius:50%;background:#0f8a54;color:#fff;font-size:11px}
+.soon2{font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:5px 9px;border-radius:999px;border:1px dashed rgba(11,31,54,.22)}
+.pp p{margin:0;color:var(--ink2);font-size:14px;line-height:1.5}
+.pp-t{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.45);font-size:14px}
+.pp-t b{font-weight:600;text-align:right}
+.pp .s{margin-top:auto}
+
+.po{grid-column:1/-1}
+.take{position:relative;display:flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85)}
+.take .th{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:var(--ink);transition:transform .45s var(--ease),width .45s var(--ease)}
+.take button{position:relative;z-index:1;height:32px;padding:0 14px;border:0;background:none;border-radius:999px;font:500 13px var(--sans);color:var(--ink2);cursor:pointer;transition:color .25s}
+.take button.on{color:#fff}
+.take-n{margin:0;color:var(--ink2);font-size:14px}
+.pay{list-style:none;margin:0;padding:0}
+.pay li{display:grid;grid-template-columns:1.2fr 1fr auto auto;gap:14px;align-items:center;padding:12px 2px;border-top:1px solid rgba(11,31,54,.07);font-size:14.5px}
+.pay .h{color:var(--ink2);font-size:13.5px}.pay b{font:600 15px var(--mono)}.pay a{font:500 12px var(--mono);color:var(--ink2)}.pay a:hover{color:var(--ink)}
+
+@media (max-width:980px){.td,.mo{grid-column:1/-1}.tr-w{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .rw{grid-template-columns:1fr;gap:10px}
+  .rw>.gl{grid-column:1/-1!important;border-radius:20px;padding:16px}
+  .tr-st{justify-content:space-between}.tr-s{padding:8px 4px}.tr-c span{font-size:11px}.tr-c b{font-size:13px}
+  .pay li{grid-template-columns:1fr auto;gap:4px 12px}.pay .mo2{grid-column:1;grid-row:1}.pay b{grid-column:2;grid-row:1;text-align:right}.pay .h{grid-column:1;grid-row:2}.pay a{grid-column:2;grid-row:2;text-align:right}
+  .tr-c em{font-size:9.5px;white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){.tr-p i,.tr-f{opacity:1;transform:none}.tier.go .tr-p i,.tier.go .tr-f{animation:none}.td-bar i,.days i{transition:none}}
+
+/* ── Nodes ── */
+.ndw{display:flex;flex-direction:column;gap:14px;margin-top:clamp(24px,4.5vh,40px)}
+.ndw .gl{border-radius:24px;padding:20px;min-width:0}
+.ndw .k{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.ndw .big{font-size:clamp(34px,3.6vw,46px);font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.ndw .s{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.5}.ndw .s b{color:var(--ink)}
+.ndw h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.pg.enter .ndw .gl{animation:pgIn .6s var(--ease) both;animation-delay:calc(var(--j,0) * 60ms + 60ms)}
+
+.rec{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 28px}
+.rec-a{display:flex;flex-direction:column;gap:14px}
+.lad{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding-top:2px}
+.lad::before{content:"";position:absolute;left:9px;right:calc(25% - 9px);top:10px;height:3px;border-radius:3px;background:rgba(255,255,255,.55)}
+.lad-f{position:absolute;left:9px;top:10px;height:3px;width:0;border-radius:3px;background:var(--ink);transition:width 1.1s var(--ease)}
+.st2{position:relative;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--mute)}
+.st2 i{width:21px;height:21px;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);transition:background .4s,box-shadow .4s;transition-delay:var(--dl,0s)}
+.st2.on{color:var(--ink)}.st2.on i{background:var(--ink);box-shadow:inset 0 0 0 5px #fff,0 0 0 1px var(--ink)}
+.st2.cur{font-weight:600}.st2.cur i{background:var(--acc);box-shadow:inset 0 0 0 5px #fff,0 0 0 1px var(--acc),0 0 0 6px rgba(255,106,43,.18)}
+.sc{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.sc>span{color:var(--mute);font:500 15px var(--mono)}
+.sc-bar{flex-basis:100%;height:8px;border-radius:999px;background:rgba(255,255,255,.55);margin-top:8px;overflow:hidden}
+.sc-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--ink),#2b5a86);transition:width 1.2s var(--ease)}
+.rec-st{margin:0;display:grid;grid-template-columns:1fr;gap:8px}
+.rec-st div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.5)}
+.rec-st dt{font-size:13.5px;color:var(--ink2)}.rec-st dd{margin:0;grid-row:span 2;align-self:center;font:600 20px var(--sans);letter-spacing:-.02em}
+.rec-st span{font-size:12px;color:var(--mute)}
+.rec-note{grid-column:1/-1;margin:0;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.4);box-shadow:inset 3px 0 0 var(--acc);font-size:13.5px;color:var(--ink2);line-height:1.5}
+
+.ndh{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px;padding:0 4px}
+.nds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media (max-width:1100px){.nds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nd{display:flex;flex-direction:column;gap:6px}
+.nd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.nd .nst{display:inline-flex;align-items:center;gap:7px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.nd .nst i{position:relative;width:8px;height:8px;border-radius:50%;background:rgba(11,31,54,.3)}
+.nd.on .nst{color:#0f8a54}.nd.on .nst i{background:#1fbf75}
+.nd.on .nst i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#1fbf75;animation:pz 2s ease-out infinite}
+.nd.paused .nst{color:var(--acc)}.nd.paused .nst i{background:var(--acc)}.nd.paused .nst i::after{display:none}
+.nd .hr{font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--ink);color:#fff}
+.nd-n{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.nd-id{font:400 11.5px var(--mono);color:var(--mute)}
+.nd dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
+.nd dl div{padding:8px;border-radius:12px;background:rgba(255,255,255,.5);text-align:center}
+.nd dt{font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.nd dd{margin:3px 0 0;font:600 13px var(--sans);white-space:nowrap}
+.nd:not(.on) dl{opacity:.6}
+.nd-l{font-size:12.5px;color:var(--ink2)}
+.nd-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
+.nbt{height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9);font:500 12.5px var(--sans);color:var(--ink);cursor:pointer;transition:background .2s,transform .15s}
+.nbt:hover{background:#fff}.nbt:active{transform:scale(.96)}
+.nbt.dn{color:#c4470f}
+.nd.here{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 2px rgba(11,31,54,.85),0 22px 46px -30px rgba(12,44,86,.5)}
+.nd-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;border:1.5px dashed rgba(11,31,54,.22);background:rgba(255,255,255,.18)!important;color:var(--ink);text-decoration:none;transition:background .25s,transform .25s var(--ease)}
+.nd-add:hover{background:rgba(255,255,255,.4)!important;transform:translateY(-2px)}
+.nd-add b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;font-size:22px;font-weight:400}
+.nd-add span{font-weight:600}.nd-add em{font-style:normal;font-size:12.5px;color:var(--ink2)}
+
+.ai{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 28px}
+.ai-a{display:flex;flex-direction:column;gap:14px}
+.hrow2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ai-t{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ai-t>div{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;background:rgba(255,255,255,.45)}
+.ai-t .big{font-size:clamp(28px,2.8vw,36px)}.ai-t small{font-size:.45em;color:var(--mute);font-weight:500;letter-spacing:0}
+.ai-t em{font-style:normal;font:500 12px var(--mono);color:#0f8a54}.ai-t>div:last-child em{color:var(--mute)}
+.ai-b{display:flex;align-items:flex-end;gap:4px;height:64px}
+.ai-b i{flex:1;height:0;border-radius:4px 4px 1px 1px;background:var(--ink);transition:height .7s var(--ease);transition-delay:calc(var(--d) * 35ms)}
+.ai-b i:last-child{background:var(--acc)}
+.ai-n{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ai-n li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.4);font-size:13.5px}
+.ai-n i{width:8px;height:8px;border-radius:50%;background:rgba(11,31,54,.25)}.ai-n li.on i{background:#1fbf75}
+.ai-n span{font-size:12.5px;color:var(--ink2)}
+.ai-h{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:18px;background:rgba(255,255,255,.35)}
+.ai-h ol{margin:0;padding:0;list-style:none;counter-reset:a;display:flex;flex-direction:column;gap:10px}
+.ai-h li{counter-increment:a;position:relative;padding-left:34px;font-size:14px;color:var(--ink2);line-height:1.45}.ai-h li b{color:var(--ink)}
+.ai-h li::before{content:counter(a);position:absolute;left:0;top:-1px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font:500 11px var(--mono)}
+.ai-h .net{margin:auto 0 0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}.ai-h .net b{color:var(--ink)}
+
+@media (max-width:900px){.rec,.ai{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .ndw{gap:10px}.ndw .gl{border-radius:20px;padding:16px}
+  .nds{grid-template-columns:1fr;gap:10px}
+  .nd-add{min-height:120px}
+  .st2{font-size:11.5px}
+  .ai-t .big{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){.nd.on .nst i::after{animation:none}.lad-f,.sc-bar i,.ai-b i,.st2 i{transition:none}}
+
+/* ── Invite ── */
+.ivw{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:clamp(24px,4.5vh,40px)}
+.ivw>.gl{border-radius:24px;padding:20px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.ivw .k{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);display:inline-flex;align-items:center;gap:7px}
+.ivw h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.ivw .big{font-size:clamp(32px,3.4vw,44px);font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.ivw .s{margin:0;color:var(--ink2);font-size:13.5px}
+.pg.enter .ivw>.gl{animation:pgIn .6s var(--ease) both;animation-delay:calc(var(--j,0) * 60ms + 60ms)}
+.ivk{grid-column:span 4}
+.lk2{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:18px;background:rgba(255,255,255,.65);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+.lk2 code{flex:1;min-width:0;font:500 15px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.lk2 button{flex:none;height:44px;padding:0 20px;border:0;border-radius:13px;background:var(--ink);color:#fff;font:500 14px var(--sans);cursor:pointer;transition:transform .18s var(--ease),background .25s}
+.lk2 button:hover{transform:translateY(-2px)}.lk2 button.ok{background:#0f8a54}
+.shr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shr .k{margin-right:4px}
+.sh{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9);font-size:13.5px;font-weight:500;color:var(--ink);text-decoration:none;transition:background .2s,transform .18s var(--ease)}
+.sh:hover{background:#fff;transform:translateY(-2px)}.sh svg{width:15px;height:15px}
+.how4{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.how4 li{counter-increment:s;position:relative;padding:44px 14px 14px;border-radius:16px;background:rgba(255,255,255,.45);font-size:13.5px;line-height:1.45;color:var(--ink2)}
+.how4 li b{color:var(--ink);font-weight:600}
+.how4 li::before{content:counter(s,decimal-leading-zero);position:absolute;left:14px;top:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font:500 10.5px var(--mono)}
+.ivs{grid-column:span 2;justify-content:space-between}
+.ivs>div{display:flex;flex-direction:column;gap:6px;padding:12px 2px;border-top:1px solid rgba(11,31,54,.07)}.ivs>div:first-child{border-top:0}
+.ivs em{font-style:normal;font-size:12.5px;color:var(--ink2)}.ivs>div:last-child em{font:500 12px var(--mono);color:#0f8a54}
+.ivl{grid-column:span 3}
+.inv{list-style:none;margin:0;padding:0}
+.inv li{display:grid;grid-template-columns:1.2fr .7fr auto .6fr;gap:12px;align-items:center;padding:11px 2px;border-top:1px solid rgba(11,31,54,.07);font-size:14px}
+.inv li:first-child{border-top:0}
+.inv .w{font:500 13px var(--mono)}.inv .h{color:var(--ink2)}.inv .j{text-align:right;color:var(--mute);font-size:12.5px}
+.sb{font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.55);color:var(--mute);white-space:nowrap}
+.sb.a{background:rgba(31,191,117,.16);color:#0f8a54}
+.lb{grid-column:span 3}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;min-height:150px}
+.pod>div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.pod .bl{width:100%;border-radius:14px 14px 6px 6px;background:rgba(255,255,255,.55);display:grid;place-items:center;font:600 18px var(--mono);color:var(--ink);height:0;transition:height .9s var(--ease)}
+.pod>div:nth-child(2) .bl{background:var(--ink);color:#fff}
+.pod>div:nth-child(1) .bl{transition-delay:.15s}.pod>div:nth-child(3) .bl{transition-delay:.3s}
+.pod .w{font:500 12px var(--mono)}.pod .pt{font-size:12.5px;color:var(--ink2)}
+.lbl{list-style:none;margin:0;padding:0;counter-reset:none}
+.lbl li{display:grid;grid-template-columns:34px 1fr auto auto;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid rgba(11,31,54,.07);font-size:13.5px}
+.lbl .rk{font:500 12px var(--mono);color:var(--mute)}.lbl .w{font:500 13px var(--mono)}.lbl .hh{color:var(--mute);font-size:12.5px}.lbl .pt{font:600 13.5px var(--mono)}
+.me2{display:grid;grid-template-columns:34px 1fr auto auto;gap:10px;align-items:center;margin-top:auto;padding:10px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:13.5px}
+.me2 .rk{font:600 12px var(--mono);color:var(--acc)}.me2 .w{font:500 13px var(--mono)}.me2 .pt{font:600 13.5px var(--mono)}.me2 .exn{margin:0;color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.3)}
+@media (max-width:980px){.ivk,.ivs,.ivl,.lb{grid-column:1/-1}.ivs{flex-direction:row;flex-wrap:wrap}.ivs>div{flex:1;min-width:150px;border-top:0}}
+@media (max-width:760px){
+  .ivw{grid-template-columns:1fr;gap:10px}.ivw>.gl{border-radius:20px;padding:16px}
+  .lk2 code{font-size:12.5px}.lk2 button{height:40px;padding:0 14px}
+  .how4{grid-template-columns:1fr}.how4 li{padding:12px 14px 12px 50px}.how4 li::before{top:10px}
+  .ivs{flex-direction:column}.ivs>div{border-top:1px solid rgba(11,31,54,.07)}
+  .inv li{grid-template-columns:1fr auto;gap:4px 10px}.inv .h{grid-row:2}.inv .j{grid-row:2;grid-column:2}
+  .lbl li{grid-template-columns:30px 1fr auto}.lbl .hh{display:none}
+  .me2{grid-template-columns:40px 1fr auto}.me2 .exn{display:none}
+}
+@media (prefers-reduced-motion:reduce){.pod .bl{transition:none}}
+
+/* ── live: signed-out page, toast, wallet picker, small extras ── */
+body.out .bar,body.out .pg{display:none!important}
+body.out .tabs{visibility:hidden}
+.gate{max-width:640px;margin:clamp(30px,10vh,110px) auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.gate h1{margin:6px 0 0;font-size:clamp(46px,7vw,86px);font-weight:600;letter-spacing:-.045em;line-height:.98}
+.gate p{margin:0;color:var(--ink2);font-size:clamp(15px,1.4vw,18px)}
+.g-act{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.g-b,.g-b2{display:inline-flex;align-items:center;height:50px;padding:0 24px;border:0;border-radius:999px;font:500 15px var(--sans);cursor:pointer;text-decoration:none;transition:transform .18s var(--ease),box-shadow .18s}
+.g-b{background:var(--ink);color:#fff}.g-b:hover{transform:translateY(-2px);box-shadow:0 14px 30px -12px rgba(11,31,54,.8)}.g-b:disabled{opacity:.6}
+.g-b2{background:rgba(255,255,255,.6);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}.g-b2:hover{transform:translateY(-2px)}
+.g-err{color:#c4470f!important;font-size:14px!important}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:80;max-width:min(520px,calc(100% - 32px));padding:12px 18px;border-radius:16px;background:var(--ink);color:#fff;font-size:14px;line-height:1.4;box-shadow:0 20px 40px -16px rgba(11,31,54,.7);opacity:0;transform:translate(-50%,10px);pointer-events:none;transition:opacity .25s,transform .35s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}.toast.err{background:#b53a0c}
+@media (min-width:761px){.toast{bottom:28px}}
+.wpick{border:0;border-radius:22px;padding:18px;min-width:280px;background:rgba(240,247,255,.98);box-shadow:0 30px 60px -20px rgba(12,44,86,.6)}
+.wpick::backdrop{background:rgba(11,31,54,.35);backdrop-filter:blur(4px)}
+.wpick .k{margin:0 0 10px;font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.wpick-l{display:flex;flex-direction:column;gap:6px}
+.wpick-l button{display:flex;align-items:center;gap:10px;height:46px;padding:0 12px;border:0;border-radius:14px;background:#fff;font:500 15px var(--sans);color:var(--ink);cursor:pointer}
+.wpick-l img,.wpick-l span{width:24px;height:24px;border-radius:6px}
+.wx{margin-top:10px;border:0;background:none;color:var(--ink2);font:400 14px var(--sans);cursor:pointer}
+.nb-b{display:inline-flex;align-items:center;text-decoration:none}.nb-b:disabled{cursor:default;transform:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)!important}
+.s.warn{color:#b53a0c!important}
+.lnk2{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:rgba(255,106,43,.6);text-underline-offset:3px;cursor:pointer}
+.bo .s a,.po a.k{color:var(--ink)}
+.clm{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.5)}
+.clm>div{display:flex;flex-direction:column;gap:4px}
+.ndn{padding:0 4px}
+.lbl li.you{background:rgba(255,106,43,.12);border-radius:10px}
+.lk button.ok,.lk2 button.ok{background:#0f8a54}
+
+/* ── Partners menu: the Oxva mark turns only while the page is open ── */
+.px svg{transform-origin:50% 50%}
+.px svg .c{fill:var(--acc)}
+.px svg .d,.px svg .c{transform-box:fill-box;transform-origin:center}
+.px.run svg .d{animation:pxdot 1.1s linear infinite}
+.px.run svg .d:nth-of-type(1){animation-delay:0.00s}
+.px.run svg .d:nth-of-type(2){animation-delay:0.11s}
+.px.run svg .d:nth-of-type(3){animation-delay:0.22s}
+.px.run svg .d:nth-of-type(4){animation-delay:0.33s}
+.px.run svg .d:nth-of-type(5){animation-delay:0.44s}
+.px.run svg .d:nth-of-type(6){animation-delay:0.55s}
+.px.run svg .d:nth-of-type(7){animation-delay:0.66s}
+.px.run svg .d:nth-of-type(8){animation-delay:0.77s}
+.px.run svg .d:nth-of-type(9){animation-delay:0.88s}
+.px.run svg .d:nth-of-type(10){animation-delay:0.99s}
+.px.run svg .c{animation:pxcore 1.1s var(--ease) infinite}
+.px.on svg{animation:pxpop .5s var(--ease)}
+@keyframes pxdot{0%{fill:var(--acc);transform:scale(1.35);opacity:1}18%{fill:currentColor;transform:scale(1);opacity:.95}100%{fill:currentColor;transform:scale(.8);opacity:.3}}
+@keyframes pxcore{0%,100%{transform:scale(1)}45%{transform:scale(.78)}}
+@keyframes pxpop{0%{transform:scale(.82)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.px.run svg .d,.px.run svg .c,.px.on svg{animation:none}}
+.ptw{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:clamp(24px,4.5vh,40px)}
+.pa-a a.nbt{display:inline-flex;align-items:center}
+.pa{display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:26px;animation:pgIn .7s var(--ease) both;animation-delay:calc(var(--j) * 90ms)}
+.pa-h{display:flex;align-items:center;gap:12px}
+.pa-h img,.pa-l{width:46px;height:46px;border-radius:14px;object-fit:cover;background:#fff;flex:none;display:grid;place-items:center;font-weight:600}
+.pa-h>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pa-h b{font-size:19px;letter-spacing:-.02em}
+.pa-h>div span{font:400 12px var(--mono);color:var(--mute)}
+.pa-st{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.6);font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.pa-st i{width:7px;height:7px;border-radius:50%;background:var(--mute)}.pa-st.on i{background:#14a05c;animation:chping 2s infinite}
+.pa-n{margin:0;font-size:14px;line-height:1.5;color:var(--ink2)}
+.pa-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.pa-s div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.5)}
+.pa-s dt{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.pa-s dd{margin:4px 0 0;font-size:18px;font-weight:600}
+.pa-p{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 1px rgba(255,106,43,.35)}
+.pa-p b{font-size:17px}.pa-p>span:last-child{font-size:13.5px;line-height:1.45;color:var(--ink2)}
+.pa-p.ok{box-shadow:inset 0 0 0 1px rgba(20,160,92,.4)}
+.pa-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.pa-a .nbt{text-decoration:none;font-family:var(--mono);font-size:12px}
+@media (max-width:760px){.bar a{font-size:10.5px}}
+.rw .bo{grid-column:1/-1}
+/* phone sign-in: open in a wallet app (added by the Core Oxva Node session) */
+.g-apps{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;width:100%;max-width:360px;margin:6px auto 0}.g-apps p{margin:0}
+.g-list{display:flex;flex-direction:column;gap:10px;width:100%}
+.g-w{display:flex;align-items:center;justify-content:space-between;height:54px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 10px 24px -18px rgba(11,31,54,.6);color:var(--ink);font:500 15.5px var(--sans);text-decoration:none;transition:transform .18s var(--ease),background .18s}
+.g-w:first-child{background:var(--ink);color:#fff;box-shadow:0 14px 30px -14px rgba(11,31,54,.8)}
+.g-w i{font-style:normal;opacity:.55}.g-w:active{transform:scale(.98)}
+.g-cp{border:0;background:none;color:var(--ink);font:500 14px var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px 8px}
+.g-apps .g-s{font-size:13px;color:var(--ink2)}
+/* Cloud Node card (added by the Core Oxva Node session) */
+.nbt.pri{background:var(--acc,#ff6a2b);color:#fff;box-shadow:none}.nbt.pri:hover{background:#f25d1d}
+.cln{display:flex;flex-direction:column;gap:12px}
+.cln-t{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 20px;flex-wrap:wrap}
+.cln-t h3{margin:4px 0 6px}.cln-t .s{max-width:56ch}
+.cln .nst{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.cln .nst i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.cln.on .nst{color:var(--ink)}.cln.on .nst i{background:var(--acc,#ff6a2b);box-shadow:0 0 0 4px rgba(255,106,43,.16)}
+.cln dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.cln dt{font-size:12px;color:var(--mute)}.cln dd{margin:2px 0 0;font:600 15px/1.3 var(--mono);overflow-wrap:anywhere}
+.cln .nd-a{margin-top:0;padding-top:2px}
+@media (max-width:520px){.cln dl{grid-template-columns:1fr 1fr}}
+.par-top{display:flex;align-items:center;gap:8px;padding-right:8px}
+.par-top .par-h{flex:1;min-width:0}
+.par-x{flex:none;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer}
+.par-x:hover{background:rgba(255,255,255,.5)}
+.md-run,.par-top .md-st{flex:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:96px;height:34px;padding:0 14px;letter-spacing:0;text-transform:none;font:500 13px/1 var(--sans);}
+.md-run{border:0;border-radius:999px;background:var(--ink);color:#fff;font:500 13.5px var(--sans);cursor:pointer;transition:transform .15s,box-shadow .2s}
+.md-run:hover{transform:translateY(-1px);box-shadow:0 10px 20px -10px rgba(11,31,54,.7)}
+.md-run.lk{background:rgba(255,255,255,.6);color:var(--ink2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+.md-run.lk:hover{box-shadow:inset 0 0 0 1px rgba(11,31,54,.2)}
+.md-run svg{width:13px;height:13px;margin-top:-1px}
+.par-top .md-st em{font:inherit}
+.par-top .md-st i{width:7px;height:7px}
+.rq.flash li:not(.rq-r){animation:rqf 1s var(--ease)}
+@keyframes rqf{30%{box-shadow:inset 0 0 0 2px rgba(255,106,43,.55)}}
+.md-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:clamp(24px,4.5vh,40px) 0 12px;font:400 12px var(--mono);color:var(--ink2)}
+.md-ox{background:var(--ink)!important;color:#fff;padding:8px;box-sizing:border-box}.md-ox svg{width:100%;height:100%}
+.md-st{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.55);color:var(--mute)}
+.md-st i{width:7px;height:7px;border-radius:50%;background:#14a05c;animation:chping 2s infinite}
+.md-st.on{background:rgba(20,160,92,.14);color:#0f7a4a}.md-st.rd{color:var(--ink)}
+.md-st em{font-style:normal}
+.rq{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rq li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.5);font-size:14px}
+.rq li>span{flex:1;font-weight:500}.rq li em{font:400 11.5px var(--mono);font-style:normal;color:var(--mute);text-align:right}
+.rq-i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--sans);font-style:normal;background:rgba(11,31,54,.08);color:var(--mute)}
+.rq-i.ok{background:#14a05c;color:#fff}.rq-i.no{background:rgba(255,106,43,.16);color:#b5440f}
+.rq li.rq-r{background:none;padding:4px 12px}.rq li.rq-r em{color:var(--ink);font-weight:500}
+.md-b{align-self:flex-start;height:44px;font-size:14px}.md-b:disabled{background:rgba(11,31,54,.12);color:var(--ink2);cursor:default;transform:none!important;box-shadow:none!important}
+.ptw:has(.pal) .pal{margin-top:0}
+@media (max-width:760px){.par .par-pool{display:none}.par-top{gap:4px;padding-right:4px}.md-run,.par-top .md-st{min-width:82px;height:32px;padding:0 10px;font-size:12.5px}.par-x{width:30px}.md-b{align-self:stretch;justify-content:center}.rq li{flex-wrap:wrap}.rq li em{flex-basis:100%;text-align:left;padding-left:32px}}
+.ptw:has(.pal){display:block}
+.pal{display:flex;flex-direction:column;padding:6px;border-radius:24px}
+.par .pa-st em{font-style:normal}
+.par{border-radius:18px;transition:background .25s;animation:pgIn .6s var(--ease) both;animation-delay:calc(var(--j) * 70ms)}
+.par+.par{border-top:1px solid rgba(255,255,255,.55)}
+.par.open{background:rgba(255,255,255,.35)}
+.par-h{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-radius:18px}
+.par-h:hover{background:rgba(255,255,255,.3)}
+.par-h:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.par-h img,.par-h .pa-l{width:38px;height:38px;border-radius:11px;object-fit:cover;background:#fff;flex:none;display:grid;place-items:center;font-weight:600}
+.par-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.par-t b{font-size:16px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.par-t span{font:400 11.5px var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.par-pool{flex:none;height:24px;display:inline-flex;align-items:center;padding:0 9px;border-radius:999px;font:500 10.5px var(--mono);letter-spacing:.04em;color:#b5440f;background:rgba(255,106,43,.12)}
+.par-pool.ok{color:#0f7a4a;background:rgba(20,160,92,.14)}
+.par .pa-st{height:24px}
+.par-c{width:18px;height:18px;flex:none;color:var(--mute);transition:transform .35s var(--ease)}
+.par.open .par-c{transform:rotate(180deg)}
+.par-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
+.par.open .par-b{grid-template-rows:1fr}
+.par-i{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:12px;padding:0 14px}
+.par.open .par-i{padding-bottom:14px}
+@media (max-width:760px){.par .pa-st em{display:none}.par .pa-st{padding:0 8px}.par-h{gap:10px;padding:11px 10px}}
+
+@media (max-width:760px){
+  .bar{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;overflow:visible;align-items:stretch}
+  .bar::before{content:"";position:absolute;inset:0;z-index:0;border-radius:26px;background:rgba(240,247,255,.88);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
+    --notch:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='68' viewBox='0 0 160 68'><path d='M0 0H22C44 0 44 40 80 40C116 40 116 0 138 0H160V68H0Z'/></svg>");
+    -webkit-mask:var(--notch) center top/160px 68px no-repeat,linear-gradient(#000,#000) left top/calc(50% - 79px) 100% no-repeat,linear-gradient(#000,#000) right top/calc(50% - 79px) 100% no-repeat;
+    mask:var(--notch) center top/160px 68px no-repeat,linear-gradient(#000,#000) left top/calc(50% - 79px) 100% no-repeat,linear-gradient(#000,#000) right top/calc(50% - 79px) 100% no-repeat}
+  .bar .th{display:none}
+  .bar a{color:var(--mute)}
+  .bar a.on{color:var(--ink)}
+  .bar a.on svg{color:var(--acc)}
+  .bar a.px{flex:0 0 104px;justify-content:flex-end;padding-bottom:6px}
+  .bar a.px svg{position:absolute;left:50%;top:-30px;width:62px;height:62px;margin-left:-31px;padding:5px;box-sizing:border-box;background:none;color:var(--ink);box-shadow:none}
+  .bar a.px.on svg{color:var(--ink)}
+  .bar a.px:active{transform:none}
+  .bar a.px:active svg{scale:.94}
+}
+@media (max-width:760px){.dtop::before{content:"";position:absolute;inset:0 0 -22px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#6fa3dc 0%,rgba(118,168,224,.96) 62%,rgba(130,178,230,0) 100%);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+.tr-s{min-width:0;flex:1 1 0}.tr-c em{white-space:normal}
+.ow2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:22px}
+.ow2>.gl{grid-column:span 6;display:flex;flex-direction:column;gap:14px;border-radius:24px;padding:22px;min-width:0}
+.ow2 .k{font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.ow2>.gl.w{grid-column:span 12}
+.ow2 h3{font:600 18px var(--sans);letter-spacing:-.01em;color:var(--ink);margin:0}
+.ow-v{display:flex;flex-direction:column;gap:6px}.ow-v .s{color:var(--ink2);font-size:13.5px}
+.ow-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ow-row>div{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.5)}
+.ow-row b{font:600 26px var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.ow-in{display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 18px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.95)}
+.ow-in input{flex:1;min-width:0;border:0;background:none;outline:none;font:600 22px var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.ow-in span{font:500 11px var(--mono);letter-spacing:.12em;color:var(--mute)}
+.ow-in button.mx{height:34px;padding:0 12px;border:0;border-radius:10px;background:rgba(11,31,54,.08);font:500 12px var(--mono);letter-spacing:.06em;color:var(--ink);cursor:pointer}
+.ow-in:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.ow2 .g-b,.ow2 .g-b2{justify-content:center;width:100%}
+.ow-n{font-size:13px;color:var(--mute);margin:0;line-height:1.5}
+.ow-c{font:400 13px var(--mono);color:var(--ink2);word-break:break-all}.ow-c a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:760px){.ow2>.gl{grid-column:span 12}.ow-row{grid-template-columns:1fr}}
+/* AI agents: tiers by $OXVA held, API keys, connect snippet */
+.ag-tl{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.ag-tl li{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.42);font-size:13.5px;color:var(--ink2)}
+.ag-tl li b{font:600 14px var(--sans);color:var(--ink)}
+.ag-tl li span:last-child{font:500 12px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.ag-tl li.on{background:rgba(255,255,255,.86);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.ag-tl li.on b::after{content:"you";margin-left:8px;font:500 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.ag-bar{height:8px;border-radius:99px;background:rgba(11,31,54,.08);overflow:hidden}.ag-bar i{display:block;height:100%;border-radius:inherit;background:var(--acc);transition:width .6s var(--ease)}
+.ag-k{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.ag-k li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.5);font-size:13.5px;color:var(--ink2)}
+.ag-k li b{color:var(--ink);font-weight:600}.ag-k li code{font:400 12px var(--mono);color:var(--mute)}
+.ag-k li .x{margin-left:auto;height:30px;padding:0 12px;border:0;border-radius:10px;background:rgba(11,31,54,.07);font:500 11.5px var(--mono);color:var(--ink);cursor:pointer}
+.ag-k li .x:hover{background:rgba(220,60,40,.12);color:#b4361c}
+.ag-new{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;background:#0b1f36;color:#fff}
+.ag-new code{font:400 13px var(--mono);word-break:break-all;color:#fff}.ag-new span{font-size:12.5px;color:rgba(255,255,255,.72)}
+.ag-cd{position:relative;margin:0;padding:44px 16px 14px;border-radius:14px;background:rgba(11,31,54,.92);color:#e8f0fa;font:400 12.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-all}
+.ag-cd button{position:absolute;top:8px;right:8px;height:28px;padding:0 10px;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:500 11px var(--mono);cursor:pointer}
+.ag-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.ag-tools li{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.5);font-size:13px;color:var(--ink2);line-height:1.45}.ag-tools li code{display:block;margin-bottom:3px;font:500 12.5px var(--mono);color:var(--ink)}
+.ag-k li .ow-n{white-space:nowrap}
+@media (max-width:760px){.ag-tl li{grid-template-columns:80px 1fr auto;gap:8px}.ag-k li code{display:none}}
+</style>
+<style id="nozoom">html{touch-action:pan-x pan-y}</style><script>/* no zoom: owner, 19 Dec 2026 */for(const n of ["gesturestart","gesturechange","gestureend"])addEventListener(n,(e)=>e.preventDefault(),{passive:false});addEventListener("touchmove",(e)=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="sun"></i><i class="cool"></i><canvas id="gl"></canvas><i class="grain"></i></div>
+<div class="page">
+  <header class="dtop">
+    <a class="brand gl rv" style="--i:0" href="/" aria-label="Oxva home"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg>Oxva</a>
+    <nav class="tabs gl rv" style="--i:1" id="tabs" aria-label="Dashboard"><span class="th" aria-hidden="true"></span><a href="#rewards" data-p="rewards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="2.6"/><path d="M5 7v5c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V7"/><path d="M5 12v5c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-5"/></svg><span>Rewards</span></a><a href="#nodes" data-p="nodes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="2"/><rect x="4" y="13.5" width="16" height="6.5" rx="2"/><path d="M8 7.25h.01M8 16.75h.01"/></svg><span>Nodes</span></a><a href="#home" data-p="home" class="px"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg><span>Home</span></a><a href="#partners" data-p="partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Mode</span></a><a href="#invite" data-p="invite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 19.5c.8-3.3 3.4-5 6.5-5s5.7 1.7 6.5 5"/><path d="M18.5 7.5v6M15.5 10.5h6"/></svg><span>Invite</span></a></nav>
+    <button class="who gl rv" style="--i:2" id="who" type="button" aria-haspopup="menu" aria-expanded="false"><span class="dot" aria-hidden="true"></span><span>…</span></button>
+  </header>
+  <div class="wm" id="wm" role="menu">
+    <a href="/docs" role="menuitem">Docs</a>
+    <a href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener" role="menuitem">Get the extension</a>
+    <hr><button type="button" role="menuitem">Switch wallet</button><button type="button" role="menuitem">Sign out</button>
+  </div>
+  <main class="dmain">
+    <section class="pg" id="p-home" data-p="home" hidden>
+      <header class="pg-hd"><span class="eb">Home</span><h1>Your node, today.</h1><p>Everything you check most, on one screen. <span class="exn">Example numbers</span></p></header>
+      <div class="hm">
+        <article class="nb gl" id="nb" style="--j:0">
+          <div class="nb-ic"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg><i class="pulse"></i></div>
+          <div class="nb-t"><span class="k">This browser's node</span><b id="nb-h">Running for 0x7a3f…9c41</b><span id="nb-s">Chrome · last roll call 3 min ago</span></div>
+          <button class="nb-b" id="nb-b" type="button">Link this node</button>
+        </article>
+
+        <article class="mc gl" style="--j:1"><span class="k">Points</span><b class="big" data-to="48260">0</b><span class="d up">+1,240 today</span><span class="s">Rank #24 this month</span></article>
+        <article class="mc gl" style="--j:2"><span class="k">Time online this month</span>
+          <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="50"/><circle class="fl" id="hr-ring" cx="60" cy="60" r="50" pathLength="100"/></svg><div><b class="big" data-to="214">0</b><span id="hr-of">hours</span></div></div>
+          <span class="s" id="hr-s">—</span></article>
+        <article class="mc gl" style="--j:3"><span class="k">Next roll call</span>
+          <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="50"/><circle class="fl o" id="rc-ring" cx="60" cy="60" r="50" pathLength="100"/></svg><div><b class="big" id="rc-t">—</b><span>every 10 min</span></div></div>
+          <span class="s"><i class="gd"></i><em id="net-on">—</em> nodes online now</span></article>
+
+        <article class="rc gl" style="--j:4">
+          <div class="hrow"><h3>Today's roll calls</h3><span class="k" id="rc-n">—</span></div>
+          <div class="strip" id="strip" role="img" aria-label="Today's ten-minute roll calls"></div>
+          <div class="hrs" id="hrs"></div>
+          <div class="leg"><span>Counted</span><span class="m">Missed</span><span class="f">Still to come</span><em id="pick">Tap a square</em></div>
+        </article>
+
+        <article class="lp gl" style="--j:5">
+          <div class="hrow"><h3>Latest points</h3><a class="k" href="#rewards">All rewards →</a></div>
+          <ul class="log" id="log"></ul>
+        </article>
+        <article class="iv gl" style="--j:6">
+          <span class="k">Invite a friend</span>
+          <p>You get 10% of what each friend earns, for as long as they run.</p>
+          <div class="lk"><code>oxva.cloud/dashboard?ref=7A3F9C</code><button type="button" id="cp-ref">Copy</button></div>
+          <a class="k" href="#invite">Your invites →</a>
+        </article>
+      </div>
+    </section>
+    <section class="pg" id="p-rewards" data-p="rewards" hidden>
+      <header class="pg-hd"><span class="eb">Rewards</span><h1>What you earn.</h1><p>USDG worked out per day, by the $OXVA you hold and the hours your node runs. <span class="exn">Example numbers</span></p></header>
+      <div class="rw">
+        <article class="td gl" style="--j:0">
+          <div class="hrow"><span class="k">Today · UTC</span><span class="tier-pill">20M tier</span></div>
+          <div class="td-v"><b class="big" id="td-usd">$0.00</b><span>of about $0.33 for a full day</span></div>
+          <div class="td-bar"><i id="td-fill"></i><span class="mk" style="left:100%"></span></div>
+          <div class="td-l"><span><b id="td-h">0</b> of 20 counted hours</span><span>Fewer hours earn the same share</span></div>
+        </article>
+        <article class="mo gl" style="--j:1">
+          <span class="k">This month so far</span>
+          <b class="big" id="mo-usd">$0.00</b>
+          <span class="s">18 days counted · up to $10.00 at this tier</span>
+          <div class="days" id="days" role="img" aria-label="USDG per day this month"></div>
+        </article>
+
+        <article class="tier gl" style="--j:2">
+          <div class="hrow"><h3>Your tier</h3><span class="k">Lowest balance of the day sets it</span></div>
+          <div class="tr-w">
+            <div class="tr-bal"><span class="k">Held now</span><b class="big">23,400,000</b><span>$OXVA in 0x7a3f…9c41</span>
+              <div class="tr-m"><div class="tr-line"><i style="width:46.8%"></i><span style="left:20%">10M</span><span style="left:40%">20M</span><span style="left:100%">50M</span></div></div>
+              <p class="tr-n" id="tr-n">26,600,000 more to reach 50M</p></div>
+            <div class="tr-st" id="tr-st"><button class="tr-s" type="button" data-k="0" style="--n:10;--k:0"><span class="tr-p"><i style="--c:0"></i><i style="--c:1"></i><i style="--c:2"></i><i style="--c:3"></i><i style="--c:4"></i><i style="--c:5"></i><i style="--c:6"></i><i style="--c:7"></i><i style="--c:8"></i><i style="--c:9"></i><b class="tr-f"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><circle cx="50.00" cy="19.00" r="6.2"/><circle cx="68.22" cy="24.92" r="6.2"/><circle cx="79.48" cy="40.42" r="6.2"/><circle cx="79.48" cy="59.58" r="6.2"/><circle cx="68.22" cy="75.08" r="6.2"/><circle cx="50.00" cy="81.00" r="6.2"/><circle cx="31.78" cy="75.08" r="6.2"/><circle cx="20.52" cy="59.58" r="6.2"/><circle cx="20.52" cy="40.42" r="6.2"/><circle cx="31.78" cy="24.92" r="6.2"/></g><circle cx="50" cy="50" r="12" fill="#fff"/></svg></b></span><span class="tr-c"><b>10M $OXVA</b><span>up to $5 a month</span><em>about $0.17 a day</em></span></button><button class="tr-s" type="button" data-k="1" style="--n:20;--k:1"><span class="tr-p"><i style="--c:0"></i><i style="--c:1"></i><i style="--c:2"></i><i style="--c:3"></i><i style="--c:4"></i><i style="--c:5"></i><i style="--c:6"></i><i style="--c:7"></i><i style="--c:8"></i><i style="--c:9"></i><i style="--c:10"></i><i style="--c:11"></i><i style="--c:12"></i><i style="--c:13"></i><i style="--c:14"></i><i style="--c:15"></i><i style="--c:16"></i><i style="--c:17"></i><i style="--c:18"></i><i style="--c:19"></i><b class="tr-f"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><circle cx="50.00" cy="19.00" r="6.2"/><circle cx="68.22" cy="24.92" r="6.2"/><circle cx="79.48" cy="40.42" r="6.2"/><circle cx="79.48" cy="59.58" r="6.2"/><circle cx="68.22" cy="75.08" r="6.2"/><circle cx="50.00" cy="81.00" r="6.2"/><circle cx="31.78" cy="75.08" r="6.2"/><circle cx="20.52" cy="59.58" r="6.2"/><circle cx="20.52" cy="40.42" r="6.2"/><circle cx="31.78" cy="24.92" r="6.2"/></g><circle cx="50" cy="50" r="12" fill="#fff"/></svg></b></span><span class="tr-c"><b>20M $OXVA</b><span>up to $10 a month</span><em>about $0.33 a day</em></span></button><button class="tr-s" type="button" data-k="2" style="--n:50;--k:2"><span class="tr-p"><i style="--c:0"></i><i style="--c:1"></i><i style="--c:2"></i><i style="--c:3"></i><i style="--c:4"></i><i style="--c:5"></i><i style="--c:6"></i><i style="--c:7"></i><i style="--c:8"></i><i style="--c:9"></i><i style="--c:10"></i><i style="--c:11"></i><i style="--c:12"></i><i style="--c:13"></i><i style="--c:14"></i><i style="--c:15"></i><i style="--c:16"></i><i style="--c:17"></i><i style="--c:18"></i><i style="--c:19"></i><i style="--c:20"></i><i style="--c:21"></i><i style="--c:22"></i><i style="--c:23"></i><i style="--c:24"></i><i style="--c:25"></i><i style="--c:26"></i><i style="--c:27"></i><i style="--c:28"></i><i style="--c:29"></i><i style="--c:30"></i><i style="--c:31"></i><i style="--c:32"></i><i style="--c:33"></i><i style="--c:34"></i><i style="--c:35"></i><i style="--c:36"></i><i style="--c:37"></i><i style="--c:38"></i><i style="--c:39"></i><i style="--c:40"></i><i style="--c:41"></i><i style="--c:42"></i><i style="--c:43"></i><i style="--c:44"></i><i style="--c:45"></i><i style="--c:46"></i><i style="--c:47"></i><i style="--c:48"></i><i style="--c:49"></i><b class="tr-f"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff"><circle cx="50.00" cy="19.00" r="6.2"/><circle cx="68.22" cy="24.92" r="6.2"/><circle cx="79.48" cy="40.42" r="6.2"/><circle cx="79.48" cy="59.58" r="6.2"/><circle cx="68.22" cy="75.08" r="6.2"/><circle cx="50.00" cy="81.00" r="6.2"/><circle cx="31.78" cy="75.08" r="6.2"/><circle cx="20.52" cy="59.58" r="6.2"/><circle cx="20.52" cy="40.42" r="6.2"/><circle cx="31.78" cy="24.92" r="6.2"/></g><circle cx="50" cy="50" r="12" fill="#fff"/></svg></b></span><span class="tr-c"><b>50M $OXVA</b><span>up to $25 a month</span><em>about $0.83 a day</em></span></button></div>
+          </div>
+          <p class="tr-f2">Under 10,000,000 $OXVA a node still earns points, but no USDG. Sell below a tier and that day drops with it; buy back and it counts again from the next day.</p>
+        </article>
+
+        <article class="bo gl" style="--j:3">
+          <div class="hrow"><h3>Time-points bonus</h3><span class="k">Points only</span></div>
+          <div class="bo-v"><b class="big">+15%</b><span>on time points</span></div>
+          <ul class="bo-l">
+            <li class="ok"><span>500,000 $OXVA</span><em>Held</em></li>
+            <li class="ok"><span>$100 of a partner token or one Stock Token</span><em>$124 held</em></li>
+          </ul>
+          <p class="s">Stops under $80, or when you sell below $100. It raises points, not USDG.</p>
+        </article>
+        <article class="pp gl" style="--j:4">
+          <div class="hrow"><h3>Partner pools</h3><span class="soon2">Not open yet</span></div>
+          <p>A partner can add its own pool, on top of your Oxva rewards. Hold $OXVA and $100 of the partner's token, and run with that partner.</p>
+          <div class="pp-t"><span>$50 of $OXVA</span><b>up to $5</b><span>$100 of $OXVA</span><b>up to $10</b><span>$150 of $OXVA</span><b>up to $25</b></div>
+          <p class="s">January 1, 2027 at the earliest, when a first partner funds a pool.</p>
+        </article>
+
+        <article class="po gl" style="--j:5">
+          <div class="hrow"><h3>Payouts</h3>
+            <div class="take" id="take" role="radiogroup" aria-label="Take your USDG as"><span class="th" aria-hidden="true"></span><button type="button" class="on" role="radio" aria-checked="true">USDG</button><button type="button" role="radio" aria-checked="false">Stock Token</button></div></div>
+          <p class="take-n" id="take-n">Paid in USDG to your wallet on Robinhood Chain.</p>
+          <ul class="pay">
+            <li><span class="mo2">November 2026</span><span class="h">412 counted hours</span><b>$20.60</b><a href="https://robinhoodchain.blockscout.com" target="_blank" rel="noopener">tx ↗</a></li>
+            <li><span class="mo2">October 2026</span><span class="h">268 counted hours</span><b>$13.40</b><a href="https://robinhoodchain.blockscout.com" target="_blank" rel="noopener">tx ↗</a></li>
+          </ul>
+          <p class="s">Amounts come from the pool and are not guaranteed. If it holds less than everyone earned, every amount shrinks by the same share.</p>
+        </article>
+      </div>
+    </section>
+    <section class="pg" id="p-nodes" data-p="nodes" hidden>
+      <header class="pg-hd"><span class="eb">Nodes</span><h1>Your nodes.</h1><p>Up to five per wallet. One node counts per internet connection, and server connections earn no time. <span class="exn">Example numbers</span></p></header>
+      <div class="ndw">
+        <article class="rec gl" style="--j:0">
+          <div class="rec-a">
+            <span class="k">Track record</span>
+            <div class="lad" id="lad"><span class="lad-f" id="lad-f"></span>
+              <span class="st2" data-i="0"><i></i>New</span><span class="st2" data-i="1"><i></i>Building</span><span class="st2" data-i="2"><i></i>Proven</span><span class="st2" data-i="3"><i></i>Trusted</span></div>
+            <div class="sc"><b class="big" data-to="72">0</b><span>/100</span><div class="sc-bar"><i id="sc-f"></i></div></div>
+            <p class="s">Next: <b>Trusted</b> · grows with steady uptime and matching answers</p>
+          </div>
+          <dl class="rec-st">
+            <div><dt>Accuracy</dt><dd>97.8%</dd><span>1,204 right of 1,231 checked</span></div>
+            <div><dt>Uptime, 30 days</dt><dd>486 h</dd><span>counted online</span></div>
+            <div><dt>Running for</dt><dd>41 days</dd><span>812 h in all</span></div>
+          </dl>
+          <p class="rec-note">Your track record will decide who gets heavier paid tasks in Stage 2. It grows with steady uptime and answers that match the network.</p>
+        </article>
+
+        <div class="ndh"><h3>Your browsers</h3><span class="k">3 of 5</span></div>
+        <div class="nds">
+          <article class="nd gl on here" style="--j:1">
+            <div class="nd-h"><span class="nst"><i></i>Online</span><span class="hr">This browser</span></div>
+            <b class="nd-n">Chrome · Work laptop</b><span class="nd-id">nd_7a3f…e21c</span>
+            <dl><div><dt>Today</dt><dd>6 h 40 m</dd></div><div><dt>Total</dt><dd>412 h</dd></div><div><dt>Right</dt><dd>684</dd></div><div><dt>Wrong</dt><dd>9</dd></div></dl>
+            <span class="nd-l">Last roll call 3 min ago · v0.4.0</span>
+            <div class="nd-a"><button type="button" class="nbt" data-pause>Pause</button><button type="button" class="nbt">Rename</button><button type="button" class="nbt">Switch wallet</button><button type="button" class="nbt dn">Log out</button></div>
+          </article>
+          <article class="nd gl on" style="--j:2">
+            <div class="nd-h"><span class="nst"><i></i>Online</span></div>
+            <b class="nd-n">Brave · Home PC</b><span class="nd-id">nd_19b2…4f0a</span>
+            <dl><div><dt>Today</dt><dd>5 h 10 m</dd></div><div><dt>Total</dt><dd>296 h</dd></div><div><dt>Right</dt><dd>431</dd></div><div><dt>Wrong</dt><dd>11</dd></div></dl>
+            <span class="nd-l">Last roll call 6 min ago · v0.4.0</span>
+            <div class="nd-a"><button type="button" class="nbt">Rename</button><button type="button" class="nbt dn">Log out</button></div>
+          </article>
+          <article class="nd gl" style="--j:3">
+            <div class="nd-h"><span class="nst"><i></i>Offline</span></div>
+            <b class="nd-n">Chrome · Old laptop</b><span class="nd-id">nd_c04d…8b77</span>
+            <dl><div><dt>Today</dt><dd>0 m</dd></div><div><dt>Total</dt><dd>104 h</dd></div><div><dt>Right</dt><dd>89</dd></div><div><dt>Wrong</dt><dd>7</dd></div></dl>
+            <span class="nd-l">Last roll call 2 days ago · v0.3.2</span>
+            <div class="nd-a"><button type="button" class="nbt">Rename</button><button type="button" class="nbt dn">Log out</button></div>
+          </article>
+          <a class="nd-add gl" style="--j:4" href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener"><b>+</b><span>Add a browser</span><em>2 places left</em></a>
+        </div>
+
+        <article class="ai gl" style="--j:5">
+          <div class="ai-a">
+            <div class="hrow2"><h3>Local AI</h3><span class="k">Off until you turn it on</span></div>
+            <div class="ai-t">
+              <div><span class="k">AI tasks right</span><b class="big" data-to="342">0</b><em>+18 today</em></div>
+              <div><span class="k">Time per text</span><b class="big">140<small> ms</small></b><em>median, 24 h</em></div>
+            </div>
+            <div class="ai-b" id="ai-b" role="img" aria-label="Local AI tasks per day, 14 days"></div>
+            <ul class="ai-n">
+              <li class="on"><i></i><b>Chrome · Work laptop</b><span>Running on WebGPU</span></li>
+              <li class="on"><i></i><b>Brave · Home PC</b><span>Running on CPU</span></li>
+              <li><i></i><b>Chrome · Old laptop</b><span>Off</span></li>
+            </ul>
+          </div>
+          <div class="ai-h">
+            <ol>
+              <li>Switch on <b>Local AI</b> in the extension.</li>
+              <li>It downloads one small open model from Oxva, once.</li>
+              <li>While you are away, it turns public Oxva text into embeddings.</li>
+              <li>Three nodes get the same text. Answers that agree earn points.</li>
+            </ol>
+            <p class="s">It never signs in to any AI account, and never reads your pages.</p>
+            <p class="net"><i class="gd"></i>Network now: <b id="ai-net">—</b></p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="pg" id="p-partners" data-p="partners" hidden>
+      <header class="pg-hd"><span class="eb">Mode</span><h1>How you run.</h1><p>Run for Oxva alone, or with one partner project. A bonus counts only while your wallet holds what that option asks.</p></header>
+      <div class="ptw"></div>
+    </section>
+    <section class="pg" id="p-invite" data-p="invite" hidden>
+      <header class="pg-hd"><span class="eb">Invite</span><h1>Bring a friend.</h1><p>Your link, who joined, and where you stand. <span class="exn">Example numbers</span></p></header>
+      <div class="ivw">
+        <article class="ivk gl" style="--j:0">
+          <div class="hrow2"><h3>Your link</h3><span class="k">code 7A3F9C</span></div>
+          <div class="lk2"><code>oxva.cloud/dashboard?ref=7A3F9C</code><button type="button" id="cp-ref2">Copy link</button></div>
+          <div class="shr"><span class="k">Share</span>
+            <a class="sh" target="_blank" rel="noopener" href="https://x.com/intent/post?text=I%20run%20an%20Oxva%20node%20in%20my%20browser.%20Join%20with%20my%20link%3A&url=https%3A%2F%2Foxva.cloud%2Fdashboard%3Fref%3D7A3F9C"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>X</a>
+            <a class="sh" target="_blank" rel="noopener" href="https://t.me/share/url?url=https%3A%2F%2Foxva.cloud%2Fdashboard%3Fref%3D7A3F9C&text=Run%20an%20Oxva%20node%20with%20me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.2 13 1.3 11.5c-1.1-.3-1.1-1.1.2-1.6L20.6 2.6c.9-.3 1.7.2 1.3 1.7z"/></svg>Telegram</a>
+          </div>
+          <ol class="how4">
+            <li><b>Your friend opens the link</b> and links their first node.</li>
+            <li><b>They get the "Brought in" badge:</b> +5% on their time points.</li>
+            <li><b>You get 10% of the points they earn,</b> for as long as they run.</li>
+          </ol>
+          <p class="s">Only time online counts. Installs alone earn nothing.</p>
+        </article>
+        <article class="ivs gl" style="--j:1">
+          <div><span class="k">Invited</span><b class="big" data-to="6">0</b></div>
+          <div><span class="k">Active</span><b class="big" data-to="4">0</b><em>reached one hour</em></div>
+          <div><span class="k">Points from invites</span><b class="big" data-to="2310">0</b><em>+86 today</em></div>
+        </article>
+
+        <article class="ivl gl" style="--j:2">
+          <div class="hrow2"><h3>Your invites</h3><span class="k">6</span></div>
+          <ul class="inv"><li style="--r:0"><span class="w">0x4b1e…a907</span><span class="h">212 h</span><span class="sb a">Active</span><span class="j">Dec 2</span></li><li style="--r:1"><span class="w">0x9f02…13cc</span><span class="h">164 h</span><span class="sb a">Active</span><span class="j">Dec 4</span></li><li style="--r:2"><span class="w">0x0d7a…5e18</span><span class="h">88 h</span><span class="sb a">Active</span><span class="j">Dec 9</span></li><li style="--r:3"><span class="w">0xe311…c2b0</span><span class="h">41 h</span><span class="sb a">Active</span><span class="j">Dec 12</span></li><li style="--r:4"><span class="w">0x77ac…0f4d</span><span class="h">0.5 h</span><span class="sb ">Under 1 hour</span><span class="j">Dec 17</span></li><li style="--r:5"><span class="w">0xb820…9e61</span><span class="h">0 h</span><span class="sb ">Under 1 hour</span><span class="j">Dec 18</span></li></ul>
+        </article>
+
+        <article class="lb gl" style="--j:3">
+          <div class="hrow2"><h3>Leaderboard</h3><span class="k"><i class="gd"></i> Live · this month</span></div>
+          <div class="pod" id="pod"></div>
+          <ol class="lbl" id="lbl"></ol>
+          <div class="me2"><span class="rk">#24</span><span class="w">0x7a3f…9c41 · you</span><span class="pt">48,260</span><span class="exn">example</span></div>
+        </article>
+      </div>
+    </section>
+    <section class="pg" id="p-owner" data-p="owner" hidden>
+      <header class="pg-hd"><span class="eb">Owner</span><h1>Reward pool.</h1><p>Add USDG to the pool, take back what nobody is owed, and publish each month. Only the owner wallet sees this page.</p></header>
+      <div class="ow2" id="ow2"></div>
+    </section>
+    <section class="pg" id="p-agents" data-p="agents" hidden>
+      <header class="pg-hd"><span class="eb">AI agents</span><h1>Checks your agent can trust.</h1><p>Connect any AI agent to Oxva. It reads locks, liquidity locks, vesting and burns on Robinhood Chain, each one re-checked by Oxva nodes. Hold $OXVA for more calls.</p></header>
+      <div class="ow2" id="ag2"></div>
+    </section>
+  </main>
+  <nav class="bar" id="bar" aria-label="Dashboard"><span class="th" aria-hidden="true"></span><a href="#rewards" data-p="rewards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="2.6"/><path d="M5 7v5c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V7"/><path d="M5 12v5c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-5"/></svg><span>Rewards</span></a><a href="#nodes" data-p="nodes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="2"/><rect x="4" y="13.5" width="16" height="6.5" rx="2"/><path d="M8 7.25h.01M8 16.75h.01"/></svg><span>Nodes</span></a><a href="#home" data-p="home" class="px"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg><span>Home</span></a><a href="#partners" data-p="partners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Mode</span></a><a href="#invite" data-p="invite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 19.5c.8-3.3 3.4-5 6.5-5s5.7 1.7 6.5 5"/><path d="M18.5 7.5v6M15.5 10.5h6"/></svg><span>Invite</span></a></nav>
+</div>
+
+<script>
+const CA = "0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d";
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (id) => document.getElementById(id);
+
+// ── reveal on load
+requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".rv").forEach((e) => e.classList.add("in"))));
+
+// ── the Oxva mark: ten dots and a core; one dot lights orange at a time, like roll call going round
+const DOTS = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; return [50 + 31 * Math.cos(a), 50 + 31 * Math.sin(a)]; });
+const markSvg = (big) => DOTS.map(([x, y]) => `<circle class="d" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="6.2" ${big ? "" : 'fill="currentColor"'}/>`).join("") + `<circle class="c" cx="50" cy="50" r="12" ${big ? "" : 'fill="#ff6a2b"'}/>`;
+document.querySelectorAll("svg[data-mark]").forEach((s) => (s.innerHTML = markSvg(false)));
+
+// ── scroll reveal below the first screen
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .18 });
+document.querySelectorAll(".sr").forEach((e) => io.observe(e));
+
+// ── the sky light, on the GPU.
+// Long silky bands of sunlight drift across the blue (a warped sum of slow waves, kept only where it is near
+// zero, so it draws thin soft lines), brighter toward the sun in the top right and fading toward the horizon.
+// The light gathers where the pointer is; a click, and every roll call, sends out one ring with an orange edge.
+const cv = $("gl");
+let G = null, T0 = performance.now(), pointer = { x: .5, y: .45, tx: .5, ty: .45, vx: 0, vy: 0, e: 0, has: false }, rings = [];
+function ping(x, y, a = 1) { if (still) return; rings.push({ x, y, t: (performance.now() - T0) / 1000, a }); if (rings.length > 4) rings.shift(); }
+(function makeGL() {
+  let gl; try { gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }); } catch {}
+  if (!gl) return;
+  const fs = `precision highp float;
+uniform vec2 R;uniform float t;uniform vec4 P;uniform vec4 RG[4];
+float bands(vec2 q){
+  vec2 w=q+.55*vec2(sin(q.y*1.35+t*.18),cos(q.x*1.1-t*.14));
+  float a=sin(w.x*1.9+w.y*.7+t*.33)+.85*sin(-w.x*.9+w.y*2.3-t*.26)+.6*sin(length(w-vec2(5.5,-.5))*1.8-t*.29);
+  return pow(max(0.,1.-abs(a)*.5),7.);
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;float ar=R.x/R.y;
+  vec2 p=vec2((uv.x-P.x)*ar,uv.y-P.y);float d2=dot(p,p);float near=P.z*exp(-d2/.02);
+  vec2 q=vec2(uv.x*ar,uv.y)*vec2(3.2,2.6)-p*near*1.6;
+  float L=bands(q);
+  vec2 s=vec2((uv.x-.86)*ar,uv.y+.08);float sun=exp(-dot(s,s)*.9);
+  float fade=smoothstep(1.02,.35,uv.y);
+  float m=(.42+.9*sun)*fade+near*.9;
+  vec3 col=mix(vec3(1.),vec3(1.,.95,.84),sun*.6);
+  float a=L*m*.55;
+  vec3 c=col*a;
+  for(int i=0;i<4;i++){
+    if(RG[i].w<=0.)continue;
+    vec2 r=vec2((uv.x-RG[i].x)*ar,uv.y-RG[i].y);float w=length(r)-RG[i].z;
+    float g=exp(-w*w/.0016)*RG[i].w;float edge=exp(-pow(w+.012,2.)/.0002)*RG[i].w;
+    c+=vec3(1.)*(g*.22+edge*.3);a+=g*.22+edge*.25;
+  }
+  gl_FragColor=vec4(c,min(a,1.));
+}`;
+  const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+  const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
+  const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); if (!v || !f) return;
+  const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; ["R", "t", "P", "RG"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+  G = { gl, U, rg: new Float32Array(16) };
+  const size = () => { const s = Math.min(devicePixelRatio || 1, 1.5, 2200 / Math.max(innerWidth, innerHeight)); cv.width = Math.round(innerWidth * s); cv.height = Math.round(innerHeight * s); gl.viewport(0, 0, cv.width, cv.height); };
+  addEventListener("resize", size); size();
+})();
+addEventListener("pointermove", (e) => { pointer.tx = e.clientX / innerWidth; pointer.ty = e.clientY / innerHeight; if (!pointer.has) { pointer.x = pointer.tx; pointer.y = pointer.ty; pointer.has = true; } }, { passive: true });
+document.addEventListener("pointerleave", () => (pointer.has = false));
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = (now - T0) / 1000;
+  // critically damped spring toward the pointer: it follows smoothly and never overshoots
+  const k = 60, c = 2 * Math.sqrt(k);
+  if (pointer.has) { pointer.vx += (k * (pointer.tx - pointer.x) - c * pointer.vx) * dt; pointer.vy += (k * (pointer.ty - pointer.y) - c * pointer.vy) * dt; pointer.x += pointer.vx * dt; pointer.y += pointer.vy * dt; }
+  pointer.e += ((pointer.has ? .75 : 0) - pointer.e) * Math.min(1, dt * 2.2);
+  if (G) {
+    const { gl, U, rg } = G;
+    for (let i = 0; i < 4; i++) { const r = rings[i]; if (r) { const age = t - r.t; rg[i * 4] = r.x; rg[i * 4 + 1] = r.y; rg[i * 4 + 2] = .02 + age * .34; rg[i * 4 + 3] = r.a * Math.exp(-age * 1.3); } else rg[i * 4 + 3] = 0; }
+    rings = rings.filter((r) => t - r.t < 3);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.t, still ? 12 : t + 40);
+    gl.uniform4f(U.P, pointer.x, pointer.y, pointer.e, 0); gl.uniform4fv(U.RG, rg);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  if (!still) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ── the four menus: one page at a time, the dark thumb glides to the menu you pick (top on desktop, bottom on phones)
+const KEYS = ["home", "rewards", "nodes", "invite", "owner", "agents"], navs = [$("tabs"), $("bar")];
+function slide(nav, k) {
+  const a = nav.querySelector(`a[data-p="${k}"]`), th = nav.querySelector(".th");
+  if (!a || !nav.getClientRects().length) return;
+  th.style.width = a.offsetWidth + "px"; th.style.transform = `translateX(${a.offsetLeft}px)`;
+}
+function show(k, first) {
+  if (!KEYS.includes(k)) k = "home";
+  document.querySelectorAll(".pg").forEach((p) => {
+    const on = p.dataset.p === k; p.hidden = !on;
+    if (on && !first) { p.classList.remove("enter"); void p.offsetWidth; p.classList.add("enter"); }
+    if (on && k === "home" && typeof homeIn === "function") setTimeout(homeIn, 0);
+    if (on && k === "invite" && typeof inviteIn === "function") setTimeout(inviteIn, 0);
+    if (on && k === "owner" && typeof ownerIn === "function") setTimeout(ownerIn, 0);
+    if (on && k === "agents" && typeof agentsIn === "function") setTimeout(agentsIn, 0);
+    if (on && k === "nodes" && typeof nodesIn === "function") setTimeout(nodesIn, 0);
+    if (on && k === "rewards" && typeof rewardsIn === "function") setTimeout(() => { rewardsIn(); takeSlide(document.querySelector("#take .on")); }, 0);
+  });
+  navs.forEach((n) => { n.querySelectorAll("a").forEach((a) => { const on = a.dataset.p === k; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }); slide(n, k); });
+  document.title = `${k === "partners" ? "Mode" : k === "agents" ? "AI agents" : k[0].toUpperCase() + k.slice(1)} · Oxva`;
+  if (!first) scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+}
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+addEventListener("resize", () => navs.forEach((n) => slide(n, location.hash.slice(1) || "home")));
+document.fonts?.ready.then(() => navs.forEach((n) => slide(n, location.hash.slice(1) || "home")));
+show(location.hash.slice(1), true);
+document.querySelector(".pg:not([hidden])").classList.add("enter");
+setTimeout(() => { if (!$("p-home").hidden) homeIn(); if (!$("p-nodes").hidden) nodesIn(); if (!$("p-invite").hidden) inviteIn(); if (!$("p-rewards").hidden) { rewardsIn(); takeSlide(document.querySelector("#take .on")); } }, 0);
+
+// ── wallet menu
+const who = $("who"), wm = $("wm");
+who.addEventListener("click", (e) => { e.stopPropagation(); const o = !wm.classList.contains("open"); wm.classList.toggle("open", o); who.setAttribute("aria-expanded", o); });
+addEventListener("click", (e) => { if (!wm.contains(e.target)) { wm.classList.remove("open"); who.setAttribute("aria-expanded", "false"); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { wm.classList.remove("open"); who.setAttribute("aria-expanded", "false"); } });
+
+// clear the example cards before anything paints
+["#p-home .hm", "#p-rewards .rw", "#p-nodes .ndw", "#p-invite .ivw"].forEach((s) => (document.querySelector(s).innerHTML = ""));
+// ── live data: the same sign-in, /api/me, /api/rewards, leaderboard and Oxva Node extension calls as the current dashboard
+// Add ?demo to the address to fill the pages from demo-me.json / demo-rewards.json instead of a signed-in wallet.
+const DEMO = new URLSearchParams(location.search).has("demo");
+const STORE = "https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb";
+const nf = new Intl.NumberFormat("en-US");
+const n0 = (v) => nf.format(Math.floor(Number(v) || 0));
+const usd = (v) => "$" + (Number(v) || 0).toFixed(2);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = (w) => (w ? `${w.slice(0, 6)}…${w.slice(-4)}` : "");
+const hm = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} m` : `${m} m`; };
+const ago = (t) => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; };
+const clock = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const ACT = { time: ["Roll call", ""], task: ["Task", "t"], ai: ["AI", "t"], bonus: ["Badge", ""], referral: ["Invite", ""] };
+
+// toast
+function flash(text, err) {
+  let el = document.querySelector(".toast");
+  if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.append(el); }
+  el.textContent = text; el.classList.toggle("err", !!err); el.classList.add("on");
+  clearTimeout(flash.t); flash.t = setTimeout(() => el.classList.remove("on"), 4200);
+}
+async function api(path, opts = {}) {
+  const init = { method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"), credentials: "same-origin", headers: {} };
+  if (opts.body !== undefined) { init.headers["content-type"] = "application/json"; init.body = JSON.stringify(opts.body); }
+  let r;
+  try { r = await fetch(path, init); } catch { throw new Error("Oxva could not be reached. Check your connection."); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error(j?.error ?? `${r.status} ${r.statusText}`); e.status = r.status; throw e; }
+  return j;
+}
+function countTo(el, to, ms = 1100, fmt = (v) => nf.format(Math.round(v))) {
+  if (!el) return;
+  if (still) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  (function f(t) { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(f); })(t0);
+}
+
+// ── wallet sign-in (EIP-6963, one signature, no gas): the same messages as the current dashboard
+const WL = { list: [], chosen: null };
+addEventListener("eip6963:announceProvider", (e) => { const d = e.detail; if (d?.provider?.request && d.info && !WL.list.some((x) => x.info.uuid === d.info.uuid)) WL.list.push(d); });
+dispatchEvent(new Event("eip6963:requestProvider"));
+const WALLET_KEY = "oxva_wallet";
+const eth = () => WL.chosen ?? WL.list.find((x) => x.info.rdns === localStorage.getItem(WALLET_KEY))?.provider ?? WL.list[0]?.provider ?? window.ethereum;
+const hasWallet = () => WL.list.length > 0 || typeof window.ethereum?.request === "function";
+function pickWallet() {
+  if (WL.list.length <= 1) return Promise.resolve(WL.list[0] ?? { provider: window.ethereum, info: { rdns: "" } });
+  return new Promise((ok, no) => {
+    const d = document.createElement("dialog"); d.className = "wpick";
+    d.innerHTML = `<p class="k">Connect a wallet</p><div class="wpick-l">${WL.list.map((w, i) => `<button type="button" data-i="${i}">${/^data:image\//.test(w.info.icon ?? "") ? `<img src="${esc(w.info.icon)}" alt="">` : "<span></span>"}${esc(w.info.name ?? "Wallet")}</button>`).join("")}</div><button type="button" class="wx" data-x>Cancel</button>`;
+    const done = (v) => { d.close(); d.remove(); v ? ok(v) : no(Object.assign(new Error("You cancelled in the wallet."), { code: 4001 })); };
+    d.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) return done(WL.list[+b.dataset.i]); if (e.target.closest("[data-x]") || e.target === d) done(null); });
+    d.addEventListener("cancel", (e) => { e.preventDefault(); done(null); });
+    document.body.append(d); d.showModal();
+  });
+}
+const hex = (s) => "0x" + [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function signIn() {
+  if (!hasWallet()) throw new Error("No wallet found in this browser. Install MetaMask or Rabby, then reload.");
+  const w = await pickWallet(); WL.chosen = w.provider;
+  if (w.info.rdns) localStorage.setItem(WALLET_KEY, w.info.rdns);
+  try { await WL.chosen.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] }); } catch (e) { if (e?.code === 4001 || e?.code === -32002) throw e; }
+  const [acct] = await WL.chosen.request({ method: "eth_requestAccounts" });
+  const { message } = await api("/auth/message", { body: { wallet: acct } });
+  const signature = await WL.chosen.request({ method: "personal_sign", params: [hex(message), acct] });
+  await api("/auth/verify", { body: { message, signature } });
+  ME = (await api("/auth/me")).wallet;
+}
+const walletError = (e) => (e?.code === 4001 || /reject|denied/i.test(e?.message ?? "") ? "You cancelled in the wallet."
+  : e?.code === -32002 || /already pending/i.test(e?.message ?? "") ? "Your wallet is already asking. Click the wallet icon in the browser toolbar and approve it there."
+  : e?.message ?? String(e));
+
+// ── claim USDG from the rewards contract (the person's own transaction, gas in ETH)
+async function chainTx(c, tx) {
+  if (!hasWallet()) throw new Error("No wallet found in this browser.");
+  const id = "0x" + c.id.toString(16);
+  try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: id }] }); }
+  catch (e) {
+    if (e?.code !== 4902 && e?.data?.originalError?.code !== 4902) throw e;
+    await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: id, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [c.rpc], blockExplorerUrls: [c.explorer] }] });
+  }
+  const [from] = await eth().request({ method: "eth_requestAccounts" });
+  if (from.toLowerCase() !== ME) throw new Error(`Switch your wallet to ${short(ME)} first.`);
+  const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from, ...tx }] });
+  flash("Sent. Waiting for Robinhood Chain…");
+  for (let i = 0; i < 90; i++) {
+    const r = await eth().request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null);
+    if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on chain."); return r; }
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+  throw new Error("Still waiting for the transaction. Check your wallet, then reload.");
+}
+
+// ── the Oxva Node extension in this browser (0.4.0 answers status, next, linked, pause, logout)
+const EXT_STORE = "hfggckmdgiopmhhcminpeplloijbcinb", EXT_KEY = "oxva_ext", REF_KEY = "oxva_ref";
+let EXTID = null;
+function askExt(id, msg, ms) {
+  return new Promise((done) => {
+    const t = setTimeout(() => done(null), ms), end = (v) => { clearTimeout(t); done(v); };
+    try { chrome.runtime.sendMessage(id, msg, (a) => { void chrome.runtime.lastError; end(a ?? null); }); } catch { end(null); }
+  });
+}
+async function ext(msg, ms = 45_000) {
+  if (DEMO) return DEMO_EXT[msg.type] ?? null;
+  if (!window.chrome?.runtime?.sendMessage) return null;
+  if (!EXTID) {
+    for (const id of new Set([localStorage.getItem(EXT_KEY), EXT_STORE])) if (id && /^[a-p]{32}$/.test(id) && (await askExt(id, { type: "status" }, 1500))?.ok) { EXTID = id; break; }
+    if (!EXTID) return null;
+  }
+  return askExt(EXTID, msg, ms);
+}
+const sameWallet = (shortened, w) => !!shortened && !!w && shortened.toLowerCase() === short(w).toLowerCase();
+
+// ── state
+let ME = null, D = null, RW = null, X = null, STATS = null, LB = null, loading = null;
+const q0 = new URLSearchParams(location.search);
+if (q0.get("ref")) localStorage.setItem(REF_KEY, q0.get("ref").slice(0, 12));
+if (/^[a-p]{32}$/.test(q0.get("ext") ?? "")) localStorage.setItem(EXT_KEY, q0.get("ext"));
+let DEMO_EXT = {};
+
+async function load() {
+  if (DEMO) {
+    const [d, r] = await Promise.all([fetch("demo-me.json").then((x) => x.json()), fetch("demo-rewards.json").then((x) => x.json())]);
+    ME = d.wallet; D = d; RW = r;
+    DEMO_EXT = { status: { ok: true, consent: true, nodeId: d.nodes[0]?.id, wallet: short(d.wallet), status: "running" } };
+  } else {
+    try { ME = (await api("/auth/me")).wallet; } catch { ME = null; }
+    if (!ME) { D = RW = null; return; }
+    RW = await api("/api/rewards").catch(() => RW);
+    try { D = await api("/api/me"); } catch (e) { if (e.status === 401) { ME = null; D = null; return; } throw e; }
+  }
+  X = await ext({ type: "status" }, 1500); if (!X?.ok) X = null;
+}
+async function refresh() { await load(); paint(); }
+
+// ── the signed-out page and the top bar
+const ON_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function walletApps() {
+  // Android Chrome does not always hand https wallet links to the app, so Android gets intent:// links that open the
+  // installed app directly (or its Play Store page). iPhone keeps the wallets' own https links.
+  const here = location.href, page = location.origin + location.pathname + location.search, u = encodeURIComponent(here);
+  const bare = page.replace(/^https?:\/\//, ""), android = /Android/i.test(navigator.userAgent);
+  const play = (id) => encodeURIComponent(`https://play.google.com/store/apps/details?id=${id}`);
+  const apps = [
+    ["MetaMask", android ? `intent://dapp/${bare}#Intent;scheme=metamask;package=io.metamask;S.browser_fallback_url=${play("io.metamask")};end` : `https://metamask.app.link/dapp/${bare}`],
+    ["Trust Wallet", android ? `intent://link.trustwallet.com/open_url?coin_id=60&url=${page}#Intent;scheme=https;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${play("com.wallet.crypto.trustapp")};end` : `https://link.trustwallet.com/open_url?coin_id=60&url=${page}`],
+    ["Coinbase Wallet", `https://go.cb-w.com/dapp?cb_url=${u}`],
+  ];
+  return `<div class="g-apps"><p>On a phone, open Oxva inside your wallet app. You sign in there, with no gas.</p>
+    <div class="g-list">${apps.map(([n, h]) => `<a class="g-w" href="${esc(h)}"><span>Open in ${n}</span><i aria-hidden="true">→</i></a>`).join("")}</div>
+    <button class="g-cp" type="button" data-copy="${esc(here)}">Copy link</button>
+    <p class="g-s">Another wallet? Copy the link and open it in that wallet's browser.</p></div>`;
+}
+// ── the signed-out page and the top bar
+function gate(err) {
+  document.body.classList.add("out");
+  const m = document.querySelector(".dmain");
+  let g = $("gate");
+  if (!g) { g = document.createElement("section"); g.id = "gate"; g.className = "gate"; m.prepend(g); }
+  g.innerHTML = `<span class="eb">Dashboard</span><h1>Connect<br>your wallet.</h1>
+    <p>One signature, no gas. Your nodes and points live under that wallet.</p>
+    ${!hasWallet() && ON_PHONE ? walletApps() : `<div class="g-act"><button class="g-b" type="button" data-signin>Connect wallet</button>${ON_PHONE ? "" : `<a class="g-b2" href="${STORE}" target="_blank" rel="noopener">Get the extension</a>`}</div>
+    ${hasWallet() ? "" : `<p class="g-err">No wallet found in this browser. Install MetaMask or Rabby, then reload.</p>`}`}${err ? `<p class="g-err">${esc(err)}</p>` : ""}`;
+  $("who").querySelector("span:nth-child(2)").textContent = "Connect";
+  // signed out: the menu offers no Switch wallet or Sign out, only a way in
+  $("wm").innerHTML = `<a href="/docs" role="menuitem">Docs</a>${ON_PHONE ? "" : `<a href="${STORE}" target="_blank" rel="noopener" role="menuitem">Get the extension</a>`}
+    <hr>${!hasWallet() && ON_PHONE ? `<a href="#gate" role="menuitem" data-togate>Open in a wallet app</a>` : `<button type="button" role="menuitem" data-signin>Connect wallet</button>`}`;
+}
+function topbar() {
+  document.body.classList.remove("out"); $("gate")?.remove();
+  $("who").querySelector("span:nth-child(2)").textContent = short(ME);
+  $("who").querySelector(".ex")?.remove();
+  $("wm").innerHTML = `<a href="/docs" role="menuitem">Docs</a><a href="${STORE}" target="_blank" rel="noopener" role="menuitem">Get the extension</a>
+    <a href="#agents" role="menuitem">AI agents · API keys</a><a href="/dashboard" role="menuitem">Classic dashboard</a>${RW?.owner ? `<a href="#owner" role="menuitem">Owner · reward pool</a>` : ""}
+    <hr><button type="button" role="menuitem" data-switch>Switch wallet</button><button type="button" role="menuitem" data-signout>Sign out</button>`;
+  document.querySelectorAll(".exn").forEach((e) => e.remove());
+}
+function paint() {
+  if (!ME || !D) return gate();
+  topbar();
+  const k = location.hash.slice(1) || "home";
+  ({ home: homeIn, rewards: rewardsIn, nodes: nodesIn, invite: inviteIn, partners: partnersIn, owner: ownerIn, agents: agentsIn })[k]?.();
+}
+
+
+// ── Owner: the monthly USDG pool in OxvaRewards v2 (same contract calls as /dashboard/owner)
+const OSEL = { transfer: "a9059cbb", withdraw: "f3fef3a3", publish: "05de6f03", balanceOf: "70a08231" };
+const ow32 = (h) => h.replace(/^0x/, "").toLowerCase().padStart(64, "0");
+const ou32 = (n) => ow32(BigInt(n).toString(16));
+const usdg = (v) => (Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const toRaw = (amt, dec) => BigInt(Math.round(amt * 1e6)) * 10n ** BigInt(dec - 6);
+let OWBAL = null;
+async function walletUsdg() {
+  const c = RW?.chain; if (!c || !ME) return null;
+  try {
+    const r = await fetch(c.rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: c.usdg, data: "0x" + OSEL.balanceOf + ow32(ME) }, "latest"] }) }).then((x) => x.json());
+    return Number(BigInt(r.result)) / 10 ** RW.rules.decimals;
+  } catch { return null; }
+}
+async function ownerIn() {
+  const box = $("ow2"); if (!box) return;
+  if (!RW?.owner) { box.innerHTML = `<article class="gl w"><h3>Owner only</h3><p class="ow-n">Sign in with the Oxva owner wallet to see the reward pool.</p></article>`; return; }
+  const r = RW, c = r.chain, free = r.pool?.free ?? null, owed = r.pool?.owed ?? null;
+  if (!r.contract || r.version !== 2) { box.innerHTML = `<article class="gl w"><h3>No rewards contract yet</h3><p class="ow-n">Deploy or set it on the <a href="/dashboard/owner">classic Owner page</a> first.</p></article>`; return; }
+  const last = r.last ?? {};
+  box.innerHTML = `
+    <article class="gl w" style="--j:0">
+      <div class="hrow2"><h3>Pool</h3><span class="k">OxvaRewards v2 · Robinhood Chain</span></div>
+      <div class="ow-row">
+        <div><span class="k">Free in the pool</span><b>${free != null ? usdg(free) : "—"}</b><span class="ow-n">USDG you can take back</span></div>
+        <div><span class="k">Owed to wallets</span><b>${owed != null ? usdg(owed) : "—"}</b><span class="ow-n">Published, waiting to be claimed</span></div>
+        <div><span class="k">${esc(r.month.label)} so far</span><b>${usdg(r.earnedUsdg)}</b><span class="ow-n">USDG earned by ${r.paying} wallet${r.paying === 1 ? "" : "s"}</span></div>
+      </div>
+      <p class="ow-c">Contract <a href="${c.explorer}/address/${esc(r.contract)}" target="_blank" rel="noopener">${esc(r.contract)}</a></p>
+    </article>
+    <article class="gl" style="--j:1">
+      <div class="hrow2"><h3>Withdraw USDG</h3><span class="k">To ${short(ME)}</span></div>
+      <label class="ow-in"><input id="ow-wd" type="number" inputmode="decimal" min="0" step="any" value="${free ?? 0}" aria-label="USDG to withdraw"><span>USDG</span><button class="mx" type="button" data-omax="wd">MAX</button></label>
+      <button class="g-b" type="button" data-owd>Withdraw to my wallet</button>
+      <p class="ow-n">Only free USDG can leave the pool. What is already published to wallets stays theirs.</p>
+    </article>
+    <article class="gl" style="--j:2">
+      <div class="hrow2"><h3>Deposit USDG</h3><span class="k" id="ow-bal">In your wallet: …</span></div>
+      <label class="ow-in"><input id="ow-fund" type="number" inputmode="decimal" min="0" step="any" value="${Math.max(0, Math.ceil((r.earnedUsdg || 0) - (free || 0)))}" aria-label="USDG to deposit"><span>USDG</span><button class="mx" type="button" data-omax="fund">MAX</button></label>
+      <button class="g-b" type="button" data-ofund>Add to pool</button>
+      <p class="ow-n">Sends USDG from your wallet to the contract. You pay a little gas in ETH.</p>
+    </article>
+    <article class="gl w" style="--j:3">
+      <div class="hrow2"><h3>${esc(last.label ?? "Last month")}</h3><span class="k">${last.published ? "Published" : "Not published"}</span></div>
+      <p class="ow-n">${n0(last.wallets ?? 0)} wallet${last.wallets === 1 ? "" : "s"} · ${usdg(last.earnedUsdg ?? 0)} USDG earned.${last.published || !last.wallets ? "" : " Fund the pool first: if it holds less than was earned, every amount shrinks by the same share."}</p>
+      ${last.published || !last.wallets ? "" : `<button class="g-b" type="button" data-opub="${esc(last.key)}">Publish ${esc(last.label)}</button>`}
+    </article>`;
+  OWBAL = await walletUsdg();
+  const b = $("ow-bal"); if (b) b.textContent = OWBAL == null ? "In your wallet: —" : `In your wallet: ${usdg(OWBAL)}`;
+}
+async function ownerAct(t) {
+  const r = RW, c = r?.chain; if (!r?.owner || !c) return false;
+  const mx = t.closest("[data-omax]");
+  if (mx) { const wd = mx.dataset.omax === "wd"; $(wd ? "ow-wd" : "ow-fund").value = wd ? (r.pool?.free ?? 0) : (OWBAL ?? 0); return true; }
+  const b = t.closest("[data-owd],[data-ofund],[data-opub]"); if (!b) return false;
+  b.disabled = true;
+  try {
+    const dec = r.rules.decimals;
+    if (b.dataset.owd !== undefined) {
+      const amt = Number($("ow-wd").value);
+      if (!(amt > 0)) throw new Error("Enter how much USDG to withdraw.");
+      if (r.pool?.free != null && amt > r.pool.free + 1e-9) throw new Error(`Only ${usdg(r.pool.free)} USDG is free to withdraw.`);
+      await chainTx(c, { to: r.contract, data: "0x" + OSEL.withdraw + ow32(ME) + ou32(toRaw(amt, dec)) });
+      flash(`${usdg(amt)} USDG sent to your wallet.`);
+    } else if (b.dataset.ofund !== undefined) {
+      const amt = Number($("ow-fund").value);
+      if (!(amt > 0)) throw new Error("Enter how much USDG to add.");
+      if (OWBAL != null && amt > OWBAL + 1e-9) throw new Error(`Your wallet holds ${usdg(OWBAL)} USDG.`);
+      await chainTx(c, { to: c.usdg, data: "0x" + OSEL.transfer + ow32(r.contract) + ou32(toRaw(amt, dec)) });
+      flash(`${usdg(amt)} USDG added to the pool.`);
+    } else {
+      const w = await api(`/api/rewards/winners/${b.dataset.opub}`), n = w.winners.length;
+      if (!n) throw new Error("Nobody earned USDG that month.");
+      if (w.scale < 1 && !confirm(`The pool holds less than the ${usdg(w.earnedUsdg)} USDG earned. Publish ${usdg(w.needUsdg)} USDG (${Math.round(w.scale * 100)}% of each amount)? Deposit first for the full amounts.`)) throw new Error("Not published.");
+      const data = "0x" + OSEL.publish + ou32(w.month) + ou32(96) + ou32(96 + 32 * (1 + n)) + ou32(n) + w.winners.map(ow32).join("") + ou32(n) + w.amounts.map((a) => ou32(BigInt(a))).join("");
+      await chainTx(c, { to: r.contract, data });
+      flash(`${w.label}: ${n} wallets published, ${usdg(w.needUsdg)} USDG. They can claim now.`);
+    }
+    await refresh();
+  } catch (err) { flash(walletError(err), true); b.disabled = false; }
+  return true;
+}
+
+// ── AI agents: the MCP endpoint (server mcp.ts), developer keys (dev.ts), tiers by $OXVA held
+const MCP_URL = "https://oxva.cloud/mcp";
+let AG = null, AGKEYS = null, AGNEW = null;
+const agTools = [
+  ["token_check", "Locks, liquidity locks, vesting and burns of one token, with proof links."],
+  ["recent_burns", "Burns to 0x…dEaD, newest first, with a minimum amount."],
+  ["upcoming_unlocks", "Locks and liquidity that unlock in the next days."],
+  ["network_status", "Nodes online and checks verified."],
+  ["my_access", "Your tier and calls left today. Free."],
+];
+async function agentsIn() {
+  const box = $("ag2"); if (!box) return;
+  if (!AG) box.innerHTML = `<article class="gl w"><p class="ow-n">Loading…</p></article>`;
+  try { [AG, AGKEYS] = await Promise.all([api("/api/mcp/access"), api("/api/dev")]); }
+  catch (err) { box.innerHTML = `<article class="gl w"><h3>Could not load</h3><p class="ow-n">${esc(err.message)}</p></article>`; return; }
+  const a = AG, live = AGKEYS.keys.filter((k) => !k.revoked), cur = a.tiers.findIndex((t) => t.name === a.tier);
+  const next = a.tiers[cur + 1], key = AGNEW ?? "oxk_your_key";
+  const pct = Math.min(100, a.perDay ? (a.usedToday / a.perDay) * 100 : 0);
+  const bal = a.oxva?.balance;
+  box.innerHTML = `
+    <article class="gl" style="--j:0">
+      <div class="hrow2"><h3>Your access</h3><span class="k">${esc(a.tier)} tier</span></div>
+      <div class="ow-row" style="grid-template-columns:1fr 1fr">
+        <div><span class="k">Calls today</span><b>${n0(a.usedToday)}</b><span class="ow-n">of ${n0(a.perDay)} · ${a.perMinute} a minute</span></div>
+        <div><span class="k">$OXVA counted</span><b>${bal == null ? "—" : n0(bal)}</b><span class="ow-n">${a.oxva?.checked ? `read ${ago(a.oxva.checked)}` : "not read yet"}</span></div>
+      </div>
+      <div class="ag-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
+      <p class="ow-n">${next && next.hold ? `Hold ${n0(next.hold)} $OXVA for ${esc(next.name)}: ${n0(next.perDay)} calls a day. ` : ""}The lowest balance of the last 24 hours counts. Resets at 00:00 UTC.</p>
+      <button class="g-b2" type="button" data-oxhold>Check my $OXVA now</button>
+    </article>
+    <article class="gl" style="--j:1">
+      <div class="hrow2"><h3>Tiers</h3><span class="k">calls a day</span></div>
+      <ol class="ag-tl">${a.tiers.map((t, i) => `<li class="${i === cur ? "on" : ""}"><b>${esc(t.name)}</b><span>${t.hold === null ? "No key" : t.hold === 0 ? "API key" : `${n0(t.hold)} $OXVA`}</span><span>${n0(t.perDay)}</span></li>`).join("")}</ol>
+    </article>
+    <article class="gl" style="--j:2">
+      <div class="hrow2"><h3>API keys</h3><span class="k">${live.length} of ${AGKEYS.limits.keys}</span></div>
+      ${AGNEW ? `<div class="ag-new"><span>Your new key. Copy it now: it is shown once, Oxva keeps only a hash.</span><code>${esc(AGNEW)}</code><button class="g-b" type="button" data-agcopy="${esc(AGNEW)}">Copy key</button></div>` : ""}
+      ${live.length ? `<ul class="ag-k">${live.map((k) => `<li><b>${esc(k.name)}</b><code>${esc(k.prefix)}…</code><span class="ow-n">${k.lastUsed ? `used ${ago(k.lastUsed)}` : "not used yet"}</span><button class="x" type="button" data-agrevoke="${esc(k.id)}">Revoke</button></li>`).join("")}</ul>` : `<p class="ow-n">No key yet. Without one your agent gets ${n0(a.tiers[0].perDay)} calls a day.</p>`}
+      ${live.length < AGKEYS.limits.keys ? `<label class="ow-in"><input id="ag-name" maxlength="40" placeholder="Agent name" aria-label="Agent name" style="font-size:16px"><button class="mx" type="button" data-agnew>Create key</button></label>` : `<p class="ow-n">Revoke a key to make a new one.</p>`}
+      <p class="ow-n">All your keys share one allowance. The same keys work for the <a href="/developers" style="color:var(--ink);text-decoration:underline">Developer API</a>.</p>
+    </article>
+    <article class="gl" style="--j:3">
+      <div class="hrow2"><h3>Connect your agent</h3><span class="k">MCP</span></div>
+      <p class="ow-n">Any MCP client. Claude Code:</p>
+      <pre class="ag-cd">claude mcp add --transport http oxva ${MCP_URL} --header "Authorization: Bearer ${esc(key)}"<button type="button" data-agcopy='claude mcp add --transport http oxva ${MCP_URL} --header "Authorization: Bearer ${esc(key)}"'>Copy</button></pre>
+      <p class="ow-n">Other clients (JSON config):</p>
+      <pre class="ag-cd">{ "mcpServers": { "oxva": { "type": "http", "url": "${MCP_URL}",
+  "headers": { "Authorization": "Bearer ${esc(key)}" } } } }<button type="button" data-agcopy='{ "mcpServers": { "oxva": { "type": "http", "url": "${MCP_URL}", "headers": { "Authorization": "Bearer ${esc(key)}" } } } }'>Copy</button></pre>
+    </article>
+    <article class="gl w" style="--j:4">
+      <div class="hrow2"><h3>What your agent can ask</h3><span class="k">read-only</span></div>
+      <ul class="ag-tools">${agTools.map(([n, d]) => `<li><code>${n}</code>${esc(d)}</li>`).join("")}</ul>
+      <p class="ow-n">Every answer carries its proof link and the nodes' verdict: <b>agreed</b> when three node wallets read the same block. Oxva does not check contract code, taxes or holders, and tells your agent so.</p>
+    </article>`;
+}
+async function agentsAct(t) {
+  const cp = t.closest("[data-agcopy]");
+  if (cp) { try { await navigator.clipboard.writeText(cp.dataset.agcopy); flash("Copied."); } catch { flash("Copy failed. Select the text instead.", true); } return true; }
+  const nk = t.closest("[data-agnew]");
+  if (nk) { nk.disabled = true; try { const k = await api("/api/dev/keys", { body: { name: $("ag-name")?.value ?? "" } }); AGNEW = k.key; await agentsIn(); flash("Key created. Copy it now."); } catch (err) { flash(err.message, true); nk.disabled = false; } return true; }
+  const rv = t.closest("[data-agrevoke]");
+  if (rv) { if (!confirm("Revoke this key? Agents using it stop working at once.")) return true; try { await api(`/api/dev/keys/${encodeURIComponent(rv.dataset.agrevoke)}`, { method: "DELETE" }); AGNEW = null; await agentsIn(); flash("Key revoked."); } catch (err) { flash(err.message, true); } return true; }
+  return false;
+}
+
+// ── Home
+// Cloud Node (server cloud.ts): run by Oxva for this wallet, counts from 1 Jan 2027, never a witness
+const CLOUD_FROM = Date.UTC(2027, 0, 1) / 1000;
+const cloudOf = () => D?.nodes.find((n) => n.cloud);
+const cloudAwake = (cn) => !!cn && cn.awakeUntil > Date.now() / 1000;
+function nodeBanner() {
+  const here = X?.nodeId && D.nodes.some((n) => n.id === X.nodeId);
+  const me = short(ME);
+  const cn = cloudOf();
+  if (!X && (cn || ON_PHONE)) {
+    const wait = Date.now() / 1000 < CLOUD_FROM ? " Counts from 1 January 2027." : "";
+    if (!cn) return { off: true, h: "Run a node from your phone", s: "Start the Cloud Node and Oxva runs it on its own server for your wallet. Tap once a day to keep it awake.", b: `<button class="nb-b" type="button" data-cloud="start">Start Cloud Node</button>` };
+    if (cloudAwake(cn)) return { off: false, h: `Cloud Node running for ${me}`, s: `Awake for ${hm(cn.awakeUntil - Date.now() / 1000)} more.${wait}`, b: `<button class="nb-b" type="button" data-cloud="tap">I'm here · keep awake</button>` };
+    return { off: true, h: "Cloud Node is asleep", s: `Tap to wake it for the next 24 hours.${wait}`, b: `<button class="nb-b" type="button" data-cloud="tap">Wake it</button>` };
+  }
+  if (!X) return { off: true, h: "No Oxva Node in this browser", s: D.nodes.some((n) => n.online) ? "Your other nodes keep running. Add this browser too, if you like." : "Install Oxva Node, keep Chrome open and press Link to my wallet in it.", b: `<a class="nb-b" href="${STORE}" target="_blank" rel="noopener">Add to Chrome</a>` };
+  if (!X.consent) return { off: true, h: "Turn the node on first", s: "Open Oxva Node in the toolbar and press Agree and start, then come back here.", b: `<button class="nb-b" type="button" data-reload>I turned it on</button>` };
+  if (here) {
+    const n = D.nodes.find((x) => x.id === X.nodeId), paused = X.status === "paused";
+    return { off: paused, h: paused ? `Paused · ${esc(n.name)}` : `Running for ${me}`, s: `${esc(n.name)} · ${n.lastCall ? `last roll call ${ago(n.lastCall)}` : "waiting for the first roll call"}`, b: paused ? `<button class="nb-b" type="button" data-npause="0">Resume</button>` : `<button class="nb-b" type="button" disabled>Linked ✓</button>` };
+  }
+  if (X.wallet && !sameWallet(X.wallet, ME)) return { off: true, h: "Your node earns for another wallet", s: `It works for ${esc(X.wallet)}. Move it to ${me}? Hours and points already counted stay with the old wallet.`, b: `<button class="nb-b" type="button" data-nodemove>Move it to ${me}</button>` };
+  return { off: true, h: "This node isn't linked", s: `Link it to ${me} and it starts earning. Nothing is signed and no funds move.`, b: `<button class="nb-b" type="button" data-nodemove>Link it to my wallet</button>` };
+}
+async function moveHere(btn) {
+  btn.disabled = true; const was = btn.textContent; btn.textContent = "Linking…";
+  try {
+    const st = await ext({ type: "status" }, 4000);
+    if (!st?.ok || !st.consent) throw new Error("Open Oxva Node in the toolbar, check it is on, and try again.");
+    const ref = localStorage.getItem(REF_KEY) ?? undefined, tie = (pubkey) => api("/api/nodes/link", { body: { pubkey, name: "Chrome", ref } });
+    const fresh = async () => { const k = await ext({ type: "next" }); if (!k?.ok) throw new Error(k?.error ?? "Oxva Node did not answer. Try again."); await tie(k.pubkey); };
+    if (st.wallet && !sameWallet(st.wallet, ME)) await fresh();
+    else try { await tie(st.pubkey); } catch (e) { if (e.status === 409 && /another wallet/.test(e.message)) await fresh(); else throw e; }
+    const done = await ext({ type: "linked" });
+    if (!done?.ok) throw new Error(done?.error ?? "Linked. Open Oxva Node once so it can pick it up.");
+    localStorage.removeItem(REF_KEY);
+    flash(`Your node now earns for ${short(ME)}.`); await refresh();
+  } catch (err) { flash(err.message, true); btn.disabled = false; btn.textContent = was; }
+}
+let rcTimer = 0, logTimer = 0;
+function homeIn() {
+  if (!D) return;
+  const nb = nodeBanner(), homes = D.nodes.filter((n) => !n.cloud), on = homes.filter((n) => n.online), cn = cloudOf();
+  const mo = new Date(), el = (mo - Date.UTC(mo.getUTCFullYear(), mo.getUTCMonth(), 1)) / 3.6e6;
+  const hrs = RW?.me?.hoursOnline ?? D.days.reduce((s, x) => s + x.sec, 0) / 3600, sh = Math.min(1, hrs / Math.max(1, el));
+  const r = D.rank;
+  document.querySelector("#p-home .hm").innerHTML = `
+    <article class="nb gl${nb.off ? " off" : ""}" id="nb" style="--j:0">
+      <div class="nb-ic"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg><i class="pulse"></i></div>
+      <div class="nb-t"><span class="k">${!X && (cloudOf() || ON_PHONE) ? "Your phone node" : "This browser's node"}</span><b>${nb.h}</b><span>${nb.s}</span></div>${nb.b}
+    </article>
+    <article class="mc gl" style="--j:1"><span class="k">Points</span><b class="big" data-to="${D.points}">0</b><span class="d up">+${n0(D.pointsToday)} today</span><span class="s">${r.monthRank ? `Rank #${n0(r.monthRank)} this month · ${esc(r.name)}` : `Not ranked yet this month`}</span></article>
+    <article class="mc gl" style="--j:2"><span class="k">Time online this month</span>
+      <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="50"/><circle class="fl" id="hr-ring" cx="60" cy="60" r="50" pathLength="100"/></svg><div><b class="big" data-to="${Math.round(hrs)}">0</b><span>of ${n0(el)} h so far</span></div></div>
+      <span class="s">Online ${Math.round(sh * 100)}% of the month</span></article>
+    <article class="mc gl" style="--j:3"><span class="k">Next roll call</span>
+      <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="50"/><circle class="fl o" id="rc-ring" cx="60" cy="60" r="50" pathLength="100"/></svg><div><b class="big" id="rc-t">—</b><span>${homes.length ? `${on.length} of ${homes.length} browser node${homes.length === 1 ? "" : "s"} online` : "No browser node"}${cn ? ` · Cloud Node ${cloudAwake(cn) ? "on" : "asleep"}` : ""}</span></div></div>
+      <span class="s"><i class="gd"></i><em>${STATS ? n0(STATS.online) : "—"}</em> nodes online now</span></article>
+    <article class="rc gl" style="--j:4">
+      <div class="hrow"><h3>Today's roll calls</h3><span class="k" id="rc-n"></span></div>
+      <div class="strip" id="strip" role="img"></div><div class="hrs" id="hrs"></div>
+      <div class="leg"><span>Counted</span><span class="m">Missed</span><span class="f">Still to come</span><em id="pick">Tap a square</em></div>
+    </article>
+    <article class="lp gl" style="--j:5"><div class="hrow"><h3>Latest points</h3><a class="k" href="#rewards">All rewards →</a></div>
+      ${D.recent.length ? `<ul class="log">${D.recent.slice(0, 6).map((x) => { const a = ACT[x.kind] ?? [x.kind, ""]; return `<li><time>${clock(x.at)}</time><span class="tag ${a[1]}">${a[0]}</span><span class="w">${esc(x.what)}</span><span class="p">+${nf.format(x.points)}</span></li>`; }).join("")}</ul>`
+        : `<p class="s">Nothing yet. Points appear after your first counted ten minutes.</p>`}</article>
+    <article class="iv gl" style="--j:6"><span class="k">Invite a friend</span>
+      <p>You get ${Math.round(D.referralShare * 100)}% of what each friend earns, for as long as they run.</p>
+      <div class="lk"><code>oxva.cloud/dashboard?ref=${esc(D.refCode)}</code><button type="button" data-copy="https://oxva.cloud/dashboard?ref=${esc(D.refCode)}">Copy</button></div>
+      <a class="k" href="#invite">Your invites →</a></article>`;
+  marks();
+  // today's windows
+  const W = D.windows, got = new Set(W.counted), wp = new Map(W.counted.map((w, k) => [w, W.points?.[k] ?? 0]));
+  const day0 = Math.floor(Date.now() / 86400000) * 86400, first = Math.min(...D.nodes.map((n) => n.created ?? Infinity));
+  const cloudWait = !!cn && !homes.length && Date.now() / 1000 < CLOUD_FROM;
+  const idle = (i) => day0 + (i + 1) * 600 <= first || cloudWait;
+  let html = "";
+  for (let h = 0; h < W.count / 6; h++) {
+    html += '<div class="c">';
+    for (let k = 0; k < 6; k++) {
+      const i = h * 6 + k, t = String(h).padStart(2, "0") + ":" + String(k * 10).padStart(2, "0");
+      const cls = i === W.now ? "now" : i > W.now ? "fut" : got.has(i) ? "ok" : idle(i) ? "fut" : "miss";
+      html += `<i class="${cls}" style="--h:${h}" data-t="${t}" data-p="${wp.get(i) ?? ""}"></i>`;
+    }
+    html += "</div>";
+  }
+  $("strip").innerHTML = html; $("strip").setAttribute("aria-label", `${got.size} of ${W.count} ten-minute roll calls counted today`);
+  $("hrs").innerHTML = Array.from({ length: W.count / 6 }, (_, h) => `<span>${h % 3 === 0 ? String(h).padStart(2, "0") : ""}</span>`).join("");
+  $("rc-n").textContent = `${got.size} of ${W.count} counted · UTC`;
+  $("pick").textContent = cloudWait ? "Cloud Node counts from 1 Jan 2027" : "Tap a square";
+  // next roll call: the soonest one among nodes online, else the next ten-minute mark
+  const nexts = on.map((n) => n.nextCallAt).filter(Boolean);
+  clearInterval(rcTimer);
+  const tick = () => {
+    if (!$("rc-t")) return;
+    const now = Date.now() / 1000; let at = nexts.length ? Math.min(...nexts) : Math.ceil(now / 600) * 600;
+    while (at <= now) at += D.rollCallSec;
+    const left = Math.round(at - now), into = D.rollCallSec - left;
+    $("rc-t").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    $("rc-ring").style.strokeDasharray = `${(into / D.rollCallSec) * 100} 100`;
+  };
+  tick(); rcTimer = setInterval(tick, 1000);
+  document.querySelectorAll("#p-home [data-to]").forEach((e) => countTo(e, +e.dataset.to));
+  setTimeout(() => $("hr-ring") && ($("hr-ring").style.strokeDasharray = `${sh * 100} 100`), 80);
+  const s = $("strip"); s.classList.remove("go"); void s.offsetWidth; s.classList.add("go");
+  // new points: look again every 30 s while Home is open
+  clearInterval(logTimer);
+  logTimer = setInterval(async () => {
+    if ($("p-home").hidden || document.hidden || DEMO) return;
+    const d = await api("/api/me").catch(() => null); if (!d) return;
+    const fresh = d.recent.filter((x) => !D.recent.some((y) => y.at === x.at && y.what === x.what));
+    D = d; const log = document.querySelector("#p-home .log"); if (!log || !fresh.length) return;
+    fresh.reverse().forEach((x) => { const a = ACT[x.kind] ?? [x.kind, ""]; log.insertAdjacentHTML("afterbegin", `<li class="nw"><time>${clock(x.at)}</time><span class="tag ${a[1]}">${a[0]}</span><span class="w">${esc(x.what)}</span><span class="p">+${nf.format(x.points)}</span></li>`); });
+    while (log.children.length > 6) log.lastElementChild.remove();
+  }, 30000);
+}
+
+// ── Rewards
+const RDOT = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; return `<circle cx="${(50 + 31 * Math.cos(a)).toFixed(2)}" cy="${(50 + 31 * Math.sin(a)).toFixed(2)}" r="6.2"/>`; }).join("");
+const mil = (v) => `${Number(v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })}M`;
+function rewardsIn() {
+  if (!D || !RW) return;
+  const R = RW.rules, m = RW.me ?? {}, T = m.tier, byTier = !!RW.tiers && !RW.tiers.preview;
+  const L = RW.tiers?.list ?? [], dayH = RW.tiers?.dayHours ?? 20, days = RW.tiers?.days ?? 30;
+  const left = Math.max(0, Math.ceil((RW.month.ends - Date.now() / 1000) / 86400));
+  const held = T?.balance ?? m.hold?.balance ?? null, heldName = T?.tierNow ?? null;
+  const tierIdx = L.findIndex((t) => t.name === (T?.tier ?? heldName));
+  const next = L.find((t) => held != null && t.min > held);
+  const top = L.at(-1)?.min ?? 1;
+  const hold = m.hold ?? { need: R.holdMin, balance: null, ok: !R.holdMin };
+  const H = m.hours ?? 0, full = R.fullHours;
+  // card 1: today (tiers) or this month's hours (December rule)
+  const cnR = cloudOf(), cloudOnly = !!cnR && !D.nodes.some((n) => !n.cloud), cut = cloudOnly ? 0.6 : 1;
+  const cloudC1 = `
+    <div class="hrow"><span class="k">Cloud Node · your phone node</span><span class="tier-pill">${cloudAwake(cnR) ? "Running" : "Asleep"}</span></div>
+    <div class="td-v"><b class="big">${Date.now() / 1000 < CLOUD_FROM ? "1 Jan" : "$0.00"}</b><span>${Date.now() / 1000 < CLOUD_FROM ? "is when your Cloud Node starts to earn" : "today"}</span></div>
+    <p class="s">It counts up to 12 hours a day, so it earns 60% of a tier: $3, $6 or $15 a month. Hold 10,000,000 $OXVA or more for USDG; under that it earns points only.</p>
+    <p class="s">December's $30 is for browser nodes, so it doesn't apply to a Cloud Node. Keep it awake with one tap a day on Home.</p>`;
+  const c1 = cloudOnly && (!byTier || Date.now() / 1000 < CLOUD_FROM) ? cloudC1 : byTier ? `
+    <div class="hrow"><span class="k">Today · UTC</span>${T?.tier ? `<span class="tier-pill">${esc(T.tier)}</span>` : ""}</div>
+    <div class="td-v"><b class="big" id="td-usd">$0.00</b><span>${tierIdx >= 0 ? `of about ${usd(L[tierIdx].usd / days)} for a full day` : `hold ${n0(L[0]?.min)} $OXVA to earn USDG`}</span></div>
+    <div class="td-bar"><i id="td-fill"></i></div>
+    <div class="td-l"><span><b id="td-h">0</b> of ${dayH} counted hours</span><span>Fewer hours earn the same share</span></div>
+    ${cloudOf() ? `<p class="s">A Cloud Node counts up to 12 of the ${dayH} hours a day, so on its own it earns 60% of a day.</p>` : ""}
+    ${T?.dropped ? `<p class="s warn">${esc(T.dropped.why)}</p>` : ""}`
+  : `
+    <div class="hrow"><span class="k">${esc(RW.month.label)} · paid by the hour</span>${m.qualifies ? `<span class="tier-pill">Earning</span>` : ""}</div>
+    <div class="td-v"><b class="big" id="td-usd">$0.00</b><span>of up to ${usd(R.fullUsdg)} · ${left} day${left === 1 ? "" : "s"} left</span></div>
+    <div class="td-bar"><i id="td-fill"></i></div>
+    <div class="td-l"><span><b id="td-h">0</b> of ${n0(full)} counted hours</span><span>${H < R.minHours ? `${n0(Math.max(0, R.minHours - H))} h more before hours pay` : "Fewer hours earn the same share"}</span></div>
+    ${R.holdMin ? `<p class="s">${hold.ok ? "✓ " : ""}Hours count while you hold ${n0(R.holdMin)} $OXVA${hold.balance == null ? " · not checked yet" : ` · you hold ${n0(hold.low ?? hold.balance)}`}. <button class="lnk2" type="button" data-oxhold>Check my $OXVA</button></p>` : ""}
+    ${cloudOf() && !cloudOnly ? `<p class="s">Your Cloud Node is not part of the ${esc(RW.month.label)} hours. It starts counting on 1 January 2027, up to 12 hours a day.</p>` : ""}
+    ${m.accuracyOk === false ? `<p class="s warn">Most of this month's answers were wrong (${m.accuracy}% right), so no USDG this month. Check the node's connection.</p>` : ""}`;
+  const monthUsd = byTier ? T?.usdMonth ?? 0 : m.usdg ?? 0;
+  const dmax = Math.max(1, ...D.days.map((x) => x.sec));
+  // tier card
+  const stacks = L.map((t, k) => {
+    const n = [10, 20, 50][k] ?? 10 * (k + 1);
+    return `<button class="tr-s${t.name === heldName ? " me" : ""}" type="button" data-k="${k}" style="--n:${n};--k:${k}"><span class="tr-p">${Array.from({ length: n }, (_, c) => `<i style="--c:${c}"></i>`).join("")}<b class="tr-f"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fff">${RDOT}</g><circle cx="50" cy="50" r="12" fill="#fff"/></svg></b></span>
+      <span class="tr-c"><b>${mil(t.min)} $OXVA</b><span>up to $${+(t.usd * cut).toFixed(2)} a month</span><em>about ${usd((t.usd * cut) / days)} a day</em></span></button>`;
+  }).join("");
+  const nb = D.achievements.find((a) => !a.done && a.boost);
+  const claim = !RW.contract ? `<p class="take-n">The USDG pool opens after the Oxva launch. Until then this shows what you would earn.</p>`
+    : m.claimable > 0 ? `<div class="clm"><div><span class="k">Ready to claim</span><b class="big">${usd(m.claimable)}</b><span class="s">USDG · Robinhood Chain · you pay a little gas in ETH</span></div><button class="g-b" type="button" data-claim>Claim to my wallet</button></div>`
+    : `<p class="take-n">${esc(RW.last.label)}: ${RW.last.published ? (m.wonLast ? "paid, and already claimed." : "paid out. Nothing to claim for this wallet.") : RW.last.wallets ? `${RW.last.wallets} wallet${RW.last.wallets === 1 ? "" : "s"} earned USDG; paid out at the start of the month.` : "no USDG earned that month."}</p>`;
+  document.querySelector("#p-rewards .rw").innerHTML = `
+    <article class="td gl" style="--j:0">${c1}</article>
+    <article class="mo gl" style="--j:1"><span class="k">This month so far</span><b class="big" id="mo-usd">$0.00</b>
+      <span class="s">${esc(RW.month.label)} · ${left} day${left === 1 ? "" : "s"} left</span>
+      <div class="days" id="days" role="img" aria-label="Hours online per day, last 14 days">${D.days.map((x, i) => `<i class="${i === D.days.length - 1 ? "today" : x.sec < 72000 ? "low" : ""}" style="--d:${i}" data-h="${Math.max(6, (x.sec / dmax) * 100)}" title="${x.day}: ${hm(x.sec)}"></i>`).join("")}</div>
+      <span class="s">Hours online, last 14 days</span></article>
+    <article class="tier gl" style="--j:2">
+      <div class="hrow"><h3>${byTier ? "Your tier" : "Your tier from January 1"}</h3><span class="k">Lowest balance of the day sets it</span></div>
+      <div class="tr-w">
+        <div class="tr-bal"><span class="k">Held now</span><b class="big">${held == null ? "—" : n0(held)}</b><span>$OXVA in ${short(ME)}</span>
+          <div class="tr-m"><div class="tr-line"><i style="width:${held == null ? 0 : Math.min(100, (held / top) * 100).toFixed(1)}%"></i>${L.map((t) => `<span style="left:${((t.min / top) * 100).toFixed(1)}%">${mil(t.min)}</span>`).join("")}</div></div>
+          <p class="tr-n" id="tr-n">${held == null ? "Not read yet. It is read from Robinhood Chain while a node runs, Cloud Node included." : next ? `${n0(next.min - held)} more to reach ${mil(next.min)}` : "You hold enough for the top tier."}</p></div>
+        <div class="tr-st" id="tr-st">${stacks}</div>
+      </div>
+      ${cloudOnly ? `<p class="tr-f2">Cloud Node amounts are 60% of a browser node, because it counts up to 12 of the ${dayH} hours a day.</p>` : ""}<p class="tr-f2">Under ${n0(L[0]?.min)} $OXVA a node still earns points, but no USDG. Sell below a tier and that day drops with it; buy back and it counts again from the next day.</p>
+    </article>
+    <article class="bo gl" style="--j:3"><div class="hrow"><h3>Time-points bonus</h3><span class="k">Points only</span></div>
+      <div class="bo-v"><b class="big">+${D.multiplier}%</b><span>on time points · up to +${D.maxBoost}%</span></div>
+      <ul class="bo-l">${D.achievements.filter((a) => a.boost).slice(0, 4).map((a) => `<li class="${a.done ? "ok" : ""}"><span>${esc(a.name)}</span><em>${a.done ? `+${a.boost}%` : `+${a.boost}% to earn`}</em></li>`).join("")}</ul>
+      <p class="s">${nb ? `Next: ${esc(nb.name)}, +${nb.boost}%. ` : ""}Running with a partner adds more: <a href="#partners">see Mode</a>.</p></article>
+    <article class="po gl" style="--j:5"><div class="hrow"><h3>Payouts</h3><a class="k" href="/dashboard/rewards">Take it as a Stock Token →</a></div>
+      ${claim}
+      <p class="s">Amounts come from the pool and are not guaranteed. If it holds less than everyone earned, every amount shrinks by the same share.</p></article>`;
+  const hoursNow = byTier ? T?.hoursToday ?? 0 : H, cap = byTier ? dayH : full;
+  countTo($("td-usd"), byTier ? T?.usdToday ?? 0 : m.usdg ?? 0, 1100, usd);
+  countTo($("td-h"), hoursNow, 900, (v) => (Math.round(v * 10) / 10).toString());
+  setTimeout(() => $("td-fill") && ($("td-fill").style.width = `${Math.min(100, (hoursNow / cap) * 100)}%`), 60);
+  countTo($("mo-usd"), monthUsd, 1100, usd);
+  requestAnimationFrame(() => document.querySelectorAll("#days i").forEach((i) => (i.style.height = i.dataset.h + "%")));
+  const tr = document.querySelector(".tier"); tr.classList.remove("go"); void tr.offsetWidth; tr.classList.add("go");
+  document.querySelectorAll(".tr-s").forEach((b, k) => b.addEventListener("click", () => {
+    const t = L[k]; document.querySelectorAll(".tr-s").forEach((x) => x.classList.toggle("sel", x === b));
+    $("tr-n").textContent = held == null ? "Not read yet." : held < t.min ? `${n0(t.min - held)} more to reach ${mil(t.min)}` : `You hold enough for ${mil(t.min)}.`;
+  }));
+}
+const takeSlide = () => {};
+
+// ── Nodes
+const TIER_ORDER = ["New", "Building", "Proven", "Trusted"];
+function nodesIn() {
+  if (!D) return;
+  // the Cloud Node (server cloud.ts) has its own card; the browser list and Local AI are home nodes only
+  const nodes = D.nodes.filter((n) => !n.cloud), cn = D.nodes.find((n) => n.cloud);
+  const awake = cn && cn.awakeUntil > Date.now() / 1000;
+  const cloudCard = `<article class="cln gl${awake ? " on" : ""}" style="--j:1"><div class="cln-t"><div><span class="k">For your phone</span><h3>Cloud Node</h3>
+      <p class="s">Oxva runs this node on its own server, so nothing has to stay open. Tap once a day to keep it awake.</p></div>
+      <span class="nst"><i></i>${!cn ? "Not started" : awake ? `Running · awake for ${hm(cn.awakeUntil - Date.now() / 1000)}` : "Asleep · tap to wake it"}</span></div>
+    ${cn ? `<dl><div><dt>Today</dt><dd>${Date.now() / 1000 < CLOUD_FROM ? "From 1 Jan" : hm(cn.todaySec)}</dd></div><div><dt>Total</dt><dd>${Date.now() / 1000 < CLOUD_FROM ? "0 h so far" : hm(cn.totalSec)}</dd></div><div><dt>Awake until</dt><dd>${awake ? new Date(cn.awakeUntil * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</dd></div></dl>` : ""}
+    <p class="s cln-n">Counts up to 12 hours a day from 1 January 2027: $3, $6 or $15 a month at 10M, 20M or 50M $OXVA. It runs on Oxva's server, so it is never a witness: checks stay with home nodes.</p>
+    <div class="nd-a">${!cn ? `<button type="button" class="nbt pri" data-cloud="start">Start Cloud Node</button>`
+      : `<button type="button" class="nbt${awake ? "" : " pri"}" data-cloud="tap">I'm here · keep awake 24 h</button><button type="button" class="nbt dn" data-cloud="stop">Stop</button>`}</div></article>`;
+  const r = D.record, ti = r ? TIER_ORDER.indexOf(r.tier) : -1, a = D.ai, net = a.network;
+  const pctv = (v) => (v == null ? "—" : `${Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`);
+  const card = (n, j) => {
+    const here = X?.nodeId === n.id, paused = here && X.status === "paused";
+    const acts = here ? `<button type="button" class="nbt" data-npause="${paused ? "0" : "1"}">${paused ? "Resume" : "Pause"}</button><button type="button" class="nbt" data-rename="${esc(n.id)}" data-name="${esc(n.name)}">Rename</button><button type="button" class="nbt" data-switch>Switch wallet</button><button type="button" class="nbt dn" data-nlogout>Log out</button>`
+      : `<button type="button" class="nbt" data-rename="${esc(n.id)}" data-name="${esc(n.name)}">Rename</button><button type="button" class="nbt dn" data-retire="${esc(n.id)}">Log out</button>`;
+    return `<article class="nd gl${n.online && !paused ? " on" : ""}${paused ? " paused" : ""}${here ? " here" : ""}" style="--j:${j}">
+      <div class="nd-h"><span class="nst"><i></i>${paused ? "Paused" : n.online ? "Online" : n.lastCall ? "Offline" : "Waiting"}</span>${here ? '<span class="hr">This browser</span>' : ""}</div>
+      <b class="nd-n">${esc(n.name)}</b><span class="nd-id">${esc(n.id.slice(0, 8))}…${esc(n.id.slice(-4))}</span>
+      <dl><div><dt>Today</dt><dd>${hm(n.todaySec)}</dd></div><div><dt>Total</dt><dd>${n0(n.totalSec / 3600)} h</dd></div><div><dt>Right</dt><dd>${n0(n.tasksOk)}</dd></div><div><dt>Wrong</dt><dd>${n0(n.tasksBad)}</dd></div></dl>
+      <span class="nd-l">${n.lastCall ? `Last roll call ${ago(n.lastCall)}${n.version ? ` · v${esc(n.version)}` : ""}` : "Waiting for the first roll call"}</span>
+      <div class="nd-a">${acts}</div></article>`;
+  };
+  const aiOn = nodes.filter((n) => n.ai), mx = Math.max(1, ...D.days.map((x) => x.ai ?? 0));
+  document.querySelector("#p-nodes .ndw").innerHTML = `
+    ${cloudCard}
+    ${r ? `<article class="rec gl" style="--j:0"><div class="rec-a"><span class="k">Track record</span>
+        <div class="lad" id="lad"><span class="lad-f" id="lad-f"></span>${TIER_ORDER.map((t, i) => `<span class="st2" data-i="${i}"><i></i>${t}</span>`).join("")}</div>
+        <div class="sc"><b class="big" data-to="${r.score}">0</b><span>/100</span><div class="sc-bar"><i id="sc-f"></i></div></div>
+        <p class="s">${r.nextTier ? `Next: <b>${esc(r.nextTier)}</b> · needs ${esc(r.nextNeeds)}` : "Top tier."}${r.nodes > 1 ? ` · best of your ${r.nodes} nodes` : ""}</p></div>
+      <dl class="rec-st"><div><dt>Accuracy</dt><dd>${pctv(r.accuracy)}</dd><span>${n0(r.tasksOk)} right of ${n0(r.judged)} checked</span></div>
+        <div><dt>Uptime, 30 days</dt><dd>${n0(Math.round(r.uptime30h))} h</dd><span>counted online</span></div>
+        <div><dt>Running for</dt><dd>${n0(r.days)} day${r.days === 1 ? "" : "s"}</dd><span>${n0(Math.round(r.lifetimeH))} h in all</span></div></dl>
+      <p class="rec-note">Your track record will decide who gets heavier paid tasks in Stage 2. It grows with steady uptime and answers that match the network, and it counts from your node's first day.</p></article>` : ""}
+    <div class="ndh"><h3>Your browsers</h3><span class="k">${nodes.length} of ${D.maxNodes}</span></div>
+    <div class="nds">${nodes.map((n, i) => card(n, i + 1)).join("")}
+      ${nodes.length < D.maxNodes ? `<a class="nd-add gl" style="--j:${nodes.length + 1}" href="${STORE}" target="_blank" rel="noopener"><b>+</b><span>Add a browser</span><em>${D.maxNodes - nodes.length} place${D.maxNodes - nodes.length === 1 ? "" : "s"} left</em></a>` : ""}</div>
+    <p class="s ndn">One node counts per internet connection, and server connections earn no time.</p>
+    <article class="ai gl" style="--j:6"><div class="ai-a">
+        <div class="hrow2"><h3>Local AI</h3><span class="k">Off until you turn it on</span></div>
+        <div class="ai-t"><div><span class="k">AI tasks right</span><b class="big" data-to="${a.okTotal}">0</b><em>+${n0(a.okToday)} today</em></div>
+          <div><span class="k">Time per text</span><b class="big">${a.msMedian == null ? "—" : n0(a.msMedian)}<small> ms</small></b><em>median, 24 h</em></div></div>
+        <div class="ai-b" id="ai-b" role="img" aria-label="Local AI tasks per day, 14 days">${D.days.map((x, i) => `<i style="--d:${i}" data-v="${x.ai ?? 0}" title="${x.day}: ${x.ai ?? 0} right"></i>`).join("")}</div>
+        <ul class="ai-n">${nodes.map((n) => `<li class="${n.ai ? "on" : ""}"><i></i><b>${esc(n.name)}</b><span>${n.ai ? `Running on ${n.ai === "webgpu" ? "WebGPU" : "CPU"}` : n.aiSeen ? `Last ran ${ago(n.aiSeen)}` : "Off"}</span></li>`).join("")}</ul></div>
+      <div class="ai-h"><ol><li>Switch on <b>Local AI</b> in the extension.</li><li>It downloads one small open model, ${esc(a.model)} (${a.sizeMb} MB), from Oxva once.</li>
+          <li>While you are away, it turns public Oxva text into embeddings.</li><li>Three nodes get the same text. Answers that agree earn ${a.points} points each.</li></ol>
+        <p class="s">It never signs in to ChatGPT, Claude, Gemini or any AI account, and never reads your pages.</p>
+        <p class="net"><i class="gd"></i>Network now: <b>${net.nodes} node${net.nodes === 1 ? "" : "s"} running AI · ${n0(net.embedded)} of ${n0(net.texts)} texts done</b></p></div></article>`;
+  document.querySelectorAll("#p-nodes [data-to]").forEach((e) => countTo(e, +e.dataset.to));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (r) {
+      $("lad-f").style.width = `${(Math.max(0, ti) / 4) * 100}%`; $("sc-f").style.width = `${r.score}%`;
+      document.querySelectorAll("#lad .st2").forEach((s, i) => { if (i <= ti) setTimeout(() => s.classList.add("on", ...(i === ti ? ["cur"] : [])), still ? 0 : i * 300); });
+    }
+    document.querySelectorAll("#ai-b i").forEach((i) => (i.style.height = `${Math.max(4, (+i.dataset.v / mx) * 100)}%`));
+  }));
+}
+
+// ── Invite
+async function inviteIn() {
+  if (!D) return;
+  const url = `https://oxva.cloud/dashboard?ref=${D.refCode}`, active = D.invites.filter((i) => i.active).length;
+  const tw = `https://x.com/intent/post?text=${encodeURIComponent("I run an Oxva node in my browser. Join with my link:")}&url=${encodeURIComponent(url)}`;
+  const tg = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent("Run an Oxva node with me")}`;
+  document.querySelector("#p-invite .ivw").innerHTML = `
+    <article class="ivk gl" style="--j:0"><div class="hrow2"><h3>Your link</h3><span class="k">code ${esc(D.refCode)}</span></div>
+      <div class="lk2"><code>${esc(url.replace(/^https:\/\//, ""))}</code><button type="button" data-copy="${esc(url)}">Copy link</button></div>
+      <div class="shr"><span class="k">Share</span><a class="sh" target="_blank" rel="noopener" href="${tw}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>X</a><a class="sh" target="_blank" rel="noopener" href="${tg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.2 13 1.3 11.5c-1.1-.3-1.1-1.1.2-1.6L20.6 2.6c.9-.3 1.7.2 1.3 1.7z"/></svg>Telegram</a></div>
+      <ol class="how4"><li><b>Your friend opens the link</b> and links their first node.</li><li><b>They get the "Brought in" badge:</b> +5% on their time points.</li><li><b>You get ${Math.round(D.referralShare * 100)}% of the points they earn,</b> for as long as they run.</li></ol>
+      <p class="s">Only time online counts. Installs alone earn nothing.</p></article>
+    <article class="ivs gl" style="--j:1"><div><span class="k">Invited</span><b class="big" data-to="${D.invites.length}">0</b></div>
+      <div><span class="k">Active</span><b class="big" data-to="${active}">0</b><em>reached one hour</em></div>
+      <div><span class="k">Points from invites</span><b class="big" data-to="${D.pointsBy.referral ?? 0}">0</b></div></article>
+    <article class="ivl gl" style="--j:2"><div class="hrow2"><h3>Your invites</h3><span class="k">${D.invites.length}</span></div>
+      ${D.invites.length ? `<ul class="inv">${D.invites.map((i) => `<li><span class="w">${esc(i.wallet)}</span><span class="h">${n0(i.hours)} h</span><span class="sb ${i.active ? "a" : ""}">${i.active ? "Active" : "Under 1 hour"}</span><span class="j">${new Date(i.joined * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></li>`).join("")}</ul>`
+        : `<p class="s">No one yet. Share your link.</p>`}</article>
+    <article class="lb gl" style="--j:3"><div class="hrow2"><h3>Leaderboard</h3><span class="k"><i class="gd"></i> Live · this month</span></div>
+      <div class="pod" id="pod"></div><ol class="lbl" id="lbl"></ol>
+      <div class="me2"><span class="rk">${D.rank.monthRank ? `#${n0(D.rank.monthRank)}` : "—"}</span><span class="w">${short(ME)} · you</span><span class="pt">${n0(D.pointsMonth)}</span></div></article>`;
+  document.querySelectorAll("#p-invite [data-to]").forEach((e) => countTo(e, +e.dataset.to));
+  if (!LB) LB = (await api("/api/leaderboard?period=month").catch(() => ({ data: [] }))).data ?? [];
+  const mine = short(ME).toLowerCase(), top = LB.slice(0, 3), order = [top[1], top[0], top[2]].filter(Boolean), hs = [70, 100, 52];
+  $("pod").innerHTML = LB.length ? order.map((r, i) => `<div><span class="w">${esc(r.wallet)}</span><span class="pt">${n0(r.points)} pts</span><span class="bl" data-h="${hs[i]}">${r.rank}</span></div>`).join("") : `<p class="s">No points yet this month.</p>`;
+  $("lbl").innerHTML = LB.slice(3, 10).map((r) => `<li class="${r.wallet.toLowerCase() === mine ? "you" : ""}"><span class="rk">#${r.rank}</span><span class="w">${esc(r.wallet)}</span><span class="hh">${n0(r.hours)} h</span><span class="pt">${n0(r.points)}</span></li>`).join("");
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("#pod .bl").forEach((b) => (b.style.height = b.dataset.h + "px"))));
+}
+
+// ── one click handler for every button the pages draw
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  const si = t.closest("[data-signin],[data-switch]");
+  if (si) {
+    e.preventDefault(); $("wm").classList.remove("open");
+    if (DEMO) return flash("Demo mode: sign-in is off.");
+    si.disabled = true;
+    try { await signIn(); await refresh(); } catch (err) { flash(walletError(err), true); if (!ME) gate(walletError(err)); }
+    si.disabled = false; return;
+  }
+  if (t.closest("[data-signout]")) { await api("/auth/logout", { method: "POST" }).catch(() => {}); ME = null; D = null; $("wm").classList.remove("open"); gate(); return; }
+  if (t.closest("[data-togate]")) { e.preventDefault(); $("wm").classList.remove("open"); $("gate")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  const cp = t.closest("[data-copy]");
+  if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); } catch {} const was = cp.textContent; cp.textContent = "Copied ✓"; cp.classList.add("ok"); setTimeout(() => { cp.textContent = was; cp.classList.remove("ok"); }, 1600); return; }
+  if (t.closest("[data-reload]")) { await refresh(); return; }
+  const mv = t.closest("[data-nodemove]"); if (mv) return void moveHere(mv);
+  const np = t.closest("[data-npause]");
+  if (np) { np.disabled = true; const a = await ext({ type: "pause", paused: np.dataset.npause === "1" }); flash(a?.ok ? (a.status === "paused" ? "Node paused. No hours count until you resume." : "Node resumed.") : a?.error ?? "Oxva Node did not answer. Try again.", !a?.ok); await refresh(); return; }
+  if (t.closest("[data-nlogout]")) {
+    if (!confirm("Log out the node in this browser? It stops earning. Hours and points already counted stay with this wallet.")) return;
+    const a = await ext({ type: "logout" }); flash(a?.ok ? "Node logged out." : a?.error ?? "Oxva Node did not answer. Try again.", !a?.ok); await refresh(); return;
+  }
+  const cc = t.closest("[data-cloud]");
+  if (cc) {
+    if (DEMO) return flash("Demo mode: the Cloud Node is off.");
+    const act = cc.dataset.cloud;
+    if (act === "stop" && !confirm("Stop the Cloud Node? It stops earning. Hours and points already counted stay with this wallet.")) return;
+    cc.disabled = true;
+    await api(`/api/cloud/${act}`, { method: "POST" }).then(() => { flash(act === "stop" ? "Cloud Node stopped." : "Cloud Node is awake for the next 24 hours."); return refresh(); }, (err) => { flash(err.message, true); cc.disabled = false; });
+    return;
+  }
+  const rt = t.closest("[data-retire]");
+  if (rt) { if (!confirm("Log out this node? It stops earning and frees a place. Its hours and points stay with this wallet.")) return; await api(`/api/nodes/${rt.dataset.retire}/retire`, { method: "POST" }).then(refresh, (err) => flash(err.message, true)); return; }
+  const rn = t.closest("[data-rename]");
+  if (rn) { const name = prompt("Name this node", rn.dataset.name ?? ""); if (!name || !name.trim()) return; await api(`/api/nodes/${rn.dataset.rename}/rename`, { body: { name: name.trim().slice(0, 40) } }).then(refresh, (err) => flash(err.message, true)); return; }
+  const oh = t.closest("[data-oxhold]");
+  if (oh) { oh.disabled = true; try { const h = await api("/api/rewards/hold", { method: "POST" }); flash(h.ok ? "Checked. Your hours count." : `Checked: ${n0(h.balance ?? 0)} $OXVA.`); await refresh(); } catch (err) { flash(err.message, true); } oh.disabled = false; return; }
+  if (await ownerAct(t)) return;
+  if (await agentsAct(t)) return;
+  const cl = t.closest("[data-claim]");
+  if (cl && RW) { cl.disabled = true; try { await chainTx(RW.chain, { to: RW.contract, data: "0x4e71d92d" }); flash("Claimed. USDG is in your wallet."); await refresh(); } catch (err) { flash(walletError(err), true); cl.disabled = false; } return; }
+});
+
+// start: network numbers, then the wallet
+fetch("/api/stats").then((r) => r.json()).then((s) => { STATS = s; const e = document.querySelector("#p-home .mc em"); if (e && s) e.textContent = n0(s.online); }).catch(() => {});
+function marks() { document.querySelectorAll("svg[data-mark]:empty").forEach((s) => (s.innerHTML = markSvg(false))); }
+// ── Mode (the "partners" page): run for Oxva only, or with one partner. Rules come from the server:
+// /api/partners (live partners) and /api/partners/mine (what this wallet holds, which one it runs with, when it may switch).
+// A partner can be picked only when the wallet holds both amounts. Pools: none funded yet, so each shows as empty.
+let PARTNERS = null, MINE = null;
+const logoOk = (s) => typeof s === "string" && (/^\/assets\/[\w./-]+$/.test(s) || /^https:\/\//.test(s));
+async function loadMode() {
+  const [ps, mine] = await Promise.all([
+    api("/api/partners").catch(() => ({ data: [] })),
+    DEMO ? fetch("demo-mine.json").then((r) => r.json()) : ME ? api("/api/partners/mine").catch(() => null) : null,
+  ]);
+  PARTNERS = ps.data ?? []; MINE = mine;
+}
+const tick = (ok) => `<i class="rq-i${ok === true ? " ok" : ok === false ? " no" : ""}" aria-hidden="true">${ok === true ? "✓" : ok === false ? "✕" : "?"}</i>`;
+async function partnersIn() {
+  const box = document.querySelector("#p-partners .ptw");
+  if (!box) return;
+  if (!PARTNERS || (ME && !MINE)) { if (!PARTNERS) box.innerHTML = `<p class="s">Loading…</p>`; await loadMode(); }
+  const M = MINE ?? {}, now = Date.now() / 1000, chosen = M.chosen ?? null;
+  const left = (t) => Math.max(0, Math.ceil((t - now) / 86400));
+  const waitH = M.switchAt && M.switchAt > now ? Math.ceil((M.switchAt - now) / 3600) : 0;
+  const needOx = M.needOxva ?? PARTNERS[0]?.needOxva ?? 0, solo = M.soloBoost ?? PARTNERS[0]?.soloBoost ?? 0;
+  const oxOk = MINE ? !!M.oxvaOk : null;
+  const tok = (slug) => (M.tokens ?? []).find((t) => t.slug === slug);
+  const open = new Set([...box.querySelectorAll(".par.open")].map((r) => r.dataset.slug));
+  if (!open.size) open.add(chosen ?? "oxva");
+  const LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+  const act = (slug, label, on, ready) => on ? `<span class="md-st on"><i></i><em>Running</em></span>`
+    : waitH ? `<span class="md-st" title="You can switch once a day"><em>In ${waitH} h</em></span>`
+    : ready ? `<button type="button" class="md-run" data-mode="${esc(slug)}" data-name="${esc(label)}">Run</button>`
+    : `<button type="button" class="md-run lk" data-openrow aria-label="Run with ${esc(label)}: see what to hold">${LOCK}Run</button>`;
+  const chev = (k) => `<button type="button" class="par-x" aria-label="Details" aria-expanded="${open.has(k)}"><svg class="par-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
+  const pickBtn = (slug, label, ready, on) => on ? `<button type="button" class="g-b md-b" disabled>Running now ✓</button>`
+    : waitH ? `<button type="button" class="g-b md-b" disabled>You can switch in ${waitH} h</button>`
+    : ready ? `<button type="button" class="g-b md-b" data-mode="${esc(slug)}" data-name="${esc(label)}">${esc(label === "Oxva only" ? "Run Oxva only" : `Run with ${label}`)}</button>`
+    : `<button type="button" class="g-b md-b" disabled>Hold both to run with ${esc(label)}</button>`;
+  const oxRow = `<div class="par${open.has("oxva") ? " open" : ""}" data-slug="oxva" style="--j:0">
+    <div class="par-top"><button type="button" class="par-h" aria-expanded="${open.has("oxva")}"><span class="pa-l md-ox"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg></span>
+      <span class="par-t"><b>Oxva only</b><span>Default · no partner token needed</span></span>
+    </button>${act("oxva", "Oxva only", chosen === null, true)}${chev("oxva")}</div>
+    <div class="par-b"><div class="par-i">
+      <p class="pa-n">Your node runs for Oxva alone. Time and tasks earn points as usual.</p>
+      <ul class="rq"><li>${tick(oxOk)}<span>Hold ${n0(needOx)} $OXVA</span><em>+${solo}% on time points</em></li></ul>
+      ${pickBtn("oxva", "Oxva only", true, chosen === null)}
+    </div></div></div>`;
+  const rows = PARTNERS.map((p, j) => {
+    const t = tok(p.slug), on = chosen === p.slug;
+    const tokOk = t ? (t.balance == null ? null : t.balance >= t.minBalance - 1e-6) : null;
+    const ready = oxOk === true && tokOk === true;
+    const pool = p.pool && Number(p.pool.free) > 0 ? p.pool : null;
+    return `<div class="par${open.has(p.slug) ? " open" : ""}" data-slug="${esc(p.slug)}" style="--j:${j + 1}">
+      <div class="par-top"><button type="button" class="par-h" aria-expanded="${open.has(p.slug)}">${logoOk(p.logo) ? `<img src="${esc(p.logo)}" alt="">` : `<span class="pa-l">${esc(p.name.slice(0, 1))}</span>`}
+        <span class="par-t"><b>${esc(p.name)}</b><span>$${esc(p.symbol)} · ${p.status === "live" ? `${left(p.ends)} days left` : esc(p.status)}</span></span>
+        <span class="par-pool${pool ? " ok" : ""}">${pool ? `${usd(pool.free)} pool` : "Pool empty"}</span>
+      </button>${act(p.slug, p.name, on, ready)}${chev(p.slug)}</div>
+      <div class="par-b"><div class="par-i">
+        <ul class="rq">
+          <li>${tick(oxOk)}<span>Hold ${n0(p.needOxva ?? needOx)} $OXVA</span><em>${oxOk == null ? "" : "you hold enough"}</em></li>
+          <li>${tick(tokOk)}<span>Hold ${n0(Math.round(p.minBalance))} $${esc(p.symbol)}</span><em>${t?.balance == null ? "not checked yet" : `you hold ${n0(t.balance)}`}</em></li>
+          <li class="rq-r"><span>Both held</span><em>+${(p.soloBoost ?? solo) + p.boost}% on time points</em></li>
+        </ul>
+        ${pickBtn(p.slug, p.name, ready, on)}
+        <dl class="pa-s"><div><dt>Members</dt><dd>${n0(p.members)}</dd></div><div><dt>Online</dt><dd>${n0(p.online)}</dd></div><div><dt>Hours this month</dt><dd>${n0(p.hoursMonth)}</dd></div></dl>
+        <div class="pa-p${pool ? " ok" : ""}"><span class="k">Partner pool</span>${pool
+          ? `<b>${usd(pool.free)} USDG ready</b><span>Paid on top of your Oxva rewards.</span>`
+          : `<b>Empty</b><span>Waiting for the ${esc(p.name)} developer to fill the pool. Until then, the points bonus above still counts.</span>`}</div>
+        <div class="pa-a"><button type="button" class="nbt" data-copy="${esc(p.token)}">$${esc(p.symbol)} ${esc(short(p.token))}</button>
+          ${p.x ? `<a class="nbt" href="${esc(p.x)}" target="_blank" rel="noopener">X</a>` : ""}${p.site ? `<a class="nbt" href="${esc(p.site)}" target="_blank" rel="noopener">Website</a>` : ""}</div>
+      </div></div></div>`;
+  }).join("");
+  const checked = (M.tokens ?? []).map((t) => t.checked).filter(Boolean);
+  box.innerHTML = `<div class="md-top"><span>${checked.length ? `Balances read ${ago(Math.max(...checked))}` : "Balances not read yet"}${waitH ? ` · you can switch once a day` : ""}</span>
+      <button type="button" class="nbt" data-modecheck>Check my wallet</button></div>
+    <div class="pal gl">${oxRow}${rows}</div>`;
+  marks();
+}
+// tap a row to open it; tap again to close
+document.addEventListener("click", async (e) => {
+  const h = e.target.closest(".par-h,.par-x,[data-openrow]");
+  if (h) {
+    const r = h.closest(".par"), on = h.matches("[data-openrow]") ? true : !r.classList.contains("open");
+    r.classList.toggle("open", on); r.querySelectorAll(".par-h,.par-x").forEach((b) => b.setAttribute("aria-expanded", on));
+    if (h.matches("[data-openrow]")) r.querySelector(".rq")?.classList.add("flash");
+    return;
+  }
+  const m = e.target.closest("[data-mode]");
+  if (m) {
+    const name = m.dataset.name;
+    if (!confirm(name === "Oxva only" ? "Run Oxva only? You can change this once a day." : `Run with ${name}? You can change this once a day.`)) return;
+    m.disabled = true;
+    if (DEMO) { MINE = { ...MINE, chosen: m.dataset.mode === "oxva" ? null : m.dataset.mode, switchAt: Date.now() / 1000 + 86400 }; flash("Demo: choice saved."); return partnersIn(); }
+    try { MINE = await api("/api/partners/choose", { body: { slug: m.dataset.mode } }); flash(name === "Oxva only" ? "Your node runs for Oxva only." : `Your node now runs with ${name}.`); }
+    catch (err) { flash(err.message, true); }
+    return partnersIn();
+  }
+  const c = e.target.closest("[data-modecheck]");
+  if (c) {
+    c.disabled = true; c.textContent = "Checking…";
+    if (DEMO) { flash("Demo: balances unchanged."); return partnersIn(); }
+    try { MINE = await api("/api/partners/check", { method: "POST" }); flash("Balances read from Robinhood Chain."); } catch (err) { flash(err.message, true); }
+    return partnersIn();
+  }
+});
+KEYS.splice(2, 0, "partners");
+addEventListener("hashchange", () => { if (location.hash === "#partners") partnersIn(); });
+if (location.hash === "#partners") { show("partners", true); setTimeout(partnersIn, 0); }
+
+(async () => {
+  try { await load(); } catch (e) { flash(e.message, true); }
+  paint();
+})();
+
+// ── Home's Oxva mark: starts dot by dot when Home opens; when you leave, it slows to a stop and fades back to rest
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function pxStart(a) {
+  a._gen = (a._gen || 0) + 1;
+  a.querySelectorAll(".d,.c").forEach((el) => el.getAnimations().forEach((x) => x.id === "pxrest" && x.cancel()));
+  a.classList.add("run");
+  a.querySelector("svg").getAnimations({ subtree: true }).forEach((x) => (x.playbackRate = 1));
+}
+function pxStop(a) {
+  if (!a.classList.contains("run")) return;
+  const gen = (a._gen = (a._gen || 0) + 1), svg = a.querySelector("svg");
+  const loops = svg.getAnimations({ subtree: true }).filter((x) => x.animationName === "pxdot" || x.animationName === "pxcore");
+  const rest = () => {
+    if (a._gen !== gen) return;
+    const els = [...svg.querySelectorAll(".d,.c")], pick = (el) => { const c = getComputedStyle(el); return { fill: c.fill, opacity: c.opacity, transform: c.transform === "none" ? "scale(1)" : c.transform }; };
+    const from = els.map(pick);
+    a.classList.remove("run");
+    els.forEach((el, i) => { const r = el.animate([from[i], pick(el)], { duration: 650, easing: "cubic-bezier(.22,.8,.3,1)" }); r.id = "pxrest"; });
+  };
+  if (calm.matches || document.hidden || !loops.length) return rest();
+  const t0 = performance.now(), D = 900;
+  (function slow(t) {
+    if (a._gen !== gen) return;
+    const p = Math.min(1, (t - t0) / D), rate = Math.max(0.0001, Math.pow(1 - p, 2));
+    loops.forEach((x) => (x.playbackRate = rate));
+    p < 1 ? requestAnimationFrame(slow) : rest();
+  })(t0);
+}
+function pxSync() { const home = (location.hash.slice(1) || "home") === "home"; document.querySelectorAll("a.px").forEach((a) => (home ? pxStart(a) : pxStop(a))); }
+addEventListener("hashchange", pxSync);
+pxSync();
+</script>
+</body>
+</html>

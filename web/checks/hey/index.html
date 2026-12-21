@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>HEY Research records, checked · Oxva</title>
 <meta name="description" content="Contract deployments HEY Research publishes for Robinhood Chain projects, re-checked on chain by Oxva and by three Oxva nodes.">
 <meta name="theme-color" content="#f6f7f8">
@@ -73,12 +73,23 @@ td a{color:#17140f;text-decoration:underline;text-underline-offset:3px;text-deco
 .yo{appearance:none;border:1px solid var(--l);border-radius:8px;background:#fff;color:#17140f;font:400 12px var(--mono);padding:5px 10px;cursor:pointer}.yo:disabled{cursor:default;opacity:.7}.yo.ok{color:var(--g);border-color:rgba(20,121,76,.35)}.yo.no{color:var(--r);border-color:rgba(179,48,31,.35)}
 .yo:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #none{margin:0;padding:22px 26px;color:var(--d)}
+/* HEY live: the ticker tape of everything HEY publishes, as it publishes it (not chain-checked) */
+.tp{margin:0 0 clamp(22px,3vw,32px)}.tp .xb>span em{font-style:normal;color:#8a8478}
+.tp ol{list-style:none;margin:0;padding:6px 0;max-height:calc(7 * 41px);overflow:hidden}
+.tp li{display:grid;grid-template-columns:62px 92px minmax(110px,190px) minmax(0,1fr);gap:14px;align-items:baseline;padding:10px 26px;border-top:1px dashed var(--l);white-space:nowrap}
+.tp li:first-child{border-top:0}.tp li>*{overflow:hidden;text-overflow:ellipsis}
+.tp .ag{color:var(--d);font-variant-numeric:tabular-nums}.tp .ty{font:500 10.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:#6a655c}
+.tp .ty.b{color:var(--acc)}.tp .pj{font:500 14px "Instrument Sans",system-ui,sans-serif;color:#17140f}.tp .sm{color:#3d3830}.tp a{color:inherit;text-decoration:none}.tp a:hover .sm{text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:no-preference){.tp li.nw{animation:tin .6s cubic-bezier(.2,.8,.2,1) both,tfl 2.4s .2s ease-out both}}
+@keyframes tin{from{transform:translateY(-14px);opacity:0}}@keyframes tfl{from{background:rgba(255,106,43,.1)}to{background:transparent}}
+@media (max-width:699px){.tp li{grid-template-columns:52px minmax(0,1fr);gap:4px 10px}.tp .pj{grid-column:2}.tp .sm{grid-column:2;white-space:normal}.tp .ty{grid-row:1;grid-column:2}}
 .hy-n{margin:28px 0 0;max-width:72ch;font-size:15px;line-height:1.55;color:var(--ink2)}.hy-n a{color:inherit}
 .hy-f{max-width:1180px;margin:40px auto 80px;padding:0 var(--gut);display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}.hy-f a{color:inherit}
 @media (max-width:899px){.hy-3{grid-template-columns:1fr}.hy-s b{font-size:26px}}
 @media (prefers-reduced-motion:no-preference){tbody tr{animation:hin .45s calc(var(--r)*30ms) cubic-bezier(.2,.8,.2,1) both}}
 @keyframes hin{from{transform:translateY(-6px);opacity:0}}
 </style>
+<style id="nozoom">html{touch-action:pan-x pan-y}</style><script>/* no zoom: owner, 19 Dec 2026 */for(const n of ["gesturestart","gesturechange","gestureend"])addEventListener(n,(e)=>e.preventDefault(),{passive:false});addEventListener("touchmove",(e)=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script>
 </head>
 <body class="hy">
 <header class="nav">
@@ -103,6 +114,11 @@ td a{color:#17140f;text-decoration:underline;text-underline-offset:3px;text-deco
       <div><h3>What HEY says</h3><p>A project deployed a contract (this transaction, block, deployer and time), or verified a contract's source (these functions and events).</p></div>
       <div><h3>What Oxva checks</h3><p>A deploy: seven points from the RPC, from the transaction to the contract's code. A verified source: the contract has code and every function HEY lists is in its bytecode.</p></div>
       <div><h3>What nodes check</h3><p>Three Oxva nodes, in three wallets, read that block's hash on their own. The row is confirmed when all three match.</p></div>
+    </div>
+
+    <div class="xw tp" aria-live="polite">
+      <div class="xb"><i></i><i></i><i></i><span>heyresearch.xyz · everything HEY publishes <em>· as HEY publishes it, not chain-checked</em></span><b id="fupd">loading</b></div>
+      <ol id="tape"></ol>
     </div>
 
     <div class="xw">
@@ -305,6 +321,7 @@ async function load() {
     $("rows").innerHTML = items.map(row).join("");
     $("none").hidden = items.length > 0;
     feed(items);
+    tape(d.feed);
   } catch { $("upd").textContent = "could not load"; }
 }
 load();
@@ -315,6 +332,27 @@ function tick() {
   const ago = Math.max(0, Math.round(Date.now() / 1000 - readAt));
   $("upd").innerHTML = `<span class="lv"></span>live · read ${ago < 60 ? `${ago}s` : `${Math.floor(ago / 60)}m`} ago`;
 }
+// HEY live tape: newest first, new lines slide in at the top; ages count up every second
+const TYPE = (t) => t === "build.owner_update" ? ["builder update", 1] : t === "build.release" ? ["release", 1] : t === "build.ship" ? ["ship", 1]
+  : t === "build.code_activity" ? ["code", 1] : t.startsWith("build.") ? ["activity", 0] : t.startsWith("market.") ? ["market", 0]
+  : t === "research.owner_verified" ? ["owner verified", 1] : t === "research.published" ? ["new page", 1] : ["research", 0];
+const ago = (t) => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ago` : `${Math.floor(s / 3600)}h ago`; };
+const tapeSeen = new Set(); let tapeAt = 0, tapeFirst = true;
+function tape(f) {
+  if (!f) return;
+  tapeAt = f.updated || 0;
+  const list = (f.items ?? []).slice(0, 14);
+  $("tape").innerHTML = list.map((i) => {
+    const [label, b] = TYPE(i.type), nw = !tapeFirst && !tapeSeen.has(i.id);
+    const href = i.url || (i.project ? `https://heyresearch.xyz/project/${encodeURIComponent(i.project.slug)}` : "https://heyresearch.xyz/updates");
+    return `<li class="${nw ? "nw" : ""}"><span class="ag" data-t="${i.at}">${ago(i.at)}</span><span class="ty${b ? " b" : ""}">${esc(label)}</span><span class="pj">${esc(i.project?.name ?? "HEY")}</span><a class="sm" href="${esc(href)}" target="_blank" rel="noopener">${esc(i.summary)}</a></li>`;
+  }).join("") || `<li><span class="ag"></span><span></span><span></span><span class="sm">HEY's feed has not been read yet.</span></li>`;
+  list.forEach((i) => tapeSeen.add(i.id)); tapeFirst = false;
+}
+setInterval(() => {
+  document.querySelectorAll("#tape .ag[data-t]").forEach((e) => { e.textContent = ago(Number(e.dataset.t)); });
+  if (tapeAt) $("fupd").innerHTML = `<span class="lv"></span>live · read ${ago(tapeAt)}`;
+}, 1000);
 setInterval(tick, 1000);
 setInterval(() => { if (!document.hidden && !document.querySelector("button.yo:disabled")) load(); }, 15_000);
 </script>

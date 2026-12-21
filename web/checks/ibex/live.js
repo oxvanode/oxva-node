@@ -1,5 +1,5 @@
 // /checks/ibex: IBEX's pools, live. Everything shown is read from the chain, our API, or the visitor's own browser.
-import { createPools } from "/checks/ibex/pools.js?v=3";
+import { createPools } from "/checks/ibex/pools.js?v=6";
 const $ = (i) => document.getElementById(i), n0 = (n) => n.toLocaleString("en-US"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const when = (t) => new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 const clock = (t) => new Date(t * 1000).toISOString().slice(11, 19);

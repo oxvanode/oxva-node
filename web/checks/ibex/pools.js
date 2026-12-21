@@ -26,14 +26,16 @@ export function createPools(cv, { onPick }) {
           p.x = clamp(p.x, m + e, w - m - e); p.y = clamp(p.y, top + e, h - bot - e); } } return [P, worst]; };
     let P, o; for (let i = 0; i < 14; i++) { [P, o] = solve(); if (o < 3) break; k *= .955; } const old = new Map(pools.map((p) => [p.id, p])); pools = P; void old; paintBase(); }
 
-  function paintBase() { const q = K(); base = mk(w * q, h * q); const b = base.getContext("2d"); b.scale(q, q); b.fillStyle = "#f1ede6"; b.fillRect(0, 0, w, h);
-    b.strokeStyle = "rgba(120,100,70,.09)"; b.lineWidth = 1; const t = phone() ? 64 : 92; b.beginPath(); for (let x = (w % t) / 2; x < w; x += t) { b.moveTo(x, 0); b.lineTo(x, h); } for (let y = 0; y < h; y += t) { b.moveTo(0, y); b.lineTo(w, y); } b.stroke(); // stone slabs
-    for (const p of pools) { b.save(); b.shadowColor = "rgba(84,64,36,.3)"; b.shadowBlur = 26 * q; b.shadowOffsetY = 12 * q; b.fillStyle = "#fffdf9"; b.beginPath(); b.arc(p.x, p.y, p.r + 11, 0, TAU); b.fill(); b.restore(); b.strokeStyle = "rgba(120,100,70,.16)"; b.lineWidth = 1; b.beginPath(); b.arc(p.x, p.y, p.r + 11, 0, TAU); b.stroke();
+  function paintBase() { const q = K(); base = mk(w * q, h * q); const b = base.getContext("2d"); b.scale(q, q);
+    if (window.top === window) { // inside the /checks hub tab the pools sit on the hub's sky: no stone floor
+      b.fillStyle = "#f1ede6"; b.fillRect(0, 0, w, h);
+      b.strokeStyle = "rgba(120,100,70,.09)"; b.lineWidth = 1; const t = phone() ? 64 : 92; b.beginPath(); for (let x = (w % t) / 2; x < w; x += t) { b.moveTo(x, 0); b.lineTo(x, h); } for (let y = 0; y < h; y += t) { b.moveTo(0, y); b.lineTo(w, y); } b.stroke(); } // stone slabs
+    for (const p of pools) { b.save(); b.shadowColor = window.top === window ? "rgba(84,64,36,.3)" : "rgba(8,40,84,.28)"; b.shadowBlur = 26 * q; b.shadowOffsetY = 12 * q; b.fillStyle = "#fffdf9"; b.beginPath(); b.arc(p.x, p.y, p.r + 11, 0, TAU); b.fill(); b.restore(); b.strokeStyle = "rgba(120,100,70,.16)"; b.lineWidth = 1; b.beginPath(); b.arc(p.x, p.y, p.r + 11, 0, TAU); b.stroke();
       const c = b.createRadialGradient(p.x - p.r * .3, p.y - p.r * .35, p.r * .1, p.x, p.y, p.r * 1.1); c.addColorStop(0, "#7fd3e6"); c.addColorStop(.55, "#3aa3cc"); c.addColorStop(1, "#1d74a8"); b.fillStyle = c; b.beginPath(); b.arc(p.x, p.y, p.r, 0, TAU); b.fill(); } }
 
   const place = (p, b, now) => { const t = still ? 0 : now / 1000, a = b.a + t * b.v, R = p.r * b.d; return [p.x + Math.cos(a) * R + Math.sin(t * .5 + b.a * 3) * 4, p.y + Math.sin(a) * R * .96 + Math.cos(t * .4 + b.a * 5) * 4]; };
 
-  function paint(now) { if (!base) return; const t = now / 1000, q = K(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(q, 0, 0, q, 0, 0); const by = new Map(pools.map((p) => [p.id, p]));
+  function paint(now) { if (!base) return; const t = now / 1000, q = K(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(base, 0, 0); g.setTransform(q, 0, 0, q, 0, 0); const by = new Map(pools.map((p) => [p.id, p]));
     for (const p of pools) { g.save(); g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.clip(); const s = Math.max(120, p.r * 1.5), seed = p.x * 7 + p.y;
       for (let l = 0; l < 2; l++) { const z = s * (l ? 1.45 : 1), ox = ((t * (l ? -7 : 9) + seed) % z + z) % z, oy = ((t * (l ? 8 : 5) + seed * 2) % z + z) % z; g.globalAlpha = l ? .3 : .42; for (let x = p.x - p.r - z + ox; x < p.x + p.r; x += z) for (let y = p.y - p.r - z + oy; y < p.y + p.r; y += z) g.drawImage(light, x, y, z + .5, z + .5); }
       g.globalAlpha = 1; const d = g.createRadialGradient(p.x, p.y + p.r * .16, p.r * .74, p.x, p.y + p.r * .16, p.r * 1.16); d.addColorStop(0, "rgba(7,52,86,0)"); d.addColorStop(1, "rgba(7,52,86,.72)"); g.fillStyle = d; g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); // the wall's shade

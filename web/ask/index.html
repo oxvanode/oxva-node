@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask Oxva · token answers from Robinhood Chain</title>
+<meta name="description" content="Ask about any token on Robinhood Chain: is the liquidity locked, what was burned, when the next unlock is. Answers come from the chain, checked by Oxva nodes.">
+<meta name="theme-color" content="#3f86cf">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxva">
+<meta property="og:title" content="Ask Oxva">
+<meta property="og:description" content="Is the liquidity locked? What was burned? When is the next unlock? Answers from Robinhood Chain, checked by Oxva nodes.">
+<meta property="og:image" content="https://oxva.cloud/assets/og.png?v=2">
+<meta property="og:url" content="https://oxva.cloud/ask">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@oxvanode_">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* One page for every check, with one tab per source. Each source keeps its own page (/checks/<source>); this page
+   shows it inside, without that page's own top bar, so the site keeps a single menu. Look: the landing's sky and glass. */
+:root{
+  --ink:#0b1f36;--ink2:#25415f;--mute:#4f6a87;--acc:#ff6a2b;
+  --glass:rgba(255,255,255,.26);--rim:rgba(255,255,255,.62);--spec:rgba(255,255,255,.95);
+  --sans:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#4a8fd2;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.sky{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#2766b4 0%,#3f86cf 34%,#7ab3e4 68%,#c6e1f6 100%)}
+.sky i{position:absolute;border-radius:50%;filter:blur(10px);pointer-events:none}
+.sky .sun{right:-18vmax;top:-26vmax;width:78vmax;height:60vmax;background:radial-gradient(closest-side,rgba(255,244,214,.55),rgba(255,244,214,0));animation:sun 46s ease-in-out infinite alternate}
+.sky .cool{left:-22vmax;bottom:-28vmax;width:84vmax;height:52vmax;background:radial-gradient(closest-side,rgba(214,236,255,.7),rgba(214,236,255,0));animation:cool 54s ease-in-out infinite alternate}
+@keyframes sun{100%{transform:translate(-14vmax,10vmax) scale(1.08)}}
+@keyframes cool{100%{transform:translate(18vmax,-8vmax) scale(.94)}}
+html,body{overflow-x:hidden}
+.page{position:relative;z-index:1;height:100svh;display:flex;flex-direction:column;overflow:hidden}
+
+.gl{position:relative;background:var(--glass);backdrop-filter:blur(26px) saturate(165%) brightness(1.05);-webkit-backdrop-filter:blur(26px) saturate(165%) brightness(1.05);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.22),0 0 0 1px var(--rim),0 22px 46px -26px rgba(12,44,86,.55)}
+.gl::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--spec),transparent);pointer-events:none}
+
+/* top bar: the landing's */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:16px clamp(14px,3vw,28px) 0}
+.cap{display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px}
+.cap .hl{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff;transition:transform .45s var(--ease),width .45s var(--ease),opacity .3s;opacity:0;pointer-events:none}
+.cap a{position:relative;z-index:1;display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font-size:13.5px;color:var(--ink2);transition:color .18s}
+.cap a:hover,.cap a[aria-current]{color:var(--ink)}
+.cap a[aria-current]{background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 #fff}
+.cap .ic{width:34px;padding:0;justify-content:center}.cap .ic svg{width:15px;height:15px;color:#0a0f18}
+.cap .go{background:var(--ink);color:#fff;margin-left:4px;transition:transform .18s var(--ease),box-shadow .18s}
+.cap .go:hover{color:#fff;transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(11,31,54,.7)}
+.rt{justify-self:end;display:flex;gap:8px;align-items:center}
+.dash{height:38px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:500;transition:transform .18s var(--ease)}
+.dash:hover{transform:translateY(-1px)}
+.pb{visibility:hidden;pointer-events:none;height:42px;overflow:hidden}.pb svg{width:20px;height:20px}.mb,.sheet{display:none}
+:is(.cap a,.dash,.seg button,.pb,.mb):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* heading and tabs */
+.head{display:flex;justify-content:center;padding:14px clamp(14px,3vw,28px) 14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kick{margin:0;font:500 11.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
+h1{margin:10px 0 0;font-weight:600;font-size:clamp(34px,4.4vw,56px);line-height:1;letter-spacing:-.035em}
+h1 em{font-style:normal;color:rgba(11,31,54,.55)}
+.seg{position:relative;display:inline-flex;gap:0;padding:5px;border-radius:999px;isolation:isolate;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg .th{position:absolute;top:5px;bottom:5px;left:0;border-radius:999px;background:var(--ink);box-shadow:0 10px 24px -12px rgba(11,31,54,.7);transition:transform .5s var(--ease),width .5s var(--ease);z-index:-1}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border:0;background:none;border-radius:999px;cursor:pointer;font:500 13.5px var(--sans);color:var(--ink2);white-space:nowrap;transition:color .3s;flex:none}
+.seg button[aria-selected=true]{color:#fff}
+.seg button img{width:16px;height:16px;border-radius:4px}
+.seg button .f{font-size:14px;line-height:1}
+
+/* the source, shown inside */
+.frame{position:relative;flex:1;min-height:0;overflow:hidden}
+.frame iframe{display:block;width:100%;height:100%;border:0;background:transparent;opacity:0;transition:opacity .35s var(--ease)}
+.frame iframe.on{opacity:1}
+.frame iframe[hidden]{display:none}
+.frame .ld{position:absolute;inset:0;display:grid;place-items:center;font:500 11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink2);pointer-events:none;transition:opacity .3s}
+.frame.ready .ld{opacity:0}
+.open{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);display:inline-flex;gap:6px;align-items:center;margin-top:12px}
+.open:hover{color:var(--ink)}
+
+@media (max-width:760px){
+  .top{grid-template-columns:1fr auto;padding:14px 14px 0}.cap{display:none}
+  .pb{visibility:visible;pointer-events:auto;justify-self:start;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink)}
+  .pb svg{color:#0a0f18}
+  .dash{height:42px}
+  .mb{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:42px;height:42px;border:0;border-radius:999px;cursor:pointer}
+  .mb i{display:block;width:16px;height:1.6px;border-radius:2px;background:var(--ink);transition:transform .3s var(--ease)}
+  .mb[aria-expanded=true] i:first-child{transform:translateY(3.3px) rotate(45deg)}.mb[aria-expanded=true] i:last-child{transform:translateY(-3.3px) rotate(-45deg)}
+  .sheet{display:flex;flex-direction:column;position:absolute;top:66px;left:14px;right:14px;z-index:50;border-radius:24px;padding:8px;
+    opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none;transition:opacity .25s,transform .35s var(--ease);background:rgba(240,247,255,.97);box-shadow:0 0 0 1px rgba(255,255,255,.8),0 30px 60px -20px rgba(12,44,86,.55)}
+  .sheet.open{opacity:1;transform:none;pointer-events:auto}
+  .sheet a{padding:14px 16px;border-radius:16px;font-size:16px;color:var(--ink)}
+  .sheet a[aria-current]{background:rgba(255,255,255,.7)}
+  .sheet .go{margin-top:6px;text-align:center;background:var(--ink);color:#fff;border-radius:999px}
+  .head{padding:22px 14px 12px;gap:14px}
+  .seg{width:100%}
+  .seg button{padding:0 14px;font-size:12.5px}
+  .head{padding:12px 8px}
+}
+@media (prefers-reduced-motion:reduce){.sky i{animation:none}.seg .th,.cap .hl,.frame iframe{transition:none}}
+
+/* Ask: a person asks about a token on the left; the token's price chart with every dev move sits on the right. */
+.page{height:auto;min-height:100svh;overflow:visible}
+main{width:min(1600px,100%);margin:0 auto;padding:clamp(18px,3.5vh,36px) clamp(14px,2.2vw,32px) 64px;display:grid;grid-template-columns:minmax(340px,430px) minmax(0,1fr);gap:22px;align-items:start}
+.side{min-width:0}
+.side .kick,.side h1,.side .lede{text-align:left}
+.side h1{font-size:clamp(34px,3.6vw,52px);line-height:1.02;text-wrap:balance}
+.lede{text-wrap:pretty}
+.lede{margin:12px 0 0;max-width:420px;font-size:15.5px;line-height:1.5;color:var(--ink2)}
+.box{margin-top:20px;border-radius:26px;padding:16px}
+.in{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.6);border-radius:18px;padding:6px 6px 6px 16px;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(11,31,54,.08)}
+.in input{flex:1;min-width:0;border:0;background:none;outline:none;font:500 12.5px var(--mono);letter-spacing:-.01em;color:var(--ink);height:46px;text-overflow:ellipsis}
+.in input::placeholder{color:rgba(37,65,95,.55)}
+.in .x{border:0;background:none;cursor:pointer;color:var(--mute);font-size:18px;width:36px;height:36px;border-radius:12px;display:none}
+.in.has .x{display:block}
+.sug{margin-top:8px;border-radius:18px;background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(11,31,54,.08),0 18px 36px -22px rgba(11,31,54,.5);max-height:360px;overflow:auto;padding:4px}
+.so{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;cursor:pointer}
+.so:hover,.so[aria-selected=true]{background:rgba(11,31,54,.07)}
+.so:focus-visible{outline:2px solid var(--acc)}
+.sl{width:32px;height:32px;border-radius:50%;overflow:hidden;background:rgba(11,31,54,.12)}.sl img{width:100%;height:100%;object-fit:cover;display:block}
+.st2{min-width:0;font-size:13.5px;line-height:1.3;overflow:hidden}.st2 .ln{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st2 b{font-weight:600}.st2 .nm{color:var(--ink2)}
+.st2 em{display:inline-block;margin-left:6px;font:500 10.5px var(--sans);font-style:normal;color:#b3261e;background:rgba(179,38,30,.1);padding:1px 7px;border-radius:999px}
+.st2 small,.sv small{display:block;font:500 10.5px var(--mono);color:var(--mute)}
+.sv{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.sn{margin:0;padding:12px;font-size:13px;color:var(--ink2)}
+.hint{margin:8px 4px 0;font:500 11px var(--mono);letter-spacing:.06em;color:var(--mute);min-height:14px}
+.hint.bad{color:#b3261e}
+.qs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.qs .lb{grid-column:1/-1;font:500 10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink2);margin:10px 4px 0}
+.qs .lb:first-child{margin-top:4px}
+.q{min-height:44px;padding:8px 14px;border:0;border-radius:14px;cursor:pointer;text-align:left;line-height:1.25;font:500 13.5px var(--sans);color:var(--ink);background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(11,31,54,.08);transition:transform .18s var(--ease),background .18s,color .18s}
+.q:hover{transform:translateY(-1px);background:#fff}
+.q.main{grid-column:1/-1;text-align:center;font-weight:600;background:var(--ink);color:#fff;box-shadow:0 10px 24px -12px rgba(11,31,54,.7)}
+.q:disabled{opacity:.45;cursor:default;transform:none}
+.q:focus-visible,.in input:focus-visible,.tf button:focus-visible,.ly button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.log{display:flex;flex-direction:column;gap:18px;margin-top:16px}
+.turn{display:flex;flex-direction:column;gap:10px}
+.me{align-self:flex-end;max-width:86%;padding:10px 14px;border-radius:18px 18px 6px 18px;background:var(--ink);color:#fff;font-size:14px;line-height:1.4;animation:rise .45s var(--ease) both}
+.me small{display:block;margin-top:3px;font:500 11px var(--mono);color:rgba(255,255,255,.6)}
+.ans{align-self:flex-start;width:100%;border-radius:20px 20px 20px 6px;padding:16px 16px;animation:rise .5s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.ah{display:flex;align-items:center;gap:8px;font:500 10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink2)}
+.ah svg{width:16px;height:16px;color:#0a0f18}
+.say{margin:9px 0 0;font-size:16.5px;line-height:1.45;font-weight:500;letter-spacing:-.01em}
+.say b{font-weight:600}
+.rows{margin-top:12px;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.45)}
+.r{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;padding:10px 12px;font-size:13.5px}
+.r+.r{border-top:1px solid rgba(11,31,54,.07)}
+.r .k{color:var(--ink2)}
+.r .v{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.r .s{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font:500 11px var(--mono);color:var(--mute)}
+.r a,.pf{color:var(--ink);text-decoration:underline;text-decoration-color:rgba(11,31,54,.3);text-underline-offset:3px}
+.r a:hover,.pf:hover{text-decoration-color:var(--acc)}
+.r button.tk{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:rgba(11,31,54,.25);text-underline-offset:3px}
+.nd{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font:500 10.5px var(--mono);background:rgba(11,31,54,.07);color:var(--ink2)}
+.nd i{width:7px;height:7px;border-radius:50%;background:#9aa8b6}
+.nd.ok{background:rgba(15,106,65,.12);color:#0f6a41}.nd.ok i{background:#16a05f}
+.nd.bad{background:rgba(179,38,30,.1);color:#b3261e}.nd.bad i{background:#d6453b}
+.foot{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:500 11px var(--mono);color:var(--mute)}
+.nc{margin-top:10px;font-size:12px;line-height:1.5;color:var(--mute)}
+.err .say{color:#8c1d16}
+.wait{display:inline-flex;gap:5px;margin-top:12px}.wait i{width:7px;height:7px;border-radius:50%;background:var(--ink2);animation:bl 1s infinite}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.25}}
+.quota{margin-top:18px;border-radius:18px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.quota b{color:var(--ink)}
+.bar{flex:1;min-width:120px;height:6px;border-radius:9px;background:rgba(11,31,54,.1);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .5s var(--ease)}
+.quota a{font-weight:600;color:var(--ink);white-space:nowrap}
+.agent{margin-top:10px;font-size:13px;color:var(--ink2)}
+.agent a{color:var(--ink);font-weight:600}
+
+/* the stage: one token at a time */
+.stage{position:sticky;top:86px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.tkbar{border-radius:24px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.tid{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:42px;height:42px;border-radius:50%;flex:none;background:rgba(11,31,54,.12);display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 1px rgba(11,31,54,.1)}
+.logo img{width:100%;height:100%;object-fit:cover}.logo svg{width:28px;height:28px;color:#fff}
+.tn b{display:block;font-size:20px;letter-spacing:-.02em}
+.tn span{display:flex;gap:8px;align-items:center;font:500 11.5px var(--mono);color:var(--mute)}
+.tn button{all:unset;cursor:pointer;color:var(--ink2);font:500 11px var(--mono)}.tn button:hover{color:var(--acc)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-left:auto}
+.st{display:flex;flex-direction:column;gap:2px}.st small{font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}.st b{font-size:15px;font-variant-numeric:tabular-nums}
+.st b.up{color:#0f7a49}.st b.dn{color:#b3261e}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font:600 12px var(--sans);background:rgba(11,31,54,.08);color:var(--ink2)}
+.pill.ok{background:rgba(15,106,65,.14);color:#0f6a41}.pill.no{background:rgba(179,38,30,.1);color:#b3261e}
+.lk{display:flex;gap:6px}.lk a{font:500 12px var(--sans);color:var(--ink);text-decoration:none;height:28px;padding:0 11px;display:inline-flex;align-items:center;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(11,31,54,.08)}
+.lk a:hover{background:#fff}
+.chart{border-radius:24px;padding:12px 12px 10px;position:relative}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:2px 4px 10px}
+.tf,.ly{display:flex;flex-wrap:wrap;gap:4px}
+.tf button,.ly button{height:30px;padding:0 11px;border:0;border-radius:999px;cursor:pointer;font:500 12px var(--sans);color:var(--ink2);background:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(11,31,54,.07);display:inline-flex;align-items:center;gap:6px}
+.tf button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+.ly button[aria-pressed=false]{opacity:.45}
+.ly i{width:10px;height:10px;display:inline-block}
+.ohlc{font:500 11px var(--mono);color:var(--mute);min-height:14px;padding:0 6px 6px}
+.cv{position:relative;height:clamp(320px,52vh,520px);border-radius:16px;background:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(11,31,54,.06);overflow:hidden}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:14px;color:var(--ink2);pointer-events:none}
+.tip{position:absolute;z-index:3;pointer-events:none;min-width:190px;max-width:260px;padding:10px 12px;border-radius:14px;background:rgba(10,15,24,.92);color:#fff;font-size:12.5px;line-height:1.45;box-shadow:0 14px 30px -14px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
+.tip b{font-size:13px}.tip small{display:block;color:rgba(255,255,255,.6);font:500 10.5px var(--mono);margin-top:3px}
+.tip.on{opacity:1}
+.below{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px}
+.card{border-radius:22px;padding:14px 16px;min-width:0}
+.card h3{margin:0 0 10px;font:500 10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink2);display:flex;justify-content:space-between;gap:10px}
+.card h3 a{color:var(--ink2);letter-spacing:0;text-transform:none;font-size:11px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:13.5px}.kv span{color:var(--ink2)}.kv b{text-align:right;font-variant-numeric:tabular-nums}
+.acts{max-height:300px;overflow:auto;margin:0 -6px;padding:0 6px}
+.act{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:8px 0;font-size:13px}
+.act+.act{border-top:1px solid rgba(11,31,54,.07)}
+.act .dot{display:flex;grid-row:span 2}.bd{flex:none;display:block}
+.act .w{font-weight:600}.act .a{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.act .m{grid-column:2/-1;display:flex;justify-content:space-between;gap:8px;font:500 10.5px var(--mono);color:var(--mute)}
+.act .m a{color:var(--ink2)}
+.note{font-size:12px;line-height:1.5;color:var(--mute);margin-top:8px}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(11,31,54,.06),rgba(11,31,54,.12),rgba(11,31,54,.06));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@media (max-width:1100px){main{grid-template-columns:1fr}.stage{position:static}.side .lede{max-width:none}}
+@media (max-width:760px){.say{font-size:15.5px}.me{max-width:92%}.box{padding:13px;border-radius:22px}.below{grid-template-columns:1fr}.stats{margin-left:0}.cv{height:340px}.tkbar{padding:12px 14px}}
+@media (prefers-reduced-motion:reduce){.me,.ans,.skel{animation:none}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="sun"></i><i class="cool"></i></div>
+<div class="page">
+  <header class="top">
+    <a class="pb gl" href="/" aria-label="Oxva home"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg>Oxva</a>
+    <nav class="cap gl" aria-label="Main" id="cap"><span class="hl" aria-hidden="true"></span>
+      <a class="ic" href="/" aria-label="Oxva home"><svg viewBox="0 0 100 100" data-mark></svg></a>
+      <a href="/#how">How it works</a>
+      <a href="/docs">Docs</a>
+      <a href="/checks">Checks</a>
+      <a href="/ask" aria-current="page">Ask</a>
+      <a class="go" href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener">Run a node</a>
+    </nav>
+    <div class="rt"><a class="dash gl" href="/app">Dashboard</a><button class="mb gl" id="mb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div>
+  </header>
+  <nav class="sheet gl" id="sheet" aria-label="Menu">
+    <a href="/#how">How it works</a><a href="/docs">Docs</a><a href="/checks">Checks</a><a href="/ask" aria-current="page">Ask</a>
+    <a class="go" href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener">Run a node</a>
+  </nav>
+
+  <main>
+    <div class="side">
+      <p class="kick">Ask Oxva · Robinhood Chain</p>
+      <h1>Ask about any token.</h1>
+      <p class="lede">Burns, locks, the dev's buys and sells, dex paid. Every answer comes with its proof.</p>
+
+      <section class="box gl" aria-label="Ask">
+        <label class="in" id="inw"><input id="addr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Token name, ticker or address · 0x…" aria-label="Token name, ticker or address" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"><button class="x" id="clr" type="button" aria-label="Clear">×</button></label>
+        <div class="sug" id="sug" role="listbox" aria-label="Matching tokens" hidden></div>
+        <p class="hint" id="hint"></p>
+        <div class="qs" role="group" aria-label="Questions about this token">
+          <p class="lb">About this token</p>
+          <button class="q main" data-q="full" type="button" disabled>Full check</button>
+          <button class="q" data-q="dev" type="button" disabled>Did the dev sell?</button>
+          <button class="q" data-q="burn" type="button" disabled>Was any of it burned?</button>
+          <button class="q" data-q="liq" type="button" disabled>Is the liquidity locked?</button>
+          <button class="q" data-q="dex" type="button" disabled>Is it dex paid?</button>
+          <button class="q" data-q="unlock" type="button" disabled>When is the next unlock?</button>
+          <p class="lb">Across Robinhood Chain</p>
+          <button class="q" data-q="burns" type="button">Biggest burns today</button>
+          <button class="q" data-q="unlocks" type="button">Unlocks this week</button>
+        </div>
+      </section>
+
+      <div class="log" id="log" aria-live="polite"></div>
+
+      <section class="quota gl" id="quota" hidden></section>
+      <p class="agent">Building an AI agent? It can ask the same questions: <a href="/docs#agents">connect it to Oxva</a>.</p>
+    </div>
+
+    <div class="stage" id="stage" aria-label="Token chart">
+      <section class="tkbar gl" id="tkbar">
+        <div class="tid"><span class="logo" id="tlogo"></span>
+          <div class="tn"><b id="tsym">$OXVA</b><span><span id="taddr"></span><button type="button" id="tcopy">copy</button></span></div></div>
+        <div class="stats" id="tstats"></div>
+      </section>
+
+      <section class="chart gl">
+        <div class="ctl">
+          <div class="tf" id="tf" role="group" aria-label="Candle size">
+            <button type="button" data-tf="15m" aria-pressed="false">15m</button><button type="button" data-tf="1h" aria-pressed="false">1H</button><button type="button" data-tf="4h" aria-pressed="false">4H</button><button type="button" data-tf="1d" aria-pressed="false">1D</button>
+          </div>
+          <div class="ly" id="ly" role="group" aria-label="Show on the chart"></div>
+        </div>
+        <div class="ohlc" id="ohlc"></div>
+        <div class="cv" id="cv"><canvas id="cnv"></canvas><div class="cmsg" id="cmsg"></div><div class="tip" id="tip" role="tooltip"></div></div>
+      </section>
+
+      <div class="below">
+        <section class="card gl" id="devcard"><h3>Dev wallet</h3><div class="skel"></div></section>
+        <section class="card gl" id="actcard"><h3>Dev moves</h3><div class="skel"></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const DOTS = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; return [50 + 31 * Math.cos(a), 50 + 31 * Math.sin(a)]; });
+const mark = DOTS.map(([x, y]) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="6.2" fill="currentColor"/>`).join("") + '<circle cx="50" cy="50" r="12" fill="#ff6a2b"/>';
+document.querySelectorAll("svg[data-mark]").forEach((s) => (s.innerHTML = mark));
+
+const cap = $("cap"), hl = cap.querySelector(".hl");
+cap.querySelectorAll("a:not(.go)").forEach((a) => a.addEventListener("pointerenter", () => {
+  const r = a.getBoundingClientRect(), c = cap.getBoundingClientRect();
+  hl.style.width = r.width + "px"; hl.style.transform = `translateX(${r.left - c.left}px)`; hl.style.opacity = 1;
+}));
+cap.addEventListener("pointerleave", () => (hl.style.opacity = 0));
+const mb = $("mb"), sheet = $("sheet");
+mb.onclick = () => { const on = !sheet.classList.contains("open"); sheet.classList.toggle("open", on); mb.setAttribute("aria-expanded", String(on)); };
+
+
+// ---------------------------------------------------------------- asking: the same tools an AI agent calls at /mcp
+let seq = 0;
+async function call(name, args = {}) {
+  const r = await fetch("/mcp", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin",
+    body: JSON.stringify({ jsonrpc: "2.0", id: ++seq, method: "tools/call", params: { name, arguments: args } }) });
+  const d = await r.json().catch(() => null);
+  if (!d) throw new Error("Oxva did not answer. Try again in a moment.");
+  if (d.error) throw new Error(d.error.message);
+  const t = d.result?.content?.[0]?.text ?? "";
+  if (d.result?.isError) throw new Error(t);
+  return d.result.structuredContent ?? JSON.parse(t);
+}
+// a token's check is kept for a minute, so asking a second question about it costs nothing (a "reading" answer is not kept)
+const cache = new Map();
+async function check(addr) {
+  const c = cache.get(addr);
+  if (c && Date.now() - c.at < 60000) return c.v;
+  const v = await call("token_check", { address: addr });
+  if (v.history?.status !== "reading") cache.set(addr, { at: Date.now(), v });
+  return v;
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+const num = (n) => n == null ? "an unknown amount" : n >= 1e9 ? (n / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B" : n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : (+n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const usd = (n) => n == null ? "–" : "$" + (n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : (+n).toFixed(n < 10 ? 2 : 0));
+const SUB = "₀₁₂₃₄₅₆₇₈₉";
+function price(p) {
+  if (p == null || !isFinite(p)) return "–";
+  if (p >= 1) return "$" + p.toLocaleString("en-US", { maximumFractionDigits: p >= 100 ? 2 : 4 });
+  const z = Math.max(0, -Math.floor(Math.log10(p)) - 1), d = (p * 10 ** (z + 3)).toFixed(0).replace(/0+$/, "") || "0";
+  return z >= 4 ? "$0.0" + String(z).split("").map((c) => SUB[c]).join("") + d : "$" + p.toFixed(z + 3).replace(/0+$/, "");
+}
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+function when(sec) {
+  const d = sec - Date.now() / 1000, a = Math.abs(d), f = a < 3600 ? plural(Math.max(1, Math.round(a / 60)), "minute") : a < 172800 ? plural(Math.round(a / 3600), "hour") : plural(Math.round(a / 86400), "day");
+  return d > 0 ? "in " + f : f + " ago";
+}
+const date = (sec) => new Date(sec * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const day = (sec) => new Date(sec * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const SCAN = "https://robinhoodchain.blockscout.com";
+function nodes(n) {
+  if (!n) return `<span class="nd"><i></i>Read from chain</span>`;
+  if (n.status === "agreed") return `<span class="nd ok"><i></i>Agreed by ${n.agreed} nodes</span>`;
+  if (n.status === "different" || n.status === "disputed") return `<span class="nd bad"><i></i>Nodes see a difference</span>`;
+  return `<span class="nd"><i></i>Waiting for nodes${n.answered ? ` · ${n.answered} answered` : ""}</span>`;
+}
+function nodesSum(s) {
+  const n = s.nodes || {}, parts = [];
+  if (n.agreed) parts.push(`<span class="nd ok"><i></i>${n.agreed} agreed</span>`);
+  if (n.waiting) parts.push(`<span class="nd"><i></i>${n.waiting} waiting</span>`);
+  if (n.different) parts.push(`<span class="nd bad"><i></i>${n.different} differ</span>`);
+  return parts.join(" ");
+}
+const KIND = { lock: "Token lock", lp: "Liquidity lock", vest: "Vesting", burn: "Burn" };
+function row(r) {
+  const v = r.kind === "burn" ? num(r.amount) : r.kind === "lp" ? (r.state === "locked forever" ? "Forever" : when(r.unlock)) : num(r.amount);
+  const st = r.kind === "burn" ? date(r.time) : r.state === "locked forever" ? "locked forever" : `${r.state} · unlocks ${date(r.unlock)}`;
+  return `<div class="r"><span class="k">${KIND[r.kind] || r.kind}${r.kind === "lp" && r.symbol1 ? ` · ${esc(r.symbol)}/${esc(r.symbol1)}` : ""}</span><span class="v">${esc(v)}</span>
+    <span class="s">${esc(st)} ${nodes(r.nodes)} <a href="${esc(r.proof)}" target="_blank" rel="noopener">proof ↗</a></span></div>`;
+}
+const head = (t) => `<div class="ah"><svg viewBox="0 0 100 100" aria-hidden="true">${mark}</svg>${t}</div>`;
+const NOT = (c) => `<p class="nc">Not checked here: ${c.notChecked.join(", ")}.</p>`;
+const reading = (c) => c.history?.status === "reading" ? `<p class="nc">Still reading this token's full history from the chain. This answer updates by itself when the dev's moves and all-time burns are in.</p>` : "";
+const pct = (v, sup) => sup ? ` · ${(100 * v / sup).toFixed(v / sup < 0.001 ? 4 : 2)}% of supply` : "";
+const VERB = { buy: "Bought", sell: "Sold", burn: "Burned", transfer: "Sent", received: "Received", lock: "Locked", vest: "Vested", "liquidity added": "Added liquidity", "liquidity removed": "Removed liquidity", created: "Made the token", tsold: "Sent, then sold" };
+function evRow(e) {
+  const cp = e.counterparty ? (e.kind === "received" ? "from " : e.kind === "buy" || e.kind === "sell" || e.kind.startsWith("liquidity") ? "via " : "to ") + short(e.counterparty) : "";
+  const got = (e.got || []).filter((g) => g.amount).map((g) => `${g.amount > 0 ? "got" : "paid"} ${num(Math.abs(g.amount))} ${esc(g.symbol || "")}`).join(", ");
+  return `<div class="r"><span class="k">${VERB[e.kind] || e.kind}</span><span class="v">${esc(num(e.amount))}</span><span class="s">${esc(date(e.time))}${cp ? " · " + esc(cp) : ""}${got ? " · " + got : ""} <a href="${esc(e.proof)}" target="_blank" rel="noopener">tx ↗</a></span></div>`;
+}
+
+// one answer per question, written as sentences
+const Q = {
+  full: ["Full check", (c, s, name) => {
+    const L = s.lockedNow, P = s.liquidityLockedNow, V = s.vesting, H = s.burnedViaHoodlock, D = s.burnedToDeadAddress, Z = s.burnedToZeroAddress, n = s.nextUnlock, dv = c.dev, dx = c.dexPaid;
+    const rows = [
+      ["Dex paid", dx?.paid === true ? "Yes · DexScreener" : dx?.paid === false ? "No" : "Unknown"],
+      ["Burned to 0x…dEaD", D.burns ? `${D.amount == null ? plural(D.burns, "burn") : num(D.amount)}${D.allTime ? " · all time" : ` · ${D.keptDays} days`}` : "None"],
+      ...(Z && Z.burns ? [["Burned to the zero address", num(Z.amount)]] : []),
+      ["Burned via HoodLock", H.records ? num(H.amount) : "None"],
+      ["Liquidity locked", P.records ? `${plural(P.records, "lock")}${P.forever ? ` · ${P.forever} forever` : ""}` : "None found"],
+      ["Tokens locked now", L.records ? `${num(L.amount)} · ${plural(L.records, "lock")}` : "None"],
+      ["Vesting", V.schedules ? `${num(V.amount)} · ${plural(V.schedules, "schedule")}` : "None"],
+      ["Next unlock", n ? `${when(n.at)}` : "None coming"],
+      ...(dv ? [["Dev holds now", `${num(dv.holdsNow)}${dv.holdsPct != null ? ` · ${dv.holdsPct}%` : ""}`], ["Dev sold", dv.sold.times ? `${plural(dv.sold.times, "time")} · ${num(dv.sold.amount)}` : "Never"]] : []),
+    ].map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join("");
+    const say = c.found ? `Here is what Robinhood Chain shows for <b>${name}</b>${c.created ? `, made ${esc(day(c.created.time))}` : ""}.` : `<b>Nothing on record</b> for this address: no locks, no burns, no mint found.`;
+    return { say, html: `<div class="rows">${rows}</div>`, foot: nodesSum(s), note: reading(c) };
+  }],
+  dev: ["Did the dev sell?", (c, s, name) => {
+    const dv = c.dev;
+    if (!dv) return { say: c.history?.status === "reading" ? `<b>Still reading</b> ${name}'s history from the chain. This answer updates by itself in a moment.` : `<b>No dev found</b> for ${name}: no mint of this token was found on Robinhood Chain.`, rows: [] };
+    const bits = [];
+    bits.push(dv.sold.times ? `<b>Yes, ${plural(dv.sold.times, "time")}</b>: ${num(dv.sold.amount)} ${name} sold` : `<b>No sale found.</b>`);
+    const rest = [];
+    if (dv.bought.times) rest.push(`bought ${num(dv.bought.amount)}`);
+    if (dv.burned) rest.push(`burned ${num(dv.burned)}`);
+    if (dv.locked) rest.push(`locked ${num(dv.locked)}`);
+    if (dv.sentToOthers.times) rest.push(`sent ${num(dv.sentToOthers.amount)} to ${plural(new Set(dv.events.filter((e) => e.kind === "transfer").map((e) => e.counterparty)).size, "address")}`);
+    const say = `${bits[0]} The dev wallet <a class="pf" href="${SCAN}/address/${esc(dv.address)}" target="_blank" rel="noopener">${short(dv.address)}</a>${rest.length ? " also " + rest.join(", ") : ""}, and holds <b>${num(dv.holdsNow)}</b>${dv.holdsPct != null ? ` (${dv.holdsPct}%)` : ""} now.`;
+    const ev = dv.events.filter((e) => e.kind !== "received" || e.amount > 0).slice(0, 8).map(evRow).join("");
+    return { say, extra: ev, note: (c.history?.notes || []).length ? `<p class="nc">${esc(c.history.notes.join(". "))}.</p>` : "" };
+  }],
+  burn: ["Was any of it burned?", (c, s, name) => {
+    const H = s.burnedViaHoodlock, D = s.burnedToDeadAddress, Z = s.burnedToZeroAddress, rows = c.records.filter((r) => r.kind === "burn");
+    const bits = [];
+    if (D.burns) bits.push(`<b>${D.amount == null ? plural(D.burns, "burn") : num(D.amount)}</b> sent to the dead address${D.allTime ? (D.since ? ` since ${esc(day(D.since))}` : "") : ` in the last ${D.keptDays} days`}`);
+    if (Z && Z.burns) bits.push(`<b>${num(Z.amount)}</b> sent to the zero address`);
+    if (H.records) bits.push(`<b>${num(H.amount)}</b> burned through HoodLock`);
+    const say = bits.length ? `<b>Yes.</b> ${name}: ${bits.join(", ")}.` : `<b>No burns found</b> for ${name}${D.allTime ? " since it was made" : ` in the last ${D.keptDays} days`}.`;
+    const byTx = new Map((c.deadBurns || []).map((b) => [b.tx, b.nodes]));
+    const list = (c.allBurns || c.deadBurns || []).slice(0, 8).map((b) => `<div class="r"><span class="k">To ${b.to === "zero" ? "0x0…0000" : "0x…dEaD"}${b.sender ? " · from " + short(b.sender) : ""}</span><span class="v">${esc(num(b.amount))}</span><span class="s">${esc(date(b.time))} ${nodes(byTx.get(b.tx) || b.nodes)} <a href="${esc(b.proof)}" target="_blank" rel="noopener">proof ↗</a></span></div>`);
+    return { say, rows, extra: list.join(""), note: reading(c) };
+  }],
+  liq: ["Is the liquidity locked?", (c, s, name) => {
+    const lp = c.records.filter((r) => r.kind === "lp" && (r.state === "locked" || r.state === "locked forever"));
+    const L = s.liquidityLockedNow;
+    const say = L.records ? `<b>Yes.</b> ${name} has ${plural(L.records, "liquidity lock")} on HoodLock${L.forever ? `, ${L.forever === L.records ? (L.records === 1 ? "locked" : "all locked") : L.forever + " of them locked"} forever` : ""}.`
+      : `<b>No liquidity lock found</b> for ${name} on HoodLock.`;
+    const dv = c.dev;
+    const extra = dv && (dv.liquidity.added || dv.liquidity.removed) ? `<p class="nc">The dev added ${num(dv.liquidity.added)} and removed ${num(dv.liquidity.removed)} ${name} of liquidity.</p>` : "";
+    return { say, rows: lp, note: (L.records ? "" : `<p class="nc">Locks on other lockers aren't checked here.</p>`) + extra };
+  }],
+  dex: ["Is it dex paid?", (c, s, name) => {
+    const d = c.dexPaid || {};
+    const prof = (d.orders || []).find((o) => o.type === "tokenProfile");
+    const say = d.paid === true ? `<b>Yes.</b> ${name} has a paid token profile on DexScreener${prof?.paidAt ? `, paid ${esc(day(prof.paidAt))}` : ""}, status ${esc(prof?.status || "approved")}.`
+      : d.paid === false ? `<b>No.</b> DexScreener shows no paid token profile for ${name}${prof ? ` (an order is ${esc(prof.status)})` : ""}.` : `<b>Unknown.</b> ${esc(d.error || "DexScreener did not answer.")}`;
+    const p = d.topPair;
+    const rows = [["Boosts", d.boosts ? String(d.boosts) : "None"], ...(p ? [["Biggest pair", `${p.dex} · ${usd(p.liquidityUsd)} liquidity`], ["Price", price(p.priceUsd)]] : [])]
+      .map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join("");
+    return { say, html: `<div class="rows">${rows}</div>` + (p?.url ? `<p class="nc"><a class="pf" href="${esc(p.url)}" target="_blank" rel="noopener">Open on DexScreener ↗</a></p>` : "") };
+  }],
+  unlock: ["When is the next unlock?", (c, s, name) => {
+    const n = s.nextUnlock;
+    if (!n) return { say: `<b>No unlock coming.</b> ${name} has no active lock or vesting on HoodLock that ends${s.lockedNow.forever || s.liquidityLockedNow.forever ? " (forever locks never unlock)" : ""}.`, rows: [] };
+    const r = c.records.find((x) => x.id === n.id && x.kind === n.kind);
+    const what = n.kind === "lp" ? "a liquidity lock" : n.kind === "vest" ? "a vesting schedule" : "a token lock";
+    return { say: `<b>${when(n.at).replace(/^in /, "In ")}</b> (${date(n.at)}): ${what}${r && r.amount != null && n.kind !== "lp" ? ` of <b>${num(r.amount)}</b> ${name}` : ` for ${name}`} ends.`, rows: r ? [r] : [] };
+  }],
+};
+
+const log = $("log"), addr = $("addr"), hint = $("hint"), inw = $("inw");
+const qbtn = [...document.querySelectorAll(".q")];
+const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const PER_TOKEN = ["full", "dev", "burn", "liq", "dex", "unlock"];
+function valid() {
+  const v = addr.value.trim(), ok = ADDR.test(v);
+  inw.classList.toggle("has", !!v);
+  // an address-looking entry that is not complete gets a hint; anything else is a name or ticker to search
+  const partial = /^0x/i.test(v) && !ok;
+  hint.textContent = partial ? "A token address is 0x followed by 40 letters and numbers." : "";
+  hint.classList.toggle("bad", partial);
+  if (ok || !v || partial) closeSug(); else search(v);
+  qbtn.forEach((b) => { if (PER_TOKEN.includes(b.dataset.q)) b.disabled = !ok; });
+  if (ok && v.toLowerCase() !== S.token) show(v.toLowerCase());
+  return ok ? v.toLowerCase() : null;
+}
+addr.addEventListener("input", valid);
+addr.addEventListener("keydown", (e) => {
+  if (!sug.hidden && ["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); move(e.key === "ArrowDown" ? 1 : -1); return; }
+  if (e.key === "Escape") { closeSug(); return; }
+  if (e.key === "Enter") { if (!sug.hidden && found.length) { e.preventDefault(); pick(found[Math.max(0, cur)]); return; } if (valid()) ask("full"); }
+});
+
+// ---------------------------------------------------------------- search by name or ticker: DexScreener and GeckoTerminal, in this browser
+const sug = $("sug");
+let found = [], cur = -1, sq = 0, stimer = null;
+const scache = new Map();
+function closeSug() { clearTimeout(stimer); sq++; sug.hidden = true; sug.innerHTML = ""; found = []; cur = -1; addr.setAttribute("aria-expanded", "false"); }
+function search(v) {
+  clearTimeout(stimer);
+  if (v.length < 2) { closeSug(); return; }
+  const my = ++sq;
+  stimer = setTimeout(async () => {
+    sug.hidden = false; addr.setAttribute("aria-expanded", "true");
+    if (!found.length) sug.innerHTML = `<p class="sn">Searching Robinhood Chain…</p>`;
+    const key = v.toLowerCase();
+    let list = scache.get(key);
+    if (!list) {
+      const [ds, gk] = await Promise.allSettled([
+        fetch("https://api.dexscreener.com/latest/dex/search?q=" + encodeURIComponent(v)).then((r) => r.ok ? r.json() : null),
+        gt(`https://api.geckoterminal.com/api/v2/search/pools?query=${encodeURIComponent(v)}&network=robinhood&include=base_token`),
+      ]);
+      const by = new Map();
+      const add = (t) => {
+        if (!t.address || !ADDR.test(t.address)) return;
+        const a = t.address.toLowerCase(), o = by.get(a) || { address: a, liq: 0 };
+        o.symbol ||= t.symbol; o.name ||= t.name; o.image ||= t.image; o.liq = Math.max(o.liq, t.liq || 0); by.set(a, o);
+      };
+      for (const p of ds.value?.pairs || []) if (p.chainId === "robinhood") add({ address: p.baseToken?.address, symbol: p.baseToken?.symbol, name: p.baseToken?.name, image: p.info?.imageUrl, liq: p.liquidity?.usd });
+      const inc = new Map((gk.value?.included || []).map((x) => [x.id, x.attributes]));
+      for (const p of gk.value?.data || []) {
+        const b = inc.get(p.relationships?.base_token?.data?.id) || {};
+        add({ address: b.address, symbol: b.symbol, name: b.name, image: b.image_url && !/missing/i.test(b.image_url) ? b.image_url : null, liq: +p.attributes?.reserve_in_usd || 0 });
+      }
+      // a ticker or name that matches what was typed comes before one that only matched through its pair
+      const q = key.replace(/^\$/, "");
+      const score = (t) => (String(t.symbol || "").toLowerCase() === q ? 2 : 0) + (String(t.name || "").toLowerCase().includes(q) || String(t.symbol || "").toLowerCase().includes(q) ? 1 : 0);
+      list = [...by.values()].filter((t) => score(t) > 0 && String(t.symbol || "").length <= 16 && String(t.name || "").length <= 40).sort((a, b) => score(b) - score(a) || b.liq - a.liq).slice(0, 8);
+      scache.set(key, list);
+    }
+    if (my !== sq) return;
+    found = list; cur = -1;
+    const same = {}; for (const t of list) { const k = String(t.symbol || "").toUpperCase(); same[k] = (same[k] || 0) + 1; }
+    sug.innerHTML = list.length ? list.map((t, i) => `<button type="button" role="option" class="so" data-i="${i}" aria-selected="false">
+      <span class="sl">${t.image ? `<img src="${esc(t.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
+      <span class="st2"><span class="ln"><b>${esc(t.symbol || "?")}</b> <span class="nm">${esc(t.name || "")}</span></span>${same[String(t.symbol || "").toUpperCase()] > 1 ? `<em>same ticker · check the address</em>` : ""}<small>${short(t.address)}</small></span>
+      <span class="sv">${t.liq ? usd(t.liq) : "–"}<small>liquidity</small></span></button>`).join("")
+      : `<p class="sn">No Robinhood Chain token called “${esc(v)}”. Try the ticker or paste the address.</p>`;
+  }, 280);
+}
+function move(d) {
+  if (!found.length) return;
+  cur = (cur + d + found.length) % found.length;
+  sug.querySelectorAll(".so").forEach((b, i) => { b.setAttribute("aria-selected", String(i === cur)); if (i === cur) b.scrollIntoView({ block: "nearest" }); });
+}
+function pick(t) { if (!t) return; closeSug(); addr.value = t.address; valid(); addr.blur(); }
+sug.addEventListener("mousedown", (e) => e.preventDefault());
+sug.addEventListener("click", (e) => { const b = e.target.closest(".so"); if (b) pick(found[+b.dataset.i]); });
+addr.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== addr) closeSug(); }, 150));
+addr.addEventListener("focus", () => { const v = addr.value.trim(); if (v && !ADDR.test(v) && !/^0x/i.test(v)) search(v); });
+$("clr").onclick = () => { addr.value = ""; valid(); addr.focus(); };
+
+// newest question first: each question and its answer go in one group at the top, right under the buttons
+let turn = null;
+function bubble(text, sub) {
+  // only the latest question stays: a new one replaces the old answer
+  log.innerHTML = ""; turn = document.createElement("div"); turn.className = "turn"; log.append(turn);
+  const d = document.createElement("div"); d.className = "me"; d.innerHTML = esc(text) + (sub ? `<small>${esc(sub)}</small>` : ""); turn.append(d);
+}
+function card() {
+  const d = document.createElement("div"); d.className = "ans gl"; d.innerHTML = head("Oxva") + `<div class="wait" aria-label="Reading the chain"><i></i><i></i><i></i></div>`; turn.append(d);
+  turn.scrollIntoView({ behavior: "smooth", block: "nearest" }); return d;
+}
+let busy = false;
+async function ask(q) {
+  if (busy) return; busy = true;
+  const a = valid();
+  try {
+    if (q === "burns") {
+      bubble("Biggest burns today"); const d = card();
+      try {
+        const r = await call("recent_burns", { hours: 24, limit: 50 });
+        const top = r.burns.filter((b) => b.amount).sort((x, y) => y.amount - x.amount).slice(0, 6);
+        d.innerHTML = head("Oxva · burns to 0x…dEaD") + `<p class="say">${top.length ? `The biggest burns to the dead address on Robinhood Chain in the <b>last 24 hours</b>:` : "<b>No burns</b> to the dead address in the last 24 hours."}</p>`
+          + (top.length ? `<div class="rows">${top.map((b) => `<div class="r"><span class="k"><button class="tk" type="button" data-t="${esc(b.token)}">${esc(b.symbol || short(b.token))}</button></span><span class="v">${esc(num(b.amount))}</span><span class="s">${esc(when(b.time))} ${nodes(b.nodes)} <a href="${esc(b.proof)}" target="_blank" rel="noopener">proof ↗</a></span></div>`).join("")}</div><p class="nc">Tap a token to see its chart.</p>` : "");
+      } catch (e) { fail(d, e); }
+    } else if (q === "unlocks") {
+      bubble("Unlocks this week"); const d = card();
+      try {
+        const r = await call("upcoming_unlocks", { days: 7, limit: 8 });
+        d.innerHTML = head("Oxva · HoodLock") + `<p class="say">${r.count ? `The next HoodLock unlocks in the <b>coming 7 days</b>:` : "<b>No HoodLock unlocks</b> in the next 7 days."}</p>`
+          + (r.unlocks.length ? `<div class="rows">${r.unlocks.map((u) => `<div class="r"><span class="k"><button class="tk" type="button" data-t="${esc(u.token)}">${esc(u.symbol || short(u.token))}</button> · ${KIND[u.kind] || u.kind}</span><span class="v">${esc(when(u.unlock))}</span><span class="s">${u.amount != null && u.kind !== "lp" ? esc(num(u.amount)) + " · " : ""}${esc(date(u.unlock))} ${nodes(u.nodes)} <a href="${esc(u.proof)}" target="_blank" rel="noopener">proof ↗</a></span></div>`).join("")}</div>` : "");
+      } catch (e) { fail(d, e); }
+    } else if (a && Q[q]) {
+      bubble(Q[q][0], short(a)); const d = card();
+      show(a);
+      try {
+        const mine = turn;
+        const paint = (c) => {
+          const s = c.summary, name = c.symbol ? esc(c.symbol) : short(a), o = Q[q][1](c, s, name);
+          d.innerHTML = head(`Oxva · ${c.symbol ? esc(c.symbol) + " · " : ""}${short(a)}`) + `<p class="say">${o.say}</p>`
+            + (o.html || ((o.rows?.length || o.extra) ? `<div class="rows">${(o.rows || []).slice(0, 8).map(row).join("")}${o.extra || ""}</div>` : ""))
+            + (o.foot ? `<div class="foot">Nodes: ${o.foot}</div>` : "") + (o.note || "") + (q === "full" ? NOT(c) : "");
+        };
+        const c = await check(a); paint(c);
+        // still reading the history: wait for the chart panel's free read to finish, then answer again once, in place
+        if (c.history?.status === "reading") (async () => {
+          for (let n = 0; n < 45 && turn === mine; n++) {
+            await new Promise((r) => setTimeout(r, 4000));
+            if (S.token === a && S.intel) { try { paint(await check(a)); quota(); } catch {} return; }
+          }
+        })();
+      } catch (e) { fail(d, e); }
+    }
+  } finally { busy = false; quota(); }
+}
+function fail(d, e) { d.classList.add("err"); d.innerHTML = head("Oxva") + `<p class="say">${esc(e.message)}</p>`; }
+qbtn.forEach((b) => (b.onclick = () => ask(b.dataset.q)));
+log.addEventListener("click", (e) => { const b = e.target.closest("button.tk"); if (b) { addr.value = b.dataset.t; valid(); $("stage").scrollIntoView({ behavior: "smooth", block: "start" }); } });
+
+// how many questions are left today; my_access itself is free
+async function quota() {
+  try {
+    const m = await call("my_access"), q = $("quota"), left = Math.max(0, m.perDay - m.usedToday);
+    const next = m.tiers.find((t) => t.perDay > m.perDay && t.hold);
+    q.innerHTML = `<span><b>${left.toLocaleString("en-US")}</b> of ${m.perDay.toLocaleString("en-US")} questions left today · ${esc(m.tier)}</span><span class="bar"><i style="width:${100 * left / m.perDay}%"></i></span>`
+      + (m.oxva ? (next ? `<a href="/app#agents">Hold ${next.hold.toLocaleString("en-US")} $OXVA for ${next.perDay.toLocaleString("en-US")} a day</a>` : "")
+        : `<a href="/app#agents">Connect a wallet holding $OXVA to ask more</a>`);
+    q.hidden = false;
+  } catch {}
+}
+
+// ---------------------------------------------------------------- the stage: one token's chart with every dev move on it
+// Candles come straight from GeckoTerminal in this browser; the moves come from Oxva (/api/intel, free, not counted).
+const OXVA = "0x0eefdb0dfb3a0baac5303aaad2225b8f0153da6d";
+const GT = "https://api.geckoterminal.com/api/v2/networks/robinhood";
+const TF = { "15m": ["minute", 15, 900], "1h": ["hour", 1, 3600], "4h": ["hour", 4, 14400], "1d": ["day", 1, 86400] };
+const FIRE = "M12 2.5c.6 3.2 4.6 5.3 4.6 10.1a4.6 4.6 0 0 1-9.2 0c0-2.3 1.1-3.9 2.3-5 .2 1.8 1 2.9 2 3.3-.5-3.3.3-6 .3-8.4z";
+const GLYPH = {
+  buy: { text: "B" }, sell: { text: "S" }, tsold: { text: "TS" },
+  burn: { fill: FIRE }, otherburn: { fill: FIRE },
+  transfer: { stroke: "M5 9h12.5M14.5 6l3 3-3 3M19 15H6.5M9.5 12l-3 3 3 3" }, received: { stroke: "M5 9h12.5M14.5 6l3 3-3 3M19 15H6.5M9.5 12l-3 3 3 3" },
+  lock: { fill: "M6 11h12v9H6z", stroke: "M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" },
+  created: { stroke: "M12 6.5v11M6.5 12h11" },
+};
+["vest", "liquidity added", "liquidity removed"].forEach((k) => (GLYPH[k] = GLYPH.lock));
+const PATHS = {};
+const LAYERS = [
+  { id: "buy", label: "Dev buys", color: "#16a05f", kinds: ["buy"] },
+  { id: "sell", label: "Dev sells", color: "#d6453b", kinds: ["sell"] },
+  { id: "move", label: "Transfers", color: "#2f6fd6", kinds: ["transfer", "received", "tsold"] },
+  { id: "burn", label: "Burns", color: "#ff6a2b", kinds: ["burn", "otherburn"] },
+  { id: "liq", label: "Liquidity", color: "#6b7a89", kinds: ["liquidity added", "liquidity removed"] },
+  { id: "lock", label: "Locks", color: "#7b4fd6", kinds: ["lock", "vest", "created"] },
+];
+const COLOR = {}; LAYERS.forEach((l) => l.kinds.forEach((k) => (COLOR[k] = l.color))); COLOR.tsold = "#d6453b";
+// a transfer to a wallet that later sold: drawn as TS on red
+function relabel(dev) { const sold = new Map((dev?.destinations || []).filter((x) => x.salesSeen).map((x) => [x.address, x]));
+  return (dev?.events || []).map((e) => e.kind === "transfer" && sold.has(e.counterparty) ? { ...e, kind: "tsold", later: sold.get(e.counterparty) } : e); }
+const S = { token: null, intel: null, dex: null, candles: [], tf: null, on: new Set(LAYERS.map((l) => l.id)), hits: [], hover: null, gen: 0, pool: null };
+const tbar = { sym: $("tsym"), addr: $("taddr"), logo: $("tlogo"), stats: $("tstats") };
+const cnv = $("cnv"), cv = $("cv"), cmsg = $("cmsg"), tip = $("tip"), ohlc = $("ohlc");
+
+const LYK = { buy: "buy", sell: "sell", move: "transfer", burn: "burn", liq: "liquidity added", lock: "lock" };
+$("ly").innerHTML = LAYERS.map((l) => `<button type="button" data-l="${l.id}" aria-pressed="true">${badge(LYK[l.id], 15)}${l.label}</button>`).join("");
+$("ly").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const on = !S.on.has(b.dataset.l); on ? S.on.add(b.dataset.l) : S.on.delete(b.dataset.l); b.setAttribute("aria-pressed", String(on)); draw(); };
+$("tf").onclick = (e) => { const b = e.target.closest("button"); if (b) setTf(b.dataset.tf); };
+$("tcopy").onclick = () => { navigator.clipboard?.writeText(S.token); $("tcopy").textContent = "copied"; setTimeout(() => ($("tcopy").textContent = "copy"), 1200); };
+
+const msg = (t) => { cmsg.innerHTML = t ? `<span>${t}</span>` : ""; };
+let gtLeft = Promise.resolve();
+// GeckoTerminal allows a browser about 30 calls a minute: keep them a little apart
+const gt = (u) => (gtLeft = gtLeft.then(() => new Promise((r) => setTimeout(r, 400)))).then(() => fetch(u, { headers: { accept: "application/json" } })).then((r) => r.ok ? r.json() : Promise.reject(new Error("GeckoTerminal " + r.status)));
+
+async function show(t) {
+  if (t === S.token) return;
+  const g = ++S.gen;
+  Object.assign(S, { token: t, intel: null, dex: null, candles: [], pool: null, poolAsked: false, limited: false, tf: null, hits: [], v: null, py: null });
+  tbar.sym.textContent = t === OXVA ? "$OXVA" : short(t); tbar.addr.textContent = short(t);
+  tbar.logo.innerHTML = ""; S.gt = null;
+  // the chart starts from GeckoTerminal at once, without waiting for Oxva's answer
+  gtToken(t, g).then(() => { if (g === S.gen && !S.poolAsked) { S.poolAsked = true; candles(g); } });
+  tbar.stats.innerHTML = `<div class="skel" style="width:220px"></div>`;
+  $("devcard").innerHTML = `<h3>Dev wallet</h3><div class="skel"></div>`; $("actcard").innerHTML = `<h3>Dev moves</h3><div class="skel"></div>`;
+  msg("Loading the chart…"); draw();
+  for (let i = 0; i < 30 && g === S.gen; i++) {
+    let d = null, err = null;
+    try { const r = await fetch("/api/intel/" + t); d = await r.json().catch(() => null); if (!r.ok || !d) err = d?.error || "Oxva did not answer. Try again in a minute."; }
+    catch { err = "Oxva did not answer. Try again in a minute."; }
+    if (g !== S.gen) return;
+    // the chart and the token bar never wait on the dev history: they load even when it cannot be read
+    if (d?.dex) { S.dex = d.dex; header(); }
+    if (!S.poolAsked) { S.poolAsked = true; candles(g); }
+    if (err) { S.limited = true; header(); cards(null, err); break; }
+    if (d.intel?.status === "limited") { S.limited = true; header(); cards(null, d.intel.note); break; }
+    if (d.intel?.status === "reading") { cards(null, "Reading this token's history from the chain. An old token can take a minute or two…", true); await new Promise((r) => setTimeout(r, 8000)); continue; }
+    if (d.intel?.status) { cards(null, d.intel.note || "This token's history could not be read right now."); break; }
+    S.intel = d.intel; header(); cards(d.intel); if (!S.tf && S.pool !== null) pickTf(); draw(); break;
+  }
+}
+
+// GeckoTerminal's own page for the token: its real logo, and price data when DexScreener has no pair for it
+async function gtToken(t, g) {
+  try {
+    const r = await gt(`${GT}/tokens/${t}?include=top_pools`), a = r.data?.attributes || {}, pool = (r.included || [])[0]?.attributes || {};
+    if (g !== S.gen) return;
+    const img = a.image_url && !/missing/i.test(a.image_url) ? a.image_url : null;
+    S.gt = { image: img, symbol: a.symbol || null, priceUsd: +a.price_usd || null, fdvUsd: +a.fdv_usd || null, liquidityUsd: +a.total_reserve_in_usd || null,
+      change24h: pool.price_change_percentage?.h24 != null ? +pool.price_change_percentage.h24 : null, pool: pool.address || null };
+  } catch { if (g === S.gen) S.gt = {}; }
+  if (g === S.gen) header();
+}
+function header() {
+  const d = S.dex?.topPair, G = S.gt || {}, i = S.intel;
+  // DexScreener first, GeckoTerminal for anything it lacks
+  const p = { ...G, ...Object.fromEntries(Object.entries(d || {}).filter(([, v]) => v != null)) };
+  const sym = i?.symbol || p.symbol || (S.token === OXVA ? "OXVA" : null);
+  tbar.sym.textContent = sym ? "$" + sym : short(S.token);
+  const img = d?.image || G.image;
+  if (img && tbar.logo.dataset.src !== img) { tbar.logo.dataset.src = img; tbar.logo.innerHTML = `<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`; }
+  if (!img) { tbar.logo.dataset.src = ""; tbar.logo.innerHTML = ""; }
+  const ch = p?.change24h;
+  const burned = i ? (i.burns.toDeadAddress.amount || 0) + (i.burns.toZeroAddress.amount || 0) : null;
+  const paid = S.dex?.paid === true ? `<span class="pill ok">✓ Dex paid</span>` : S.dex?.paid === false ? `<span class="pill no">Not dex paid</span>` : `<span class="pill">Dex paid: unknown</span>`;
+  tbar.stats.innerHTML = [
+    `<div class="st"><small>Price</small><b>${price(p?.priceUsd)}</b></div>`,
+    `<div class="st"><small>24h</small><b class="${ch > 0 ? "up" : ch < 0 ? "dn" : ""}">${ch == null ? "–" : (ch > 0 ? "+" : "") + ch.toFixed(1) + "%"}</b></div>`,
+    `<div class="st"><small>Liquidity</small><b>${usd(p?.liquidityUsd)}</b></div>`,
+    `<div class="st"><small>FDV</small><b>${usd(p?.fdvUsd)}</b></div>`,
+    `<div class="st"><small>Burned</small><b>${burned == null ? (S.limited ? "—" : "…") : burned ? num(burned) : "None"}</b></div>`,
+    paid,
+    `<div class="lk">${d?.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">DexScreener ↗</a>` : G.pool ? `<a href="https://www.geckoterminal.com/robinhood/pools/${esc(G.pool)}" target="_blank" rel="noopener">GeckoTerminal ↗</a>` : ""}<a href="${SCAN}/token/${esc(S.token)}" target="_blank" rel="noopener">Explorer ↗</a></div>`,
+  ].join("");
+}
+
+function cards(i, note, wait) {
+  if (!i) {
+    const w = wait ? `<div class="wait"><i></i><i></i><i></i></div>` : "";
+    $("devcard").innerHTML = `<h3>Dev wallet</h3><p class="note">${esc(note)}</p>${w}`; $("actcard").innerHTML = `<h3>Dev moves</h3><p class="note">${esc(note)}</p>${w}`; return;
+  }
+  const d = i.dev, sym = i.symbol ? esc(i.symbol) : "";
+  if (!d) { $("devcard").innerHTML = `<h3>Dev wallet</h3><p class="note">No mint of this token was found, so its dev is unknown.</p>`; $("actcard").innerHTML = `<h3>Dev moves</h3><p class="note">Nothing to show.</p>`; return; }
+  const kv = [
+    ["Wallet", `<a class="pf" href="${SCAN}/address/${esc(d.address)}" target="_blank" rel="noopener">${short(d.address)}</a>`],
+    ["Made the token", i.created ? esc(day(i.created.time)) : "–"],
+    ["Holds now", `${num(d.holdsNow)}${d.holdsPct != null ? ` · ${d.holdsPct}%` : ""}`],
+    ["Bought", d.bought.times ? `${num(d.bought.amount)} · ${plural(d.bought.times, "time")}` : "Never"],
+    ["Sold", d.sold.times ? `<span style="color:#b3261e">${num(d.sold.amount)} · ${plural(d.sold.times, "time")}</span>` : "Never"],
+    ["Burned", d.burned ? num(d.burned) : "None"],
+    ["Locked", d.locked ? num(d.locked) : "None"],
+    ["Sent to others", d.sentToOthers.times ? `${num(d.sentToOthers.amount)} · ${plural(d.sentToOthers.times, "time")}` : "None"],
+    ...(d.liquidity.added || d.liquidity.removed ? [["Liquidity", `+${num(d.liquidity.added)} / −${num(d.liquidity.removed)}`]] : []),
+  ].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("");
+  const dest = (d.destinations || []).slice(0, 4).map((x) => `<div class="act"><span class="dot">${badge("transfer", 18)}</span><span class="w"><a class="pf" href="${SCAN}/address/${esc(x.address)}" target="_blank" rel="noopener">${short(x.address)}</a></span><span class="a">${num(x.received)}</span>
+    <span class="m"><span>${x.kind === "wallet" ? (x.holdsNow !== undefined ? `wallet · holds ${num(x.holdsNow)}${x.salesSeen ? ` · <b style="color:#b3261e">sold ${num(x.soldSeen)}</b>` : x.salesChecked ? " · no sale seen" : ""}` : "wallet") : "contract"}</span></span></div>`).join("");
+  $("devcard").innerHTML = `<h3>Dev wallet <a href="${SCAN}/address/${esc(d.address)}" target="_blank" rel="noopener">Explorer ↗</a></h3><div class="kv">${kv}</div>`
+    + (dest ? `<h3 style="margin-top:14px">Where the dev's tokens went</h3>${dest}` : "")
+    + (i.notes?.length ? `<p class="note">${esc(i.notes.join(". "))}.</p>` : "") + `<p class="note">Read from the chain by Oxva ${esc(when(i.readAt))}.</p>`;
+  const acts = relabel(d).map((e) => {
+    const cp = e.counterparty ? (e.kind === "received" ? "from " : ["buy", "sell"].includes(e.kind) || e.kind.startsWith("liquidity") ? "via " : "to ") + short(e.counterparty) : "";
+    return `<div class="act"><span class="dot">${badge(e.kind, 18)}</span><span class="w">${VERB[e.kind] || e.kind}</span><span class="a">${num(e.amount)}</span>
+      <span class="m"><span>${esc(date(e.time))}${cp ? " · " + esc(cp) : ""}${e.later ? ` · <b style="color:#b3261e">that wallet sold ${num(e.later.soldSeen)}</b>` : ""}</span><a href="${esc(e.proof)}" target="_blank" rel="noopener">tx ↗</a></span></div>`;
+  }).join("");
+  $("actcard").innerHTML = `<h3>Dev moves <span>${plural(d.transactions, "transaction")}</span></h3><div class="acts">${acts || `<p class="note">The dev never moved ${sym || "this token"}.</p>`}</div>`;
+}
+
+async function candles(g) {
+  S.pool = S.dex?.topPair?.address || S.gt?.pool || null;
+  if (!S.pool) {
+    try { const r = await gt(`${GT}/tokens/${S.token}/pools?page=1`); S.pool = r.data?.[0]?.attributes?.address || ""; } catch { S.pool = ""; }
+  }
+  if (g !== S.gen) return;
+  if (!S.pool) { msg("No trading pool found for this token, so there is no price chart. Its moves are listed below."); S.candles = []; draw(); return; }
+  pickTf();
+}
+function pickTf() {
+  if (S.tf) return;
+  const born = S.intel?.created?.time || S.dex?.topPair?.createdAt, age = born ? Date.now() / 1000 - born : 30 * 86400;
+  setTf(age < 3 * 86400 ? "15m" : age < 12 * 86400 ? "1h" : age < 48 * 86400 ? "4h" : "1d");
+}
+const ohlcvCache = new Map();
+async function setTf(tf) {
+  S.tf = tf; S.v = null; S.py = null; document.querySelectorAll("#tf button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tf === tf)));
+  if (!S.pool) return;
+  const g = S.gen, [p, a] = TF[tf], key = S.pool + tf;
+  msg(S.candles.length ? "" : "Loading the chart…");
+  try {
+    let list = ohlcvCache.get(key);
+    if (!list || Date.now() - list.at > 60000) {
+      const r = await gt(`${GT}/pools/${S.pool}/ohlcv/${p}?aggregate=${a}&limit=300&currency=usd&token=${S.token}`);
+      list = { at: Date.now(), v: (r.data?.attributes?.ohlcv_list || []).map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v })).sort((x, y) => x.t - y.t) };
+      ohlcvCache.set(key, list);
+    }
+    if (g !== S.gen || S.tf !== tf) return;
+    S.candles = list.v; msg(S.candles.length ? "" : "No trades in this pool yet."); draw();
+  } catch (e) { if (g === S.gen) { msg("The price chart could not load right now (GeckoTerminal is busy). Try another candle size in a moment."); S.candles = []; draw(); } }
+}
+
+// every move to draw: the dev's, plus burns by anyone else
+function marks() {
+  const i = S.intel; if (!i) return [];
+  const out = relabel(i.dev).map((e) => ({ ...e, who: "dev" }));
+  const devTx = new Set(out.map((e) => e.tx));
+  for (const b of i.burns.list) if (!devTx.has(b.tx)) out.push({ kind: "otherburn", amount: b.amount, counterparty: b.sender, time: b.time, tx: b.tx, proof: b.proof, who: "other" });
+  return out.filter((e) => LAYERS.some((l) => S.on.has(l.id) && l.kinds.includes(e.kind)));
+}
+
+// One icon set for the chart, the legend and the moves list: B buy, S sell, fire for burns, arrows for transfers,
+// a padlock for locks and liquidity, + when the token was made. Glyphs live in a 24-unit box, drawn white on a coloured disc.
+function shape(c, k, x, y, r) {
+  const col = COLOR[k] || "#6b7a89", g = GLYPH[k] || GLYPH.created, hollow = k === "received", faint = k === "otherburn";
+  if (faint) r *= .82;
+  c.save();
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = hollow ? "#fff" : col; c.globalAlpha = faint ? .75 : 1; c.fill();
+  c.lineWidth = 1.5; c.strokeStyle = hollow ? col : "#fff"; c.stroke(); c.globalAlpha = 1;
+  const ink = hollow ? col : "#fff";
+  if (g.text) { c.fillStyle = ink; c.font = `700 ${Math.round(r * (g.text.length > 1 ? .9 : 1.15))}px ${getComputedStyle(document.body).getPropertyValue("--sans") || "sans-serif"}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(g.text, x, y + .5); }
+  else {
+    const sc = (r * 1.3) / 24; c.translate(x - 12 * sc, y - 12 * sc); c.scale(sc, sc);
+    if (g.fill) { c.fillStyle = ink; c.fill(PATHS[g.fill] ??= new Path2D(g.fill)); }
+    if (g.stroke) { c.strokeStyle = ink; c.lineWidth = 2.4; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(PATHS[g.stroke] ??= new Path2D(g.stroke)); }
+  }
+  c.restore();
+}
+// the same icon as a small SVG for the legend and the lists
+function badge(k, size = 16) {
+  const col = COLOR[k] || "#6b7a89", g = GLYPH[k] || GLYPH.created, hollow = k === "received", ink = hollow ? col : "#fff";
+  const inner = g.text ? `<text x="12" y="16.4" text-anchor="middle" font-size="${g.text.length > 1 ? 10.5 : 13.5}" font-weight="700" fill="${ink}" font-family="var(--sans),sans-serif">${g.text}</text>`
+    : `<g transform="translate(5.5 5.5) scale(.54)">${g.fill ? `<path d="${g.fill}" fill="${ink}"/>` : ""}${g.stroke ? `<path d="${g.stroke}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ""}</g>`;
+  return `<svg class="bd" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${hollow ? "#fff" : col}" stroke="${hollow ? col : "none"}" stroke-width="2"/>${inner}</svg>`;
+}
+
+// The view: S.v is the slice of time on screen, in candle slots from the first candle; S.py is a price range the person
+// set by dragging (null = fit the candles on screen). Both reset on double-click, a new token or a new candle size.
+function view(n) {
+  if (S.v) return S.v;
+  const span = Math.min(Math.max(n, 30), 160) + 4;
+  return { a: n + 4 - span, b: n + 4 };
+}
+function draw() {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cnv.width !== W * dpr || cnv.height !== H * dpr) { cnv.width = W * dpr; cnv.height = H * dpr; }
+  const c = cnv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  S.hits = [];
+  const C = S.candles; if (!C.length) { S.geo = null; return; }
+  const R = 70, B = 24, T = 18, L = 12, pw = W - R - L, volH = (H - B - T) * .16, ph = H - B - T - volH - 8;
+  const step = TF[S.tf][2], t0 = C[0].t, n = Math.round((C[C.length - 1].t - t0) / step) + 1;
+  const V = view(n), cw = pw / (V.b - V.a);
+  const slot = (t) => (t - t0) / step;
+  const x = (t) => L + (slot(t) - V.a) * cw + cw / 2;
+  const vis = C.filter((k) => slot(k.t) >= V.a - 1 && slot(k.t) <= V.b + 1);
+  // log scale when the whole history spans a lot, kept fixed while panning
+  let alo = Infinity, ahi = 0; for (const k of C) { if (k.l > 0 && k.l < alo) alo = k.l; if (k.h > ahi) ahi = k.h; }
+  const lg = alo > 0 && ahi / alo > 8, f = (p) => lg ? Math.log(p) : p, fi = (v) => lg ? Math.exp(v) : v;
+  let pa, pb;
+  if (S.py) ({ a: pa, b: pb } = S.py);
+  else {
+    const src = vis.length ? vis : C;
+    let lo = Math.min(...src.map((k) => k.l)), hi = Math.max(...src.map((k) => k.h));
+    if (!(hi > lo)) { hi = hi * 1.05 || 1; lo = lo * .95; }
+    const a = f(lo), b = f(hi), pad = (b - a) * .08; pa = a - pad; pb = b + pad;
+  }
+  const y = (p) => T + ph - ((f(p) - pa) / (pb - pa)) * ph;
+  S.geo = { L, T, pw, ph, volH, cw, t0, step, n, V, pa, pb, f, fi };
+  // grid and prices
+  c.font = "500 11px " + getComputedStyle(document.body).getPropertyValue("--mono"); c.fillStyle = "#6b7a89"; c.strokeStyle = "rgba(11,31,54,.07)"; c.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const v = pa + (pb - pa) * (i + .5) / 5, yy = T + ph - ((v - pa) / (pb - pa)) * ph; c.beginPath(); c.moveTo(L, yy); c.lineTo(L + pw, yy); c.stroke(); c.fillText(price(fi(v)), L + pw + 8, yy + 4); }
+  // time
+  const ticks = Math.max(2, Math.min(6, Math.floor(pw / 120))); c.textAlign = "center";
+  for (let i = 0; i < ticks; i++) {
+    const s = Math.round(V.a + (V.b - V.a) * (i + .5) / ticks), t = t0 + s * step, xx = x(t);
+    c.fillText(new Date(t * 1000).toLocaleString("en-US", step >= 86400 ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", hour: "2-digit" }), xx, H - 7);
+  }
+  c.textAlign = "left";
+  c.save(); c.beginPath(); c.rect(L, 0, pw, H - B + 2); c.clip();
+  // volume
+  const vmax = Math.max(...vis.map((k) => k.v), 0) || 1;
+  for (const k of vis) { const h = (k.v / vmax) * volH, xx = x(k.t); c.fillStyle = k.c >= k.o ? "rgba(22,160,95,.22)" : "rgba(214,69,59,.22)"; c.fillRect(xx - Math.max(.5, cw * .35), T + ph + 8 + volH - h, Math.max(1, cw * .7), h); }
+  // candles (the price area only, so a dragged scale never draws over the volume)
+  c.save(); c.beginPath(); c.rect(L, T - 4, pw, ph + 8); c.clip();
+  for (const k of vis) {
+    const xx = x(k.t), col = k.c >= k.o ? "#16a05f" : "#d6453b";
+    c.strokeStyle = col; c.fillStyle = col; c.beginPath(); c.moveTo(xx, y(k.h)); c.lineTo(xx, y(k.l)); c.stroke();
+    const yo = y(k.o), yc = y(k.c); c.fillRect(xx - Math.max(.5, cw * .32), Math.min(yo, yc), Math.max(1, cw * .64), Math.max(1, Math.abs(yc - yo)));
+  }
+  c.restore();
+  // moves: snapped to their candle; buys below it, the rest above, at most three stacked
+  const at = new Map(), more = new Map(), r = Math.max(8, Math.min(10.5, cw * 1.2));
+  let off = 0;
+  for (const e of marks()) {
+    if (e.time < t0 - step) { off++; continue; }
+    let i = C.length - 1; while (i > 0 && C[i].t > e.time) i--;
+    const k = C[i], sk = slot(k.t);
+    if (sk < V.a - 1 || sk > V.b + 1) continue;
+    const below = e.kind === "buy", key = i + (below ? "b" : "a"), nth = at.get(key) || 0; at.set(key, nth + 1);
+    if (nth >= 3) { const m = more.get(key) || { n: 0 }; m.n++; more.set(key, m); continue; }
+    const xx = x(k.t), gap = r * 2 + 3, top = Math.min(y(k.h), T + ph) - r - 6, low = Math.max(y(k.l), T);
+    const up = top - 2 * gap >= T + r;
+    const yy = below ? Math.min(T + ph + volH, low + r + 6 + nth * gap) : up ? top - nth * gap : T + r + nth * gap;
+    if (e.who === "dev") { c.strokeStyle = COLOR[e.kind] + "55"; c.setLineDash([2, 4]); c.beginPath(); c.moveTo(xx, T); c.lineTo(xx, T + ph + volH + 8); c.stroke(); c.setLineDash([]); }
+    shape(c, e.kind, xx, yy, r);
+    S.hits.push({ x: xx, y: yy, r: r + 3, e });
+    if (nth === 2) { const m = more.get(key) || { n: 0 }; m.x = xx; m.y = below || !up ? yy + r + 12 : yy - r - 5; more.set(key, m); }
+  }
+  c.textAlign = "center"; c.fillStyle = "#25415f";
+  for (const m of more.values()) if (m.n && m.x != null) c.fillText("+" + m.n, m.x, Math.max(T + 8, m.y));
+  c.textAlign = "left";
+  c.restore();
+  if (off) { c.fillStyle = "#6b7a89"; c.fillText(`${off} older move${off > 1 ? "s" : ""}: pick a bigger candle size`, L + 6, T + 10); }
+  // crosshair with its price
+  if (S.hover && S.hover.x >= L && S.hover.x <= L + pw) {
+    c.strokeStyle = "rgba(11,31,54,.25)"; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(S.hover.x, T); c.lineTo(S.hover.x, T + ph + volH + 8);
+    if (S.hover.y >= T && S.hover.y <= T + ph) { c.moveTo(L, S.hover.y); c.lineTo(L + pw, S.hover.y); }
+    c.stroke(); c.setLineDash([]);
+    if (S.hover.y >= T && S.hover.y <= T + ph) {
+      const p = fi(pa + (T + ph - S.hover.y) / ph * (pb - pa)); c.fillStyle = "#0b1f36"; c.fillRect(L + pw + 2, S.hover.y - 9, R - 4, 18); c.fillStyle = "#fff"; c.fillText(price(p), L + pw + 7, S.hover.y + 4);
+    }
+  }
+}
+
+function hitAt(mx, my) { let best = null, bd = 1e9; for (const h of S.hits) { const d = Math.hypot(h.x - mx, h.y - my); if (d < h.r && d < bd) { bd = d; best = h; } } return best; }
+const TIPV = { ...VERB, otherburn: "Burned (not the dev)" };
+const HELP = "Drag to move · scroll or pinch to zoom · drag the price scale · double-click to reset";
+ohlc.textContent = HELP;
+const pos = (ev) => { const rc = cnv.getBoundingClientRect(); return { x: ev.clientX - rc.left, y: ev.clientY - rc.top }; };
+// keep the slice of time sensible: at least 8 candles, at most the whole history plus some room, never fully off screen
+function setView(a, b) {
+  const g = S.geo; if (!g) return;
+  let span = Math.min(Math.max(b - a, 8), g.n + 60);
+  const mid = (a + b) / 2; a = mid - span / 2; b = mid + span / 2;
+  if (b < 4) { a += 4 - b; b = 4; }
+  if (a > g.n - 4) { b -= a - (g.n - 4); a = g.n - 4; }
+  S.v = { a, b };
+}
+function zoomAt(mx, k) {
+  const g = S.geo; if (!g) return;
+  const V = g.V, s = V.a + (mx - g.L) / g.pw * (V.b - V.a), span = Math.min(Math.max((V.b - V.a) * k, 8), g.n + 60), fr = (s - V.a) / (V.b - V.a);
+  setView(s - span * fr, s + span * (1 - fr));
+  // keep the cursor's candle under the cursor after the clamp in setView
+  draw();
+}
+function hover(p) {
+  S.hover = p; draw();
+  const C = S.candles, g = S.geo;
+  if (C.length && g && p.x >= g.L && p.x <= g.L + g.pw) {
+    const t = g.t0 + Math.round(g.V.a + (p.x - g.L) / g.cw - .5) * g.step; let i = C.length - 1; while (i > 0 && C[i].t > t) i--; const k = C[i];
+    ohlc.textContent = `${new Date(k.t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}   O ${price(k.o)}  H ${price(k.h)}  L ${price(k.l)}  C ${price(k.c)}  Vol ${usd(k.v)}`;
+  }
+  const h = drag ? null : hitAt(p.x, p.y);
+  const onScale = g && p.x > g.L + g.pw;
+  cnv.style.cursor = drag ? (drag.zone === "price" ? "ns-resize" : "grabbing") : h ? "pointer" : onScale ? "ns-resize" : "grab";
+  if (!h) { tip.classList.remove("on"); return; }
+  const e = h.e, cp = e.counterparty ? (e.kind === "received" ? "From " : e.kind === "otherburn" ? "By " : ["buy", "sell"].includes(e.kind) || e.kind.startsWith("liquidity") ? "Via " : "To ") + short(e.counterparty) : "";
+  const got = (e.got || []).filter((x) => x.amount).map((x) => `${x.amount > 0 ? "Got" : "Paid"} ${num(Math.abs(x.amount))} ${esc(x.symbol || "")}`).join(" · ");
+  tip.innerHTML = `<b style="color:${COLOR[e.kind]}">${TIPV[e.kind] || e.kind}</b> <b>${num(e.amount)}</b><br>${cp ? esc(cp) + "<br>" : ""}${got ? got + "<br>" : ""}${e.later ? `<span style="color:#ff8a80">That wallet later sold ${num(e.later.soldSeen)} in ${plural(e.later.salesSeen, "sale")}</span><br>` : ""}<small>${esc(date(e.time))} · tx ${short(e.tx)} · click to open</small>`;
+  const tw = 240, left = Math.min(Math.max(8, h.x + 14), cv.clientWidth - tw - 8), top = Math.max(8, Math.min(h.y - 20, cv.clientHeight - 110));
+  tip.style.left = left + "px"; tip.style.top = top + "px"; tip.classList.add("on");
+}
+let drag = null;
+const pts = new Map();
+cnv.addEventListener("pointerdown", (ev) => {
+  const g = S.geo; if (!g) return;
+  const p = pos(ev); pts.set(ev.pointerId, p);
+  cnv.setPointerCapture(ev.pointerId);
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; drag = { pinch: Math.abs(a.x - b.x) || 1, mid: (a.x + b.x) / 2, V: { ...g.V }, moved: true }; return; }
+  drag = { x: p.x, y: p.y, V: { ...g.V }, pa: g.pa, pb: g.pb, zone: p.x > g.L + g.pw ? "price" : "plot", moved: false, vert: !!S.py };
+});
+cnv.addEventListener("pointermove", (ev) => {
+  const p = pos(ev);
+  if (pts.has(ev.pointerId)) pts.set(ev.pointerId, p);
+  if (!drag) { if (ev.pointerType === "mouse") hover(p); return; }
+  const g = S.geo; if (!g) return;
+  if (drag.pinch) {
+    if (pts.size < 2) return;
+    const [a, b] = [...pts.values()], d = Math.abs(a.x - b.x) || 1, k = drag.pinch / d, V = drag.V;
+    const s = V.a + (drag.mid - g.L) / g.pw * (V.b - V.a), fr = (s - V.a) / (V.b - V.a), span = (V.b - V.a) * k;
+    setView(s - span * fr, s + span * (1 - fr)); tip.classList.remove("on"); draw(); return;
+  }
+  const dx = p.x - drag.x, dy = p.y - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  if (!drag.moved) return;
+  tip.classList.remove("on");
+  if (drag.zone === "price") {
+    // drag down to squeeze the candles, up to stretch them
+    const k = Math.exp(dy / 180), mid = (drag.pa + drag.pb) / 2, half = (drag.pb - drag.pa) / 2 * k;
+    S.py = { a: mid - half, b: mid + half };
+  } else {
+    const per = (drag.V.b - drag.V.a) / g.pw, sh = -dx * per;
+    setView(drag.V.a + sh, drag.V.b + sh);
+    if (!drag.vert && Math.abs(dy) > 14) drag.vert = true;
+    if (drag.vert) { const d = dy / g.ph * (drag.pb - drag.pa); S.py = { a: drag.pa + d, b: drag.pb + d }; }
+  }
+  hover(p);
+});
+function up(ev) {
+  const p = pos(ev), was = drag;
+  pts.delete(ev.pointerId);
+  if (pts.size === 1 && was?.pinch) { const [q] = [...pts.values()], g = S.geo; drag = { x: q.x, y: q.y, V: { ...g.V }, pa: g.pa, pb: g.pb, zone: "plot", moved: true, vert: !!S.py }; return; }
+  if (pts.size) return;
+  drag = null;
+  if (was && !was.moved && !was.pinch) { const h = hitAt(p.x, p.y); if (h) window.open(h.e.proof, "_blank", "noopener"); }
+  if (ev.pointerType === "mouse") hover(p); else { S.hover = null; draw(); }
+}
+cnv.addEventListener("pointerup", up);
+cnv.addEventListener("pointercancel", (ev) => { pts.delete(ev.pointerId); if (!pts.size) drag = null; });
+cnv.addEventListener("pointerleave", (ev) => { if (drag || ev.pointerType !== "mouse") return; S.hover = null; tip.classList.remove("on"); ohlc.textContent = HELP; draw(); });
+cnv.addEventListener("wheel", (ev) => {
+  const g = S.geo; if (!g) return;
+  ev.preventDefault();
+  const p = pos(ev);
+  if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) { const per = (g.V.b - g.V.a) / g.pw, sh = ev.deltaX * per; setView(g.V.a + sh, g.V.b + sh); draw(); return; }
+  if (p.x > g.L + g.pw) { const k = Math.exp(ev.deltaY * .002), mid = (g.pa + g.pb) / 2, half = (g.pb - g.pa) / 2 * k; S.py = { a: mid - half, b: mid + half }; draw(); return; }
+  zoomAt(p.x, Math.exp(ev.deltaY * .0015));
+}, { passive: false });
+cnv.addEventListener("dblclick", () => { S.v = null; S.py = null; draw(); });
+new ResizeObserver(() => draw()).observe(cv);
+
+// first view: $OXVA's chart, or the token in the link (?token=0x…), which also gets a full check
+const pre = new URLSearchParams(location.search).get("token"), preq = new URLSearchParams(location.search).get("q");
+if (pre && ADDR.test(pre)) { addr.value = pre; valid(); ask("full"); }
+else { show(OXVA); if (preq) { addr.value = preq.slice(0, 60); valid(); addr.focus(); } }
+quota();
+</script>
+</body>
+</html>

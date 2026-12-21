@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Checks · Oxva</title>
+<meta name="description" content="Every check Oxva runs on Robinhood Chain in one place: HoodLock, HEY Research, AUTONOMO, IBEX and every burn on the chain, read live and checked by Oxva nodes.">
+<meta name="theme-color" content="#3f86cf">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oxva">
+<meta property="og:title" content="Oxva Checks">
+<meta property="og:description" content="HoodLock, HEY Research, AUTONOMO, IBEX and every burn on Robinhood Chain, checked by Oxva nodes.">
+<meta property="og:image" content="https://oxva.cloud/assets/og.png?v=2">
+<meta property="og:url" content="https://oxva.cloud/checks">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@oxvanode_">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* One page for every check, with one tab per source. Each source keeps its own page (/checks/<source>); this page
+   shows it inside, without that page's own top bar, so the site keeps a single menu. Look: the landing's sky and glass. */
+:root{
+  --ink:#0b1f36;--ink2:#25415f;--mute:#4f6a87;--acc:#ff6a2b;
+  --glass:rgba(255,255,255,.26);--rim:rgba(255,255,255,.62);--spec:rgba(255,255,255,.95);
+  --sans:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#4a8fd2;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.sky{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#2766b4 0%,#3f86cf 34%,#7ab3e4 68%,#c6e1f6 100%)}
+.sky i{position:absolute;border-radius:50%;filter:blur(10px);pointer-events:none}
+.sky .sun{right:-18vmax;top:-26vmax;width:78vmax;height:60vmax;background:radial-gradient(closest-side,rgba(255,244,214,.55),rgba(255,244,214,0));animation:sun 46s ease-in-out infinite alternate}
+.sky .cool{left:-22vmax;bottom:-28vmax;width:84vmax;height:52vmax;background:radial-gradient(closest-side,rgba(214,236,255,.7),rgba(214,236,255,0));animation:cool 54s ease-in-out infinite alternate}
+@keyframes sun{100%{transform:translate(-14vmax,10vmax) scale(1.08)}}
+@keyframes cool{100%{transform:translate(18vmax,-8vmax) scale(.94)}}
+html,body{overflow-x:hidden}
+.page{position:relative;z-index:1;height:100svh;display:flex;flex-direction:column;overflow:hidden}
+
+.gl{position:relative;background:var(--glass);backdrop-filter:blur(26px) saturate(165%) brightness(1.05);-webkit-backdrop-filter:blur(26px) saturate(165%) brightness(1.05);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.22),0 0 0 1px var(--rim),0 22px 46px -26px rgba(12,44,86,.55)}
+.gl::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--spec),transparent);pointer-events:none}
+
+/* top bar: the landing's */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:16px clamp(14px,3vw,28px) 0}
+.cap{display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px}
+.cap .hl{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff;transition:transform .45s var(--ease),width .45s var(--ease),opacity .3s;opacity:0;pointer-events:none}
+.cap a{position:relative;z-index:1;display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font-size:13.5px;color:var(--ink2);transition:color .18s}
+.cap a:hover,.cap a[aria-current]{color:var(--ink)}
+.cap a[aria-current]{background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 #fff}
+.cap .ic{width:34px;padding:0;justify-content:center}.cap .ic svg{width:15px;height:15px;color:#0a0f18}
+.cap .go{background:var(--ink);color:#fff;margin-left:4px;transition:transform .18s var(--ease),box-shadow .18s}
+.cap .go:hover{color:#fff;transform:translateY(-1px);box-shadow:0 10px 24px -10px rgba(11,31,54,.7)}
+.rt{justify-self:end;display:flex;gap:8px;align-items:center}
+.dash{height:38px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;font-size:13.5px;font-weight:500;transition:transform .18s var(--ease)}
+.dash:hover{transform:translateY(-1px)}
+.pb{visibility:hidden;pointer-events:none;height:42px;overflow:hidden}.pb svg{width:20px;height:20px}.mb,.sheet{display:none}
+:is(.cap a,.dash,.seg button,.pb,.mb):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* heading and tabs */
+.head{display:flex;justify-content:center;padding:14px clamp(14px,3vw,28px) 14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kick{margin:0;font:500 11.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
+h1{margin:10px 0 0;font-weight:600;font-size:clamp(34px,4.4vw,56px);line-height:1;letter-spacing:-.035em}
+h1 em{font-style:normal;color:rgba(11,31,54,.55)}
+.seg{position:relative;display:inline-flex;gap:0;padding:5px;border-radius:999px;isolation:isolate;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg .th{position:absolute;top:5px;bottom:5px;left:0;border-radius:999px;background:var(--ink);box-shadow:0 10px 24px -12px rgba(11,31,54,.7);transition:transform .5s var(--ease),width .5s var(--ease);z-index:-1}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border:0;background:none;border-radius:999px;cursor:pointer;font:500 13.5px var(--sans);color:var(--ink2);white-space:nowrap;transition:color .3s;flex:none}
+.seg button[aria-selected=true]{color:#fff}
+.seg button img{width:16px;height:16px;border-radius:4px}
+.seg button .f{font-size:14px;line-height:1}
+
+/* the source, shown inside */
+.frame{position:relative;flex:1;min-height:0;overflow:hidden}
+.frame iframe{display:block;width:100%;height:100%;border:0;background:transparent;opacity:0;transition:opacity .35s var(--ease)}
+.frame iframe.on{opacity:1}
+.frame iframe[hidden]{display:none}
+.frame .ld{position:absolute;inset:0;display:grid;place-items:center;font:500 11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink2);pointer-events:none;transition:opacity .3s}
+.frame.ready .ld{opacity:0}
+.open{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);display:inline-flex;gap:6px;align-items:center;margin-top:12px}
+.open:hover{color:var(--ink)}
+
+@media (max-width:760px){
+  .top{grid-template-columns:1fr auto;padding:14px 14px 0}.cap{display:none}
+  .pb{visibility:visible;pointer-events:auto;justify-self:start;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:999px;font-weight:600;font-size:15px;color:var(--ink)}
+  .pb svg{color:#0a0f18}
+  .dash{height:42px}
+  .mb{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:42px;height:42px;border:0;border-radius:999px;cursor:pointer}
+  .mb i{display:block;width:16px;height:1.6px;border-radius:2px;background:var(--ink);transition:transform .3s var(--ease)}
+  .mb[aria-expanded=true] i:first-child{transform:translateY(3.3px) rotate(45deg)}.mb[aria-expanded=true] i:last-child{transform:translateY(-3.3px) rotate(-45deg)}
+  .sheet{display:flex;flex-direction:column;position:absolute;top:66px;left:14px;right:14px;z-index:50;border-radius:24px;padding:8px;
+    opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none;transition:opacity .25s,transform .35s var(--ease);background:rgba(240,247,255,.97);box-shadow:0 0 0 1px rgba(255,255,255,.8),0 30px 60px -20px rgba(12,44,86,.55)}
+  .sheet.open{opacity:1;transform:none;pointer-events:auto}
+  .sheet a{padding:14px 16px;border-radius:16px;font-size:16px;color:var(--ink)}
+  .sheet a[aria-current]{background:rgba(255,255,255,.7)}
+  .sheet .go{margin-top:6px;text-align:center;background:var(--ink);color:#fff;border-radius:999px}
+  .head{padding:22px 14px 12px;gap:14px}
+  .seg{width:100%}
+  .seg button{padding:0 14px;font-size:12.5px}
+  .head{padding:12px 8px}
+}
+@media (prefers-reduced-motion:reduce){.sky i{animation:none}.seg .th,.cap .hl,.frame iframe{transition:none}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="sun"></i><i class="cool"></i></div>
+<div class="page">
+  <header class="top">
+    <a class="pb gl" href="/" aria-label="Oxva home"><svg viewBox="0 0 100 100" data-mark aria-hidden="true"></svg>Oxva</a>
+    <nav class="cap gl" aria-label="Main" id="cap"><span class="hl" aria-hidden="true"></span>
+      <a class="ic" href="/" aria-label="Oxva home"><svg viewBox="0 0 100 100" data-mark></svg></a>
+      <a href="/#how">How it works</a>
+      <a href="/docs">Docs</a>
+      <a href="/checks" aria-current="page">Checks</a>
+      <a href="/ask">Ask</a>
+      <a class="go" href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener">Run a node</a>
+    </nav>
+    <div class="rt"><a class="dash gl" href="/app">Dashboard</a><button class="mb gl" id="mb" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button></div>
+  </header>
+  <nav class="sheet gl" id="sheet" aria-label="Menu">
+    <a href="/#how">How it works</a><a href="/docs">Docs</a><a href="/checks" aria-current="page">Checks</a><a href="/ask">Ask</a>
+    <a class="go" href="https://chromewebstore.google.com/detail/oxva-node/hfggckmdgiopmhhcminpeplloijbcinb" target="_blank" rel="noopener">Run a node</a>
+  </nav>
+
+  <section class="head">
+    <h1 class="vh">Oxva Checks · Robinhood Chain</h1>
+    <div class="seg gl" role="tablist" aria-label="Source" id="seg"><span class="th" aria-hidden="true"></span>
+      <button type="button" role="tab" data-s="hoodlock">HoodLock</button>
+      <button type="button" role="tab" data-s="hey"><img src="/home/hey-icon.png" alt="">HEY Research</button>
+      <button type="button" role="tab" data-s="autonomo">AUTONOMO</button>
+      <button type="button" role="tab" data-s="ibex">IBEX</button>
+      <button type="button" role="tab" data-s="burns"><span class="f" aria-hidden="true">🔥</span>All burns</button>
+    </div>
+  </section>
+
+  <div class="frame" id="frame"><span class="ld" id="ld">Reading the chain…</span></div>
+</div>
+<script>
+// Each tab is a source page of its own; this page shows it inside, minus that page's top bar and footer links.
+const SRC = {
+  hoodlock: { name: "HoodLock", url: "/checks/hoodlock/" },
+  hey: { name: "HEY Research", url: "/checks/hey/" },
+  autonomo: { name: "AUTONOMO", url: "/checks/autonomo/" },
+  ibex: { name: "IBEX", url: "/checks/ibex/" },
+  burns: { name: "All burns", url: "/tg/?src=burns" },
+};
+// inside a tab a source loses its own top bar and footer links, and its page colour, so it sits on this page's sky
+const HIDE = "header.nav,footer.ck-foot,nav.hy-f,nav.hl-f{display:none!important}";
+const SKY = "html,body{background:transparent!important}"
+  + ".hy-top,.hl-top{background:transparent!important;padding-top:clamp(28px,5vh,48px)!important}"
+  + "section.mt,section.pz,.pz .lg{background:transparent!important}";
+// the burns view is the Telegram mini app, drawn dark: here it takes the sky's light colours instead
+const LIGHT = ":root{--bg:transparent!important;--bg2:rgba(255,255,255,.55)!important;--ink:#0b1f36!important;--mute:#25415f!important;"
+  + "--dim:#4f6a87!important;--line:rgba(11,31,54,.1)!important;--line2:rgba(11,31,54,.2)!important;--ok:#0f6a41!important}"
+  + "html,body{background:transparent!important}body>header{display:none!important}";
+const $ = (id) => document.getElementById(id);
+
+const DOTS = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; return [50 + 31 * Math.cos(a), 50 + 31 * Math.sin(a)]; });
+const mark = DOTS.map(([x, y]) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="6.2" fill="currentColor"/>`).join("") + '<circle cx="50" cy="50" r="12" fill="#ff6a2b"/>';
+document.querySelectorAll("svg[data-mark]").forEach((s) => (s.innerHTML = mark));
+
+const cap = $("cap"), hl = cap.querySelector(".hl");
+cap.querySelectorAll("a:not(.go)").forEach((a) => a.addEventListener("pointerenter", () => {
+  const r = a.getBoundingClientRect(), c = cap.getBoundingClientRect();
+  hl.style.width = r.width + "px"; hl.style.transform = `translateX(${r.left - c.left}px)`; hl.style.opacity = 1;
+}));
+cap.addEventListener("pointerleave", () => (hl.style.opacity = 0));
+const mb = $("mb"), sheet = $("sheet");
+mb.onclick = () => { const on = !sheet.classList.contains("open"); sheet.classList.toggle("open", on); mb.setAttribute("aria-expanded", String(on)); };
+
+const seg = $("seg"), th = seg.querySelector(".th"), tabs = [...seg.querySelectorAll("button")], frame = $("frame");
+const frames = {};
+function thumb(b) {
+  if (!b) return;
+  th.style.width = b.offsetWidth + "px"; th.style.transform = `translateX(${b.offsetLeft - 5}px)`;
+  const l = b.offsetLeft, r = l + b.offsetWidth;
+  if (l < seg.scrollLeft || r > seg.scrollLeft + seg.clientWidth) seg.scrollTo({ left: l - 16, behavior: "smooth" });
+}
+function show(s, push) {
+  if (!SRC[s]) s = "hoodlock";
+  tabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.s === s)));
+  thumb(tabs.find((b) => b.dataset.s === s));
+  document.title = `${SRC[s].name} · Oxva Checks`;
+  if (push) history.replaceState(null, "", `/checks#${s}`);
+  for (const [k, f] of Object.entries(frames)) f.hidden = k !== s;
+  if (frames[s]) { frame.classList.add("ready"); return; }
+  frame.classList.remove("ready");
+  const f = document.createElement("iframe");
+  f.title = SRC[s].name; f.src = SRC[s].url;
+  let done = false;
+  const ready = () => {
+    if (done) return;
+    let d; try { d = f.contentDocument; } catch { d = null; }
+    if (d && (d.readyState === "loading" || d.URL === "about:blank")) return;
+    done = true; clearInterval(poll);
+    try {
+      const d = f.contentDocument;
+      const st = d.createElement("style"); st.textContent = HIDE + (s === "burns" ? LIGHT : SKY); d.head.append(st);
+      // a link to another page opens as a page of its own, not inside this frame; links within the page stay
+      d.addEventListener("click", (e) => {
+        const a = e.target.closest?.("a[href]"); if (!a || a.target === "_blank" || e.defaultPrevented) return;
+        const u = new URL(a.href, f.contentWindow.location.href);
+        if (u.origin === location.origin && u.pathname === f.contentWindow.location.pathname) return;
+        e.preventDefault(); location.href = u.href;
+      });
+    } catch {}
+    f.classList.add("on"); frame.classList.add("ready");
+  };
+  const poll = setInterval(ready, 80);
+  f.onload = ready;
+  setTimeout(() => { if (!done) { done = true; clearInterval(poll); f.classList.add("on"); frame.classList.add("ready"); } }, 6000);
+  frames[s] = f; frame.append(f);
+}
+tabs.forEach((b) => (b.onclick = () => show(b.dataset.s, true)));
+addEventListener("resize", () => thumb(tabs.find((b) => b.getAttribute("aria-selected") === "true")));
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+const first = location.hash.slice(1) || new URLSearchParams(location.search).get("src") || "hoodlock";
+show(first, false);
+// the pill follows its tab whenever the strip's size changes (fonts arriving, a resize)
+const sel = () => tabs.find((b) => b.getAttribute("aria-selected") === "true");
+new ResizeObserver(() => thumb(sel())).observe(seg);
+tabs.forEach((b) => new ResizeObserver(() => b === sel() && thumb(b)).observe(b));
+document.fonts.ready.then(() => thumb(sel()));
+</script>
+</body>
+</html>

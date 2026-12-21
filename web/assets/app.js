@@ -92,6 +92,24 @@ window.dispatchEvent(new Event("eip6963:requestProvider"));
 const WALLET_KEY = "oxva_wallet";
 const eth = () => W.chosen ?? W.list.find((x) => x.info.rdns === localStorage.getItem(WALLET_KEY))?.provider ?? W.list[0]?.provider ?? window.ethereum;
 const hasWallet = () => W.list.length > 0 || typeof window.ethereum?.request === "function";
+// phones: Safari and Chrome on a phone carry no wallet, so offer to open this page inside a wallet app's browser
+const ON_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function walletApps() {
+  // Android Chrome does not always hand https wallet links to the app, so Android gets intent:// links that open the
+  // installed app directly (or its Play Store page). iPhone keeps the wallets' own https links.
+  const here = location.href, page = location.origin + location.pathname + location.search, u = encodeURIComponent(here);
+  const bare = page.replace(/^https?:\/\//, ""), android = /Android/i.test(navigator.userAgent);
+  const play = (id) => encodeURIComponent(`https://play.google.com/store/apps/details?id=${id}`);
+  const apps = [
+    ["MetaMask", android ? `intent://dapp/${bare}#Intent;scheme=metamask;package=io.metamask;S.browser_fallback_url=${play("io.metamask")};end` : `https://metamask.app.link/dapp/${bare}`],
+    ["Trust Wallet", android ? `intent://link.trustwallet.com/open_url?coin_id=60&url=${page}#Intent;scheme=https;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${play("com.wallet.crypto.trustapp")};end` : `https://link.trustwallet.com/open_url?coin_id=60&url=${page}`],
+    ["Coinbase Wallet", `https://go.cb-w.com/dapp?cb_url=${u}`],
+  ];
+  return `<div class="wapps"><p>On a phone, open Oxva inside your wallet app. You sign in there, with no gas.</p>
+    <div class="wlist">${apps.map(([n, h], i) => `<a class="b ${i ? "b-glass" : "b-solid"} b-lg" href="${esc(h)}"><span>Open in ${n}</span><i aria-hidden="true">→</i></a>`).join("")}</div>
+    <button class="wcp" type="button" data-wcopy="${esc(here)}">Copy link</button>
+    <p class="wapps-s">Another wallet? Copy the link and open it in that wallet's browser.</p></div>`;
+}
 function pickWallet() {
   if (W.list.length <= 1) return Promise.resolve(W.list[0] ?? { provider: window.ethereum, info: { rdns: "" } });
   return new Promise((ok, no) => {
@@ -725,6 +743,8 @@ function reveal() {
 }
 
 document.addEventListener("click", async (e) => {
+  const wc = e.target.closest("[data-wcopy]");
+  if (wc) { navigator.clipboard.writeText(wc.dataset.wcopy).then(() => flash("Link copied. Paste it in your wallet's browser."), () => flash(wc.dataset.wcopy)); return; }
   const si = e.target.closest("[data-signin]");
   if (si) {
     si.disabled = true;
@@ -1248,8 +1268,8 @@ async function dashboard(el, q, sub = "") {
       <p class="eyebrow">Dashboard</p>
       <h1 class="display"><span class="ln"><span>Connect</span></span><span class="ln"><span>your wallet.</span></span></h1>
       <p class="lede">${switching ? "Sign in with the wallet your node should move to." : link ? `To link <span class="mono">${esc(linkId ?? "this node")}</span>, sign in with the wallet it should earn for.` : "One signature, no gas. Your nodes and points live under that wallet."}</p>
-      <div class="acts"><button class="b b-solid b-lg" type="button" data-signin>Connect wallet</button><a class="b b-glass b-lg" href="/#install" data-go>Get the extension</a></div>
-      ${hasWallet() ? "" : `<p class="msg err">No wallet found in this browser. Install MetaMask or Rabby, then reload.</p>`}</div></div></section>`;
+      ${!hasWallet() && ON_PHONE ? walletApps() : `<div class="acts"><button class="b b-solid b-lg" type="button" data-signin>Connect wallet</button>${ON_PHONE ? "" : `<a class="b b-glass b-lg" href="/#install" data-go>Get the extension</a>`}</div>
+      ${hasWallet() ? "" : `<p class="msg err">No wallet found in this browser. Install MetaMask or Rabby, then reload.</p>`}`}</div></div></section>`;
     return skies(el);
   }
 
@@ -1712,9 +1732,28 @@ async function dashboard(el, q, sub = "") {
   }
   const nodeRec = (r) => (r ? `<div class="rec-n"><span class="rec-dots" aria-hidden="true">${tierDots(r.tier)}</span><b>${esc(r.tier)}</b><span class="mono">${r.score}/100</span><span>${pct(r.accuracy)} right · ${n0(Math.round(r.uptime30h))} h in 30 d</span></div>` : "");
 
+  // Cloud Node (server cloud.ts): for phones. Oxva runs it; one tap a day keeps it awake; half a home node's day.
+  function cloudCard(d) {
+    const c = d.allNodes.find((n) => n.cloud);
+    const nowS = Date.now() / 1000;
+    const awake = c && c.awakeUntil > nowS;
+    const left = awake ? c.awakeUntil - nowS : 0;
+    const status = !c ? "Not started" : awake ? `Running · awake for ${hm(left)}` : "Asleep · tap to wake it";
+    return `<section class="card cloud-node${awake ? " on" : ""}">
+      <div class="cn-top"><div><h3>Cloud Node</h3><p>For your phone. Oxva runs this node on its own server, so nothing has to stay open. Tap once a day to keep it awake.</p></div>
+        <span class="cn-st"><i></i>${esc(status)}</span></div>
+      ${c ? `<dl class="cn-rows"><div><dt>Today</dt><dd>${hm(c.todaySec)}</dd></div><div><dt>Total</dt><dd>${hm(c.totalSec)}</dd></div><div><dt>Awake until</dt><dd>${awake ? new Date(c.awakeUntil * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</dd></div></dl>` : ""}
+      <p class="cn-note">Counts up to 12 hours a day from 1 January 2027: $3, $6 or $15 a month at 10M, 20M or 50M $OXVA. It runs on Oxva's server, so it is never a witness: checks stay with home nodes.</p>
+      <div class="acts2">${!c ? `<button class="b b-acc" type="button" data-cloud="start">Start Cloud Node</button>`
+        : `<button class="b ${awake ? "b-glass" : "b-acc"}" type="button" data-cloud="tap">I'm here · keep awake 24 h</button><button class="b b-glass b-danger" type="button" data-cloud="stop">Stop</button>`}</div>
+    </section>`;
+  }
+
   function nodes(d) {
+    d = { ...d, allNodes: d.nodes, nodes: d.nodes.filter((n) => !n.cloud) };
     return `${head("Nodes", "Your browsers", `<a class="b b-glass" href="/#install" data-go>Add a browser</a>`)}
-    <p class="lede-s">Up to ${d.maxNodes} per wallet. One node counts per internet connection, and server connections earn no time.</p>
+    <p class="lede-s">Up to ${d.maxNodes} per wallet. One node counts per internet connection, and server connections earn no time. On a phone, use the Cloud Node.</p>
+    ${cloudCard(d)}
     ${recordCard(d.record)}
     ${d.nodes.length ? `<div class="node-grid">${d.nodes.map((n, i) => `<div class="node-sky"><canvas data-sky="day" data-sea="0.5" data-seed="${11 + i * 7}" aria-hidden="true"></canvas>
       ${widget({ label: n.name, id: shortId(n.id), status: n.online ? "Online" : n.lastCall ? "Offline" : "Waiting", on: n.online, next: n.online ? n.lastCall + d.rollCallSec : null,
@@ -1736,6 +1775,7 @@ async function dashboard(el, q, sub = "") {
 
   function ai(d) {
     const a = d.ai, net = a.network, b = a.badge;
+    d = { ...d, nodes: d.nodes.filter((n) => !n.cloud) };
     const running = d.nodes.filter((n) => n.ai);
     const engine = (n) => (n.ai === "webgpu" ? "WebGPU" : "CPU");
     const pct = net.texts ? Math.round((net.embedded / net.texts) * 100) : 0;
@@ -1948,6 +1988,14 @@ async function dashboard(el, q, sub = "") {
       nl.disabled = true; const a = await ext({ type: "logout" });
       if (a?.ok) sessionStorage.setItem("oxva_stay", "1");
       flash(a?.ok ? "Node logged out." : a?.error ?? "Oxva Node did not answer. Try again.", !a?.ok); await draw(); return;
+    }
+    const cl = e.target.closest("[data-cloud]");
+    if (cl) {
+      const act = cl.dataset.cloud;
+      if (act === "stop" && !confirm("Stop the Cloud Node? It stops earning. Hours and points already counted stay with this wallet.")) return;
+      cl.disabled = true;
+      await api(`/api/cloud/${act}`, { method: "POST" }).then(() => { flash(act === "stop" ? "Cloud Node stopped." : "Cloud Node is awake for the next 24 hours."); return draw(); }, (err) => { flash(err.message, true); cl.disabled = false; });
+      return;
     }
     const r = e.target.closest("[data-retire]");
     if (r) {
